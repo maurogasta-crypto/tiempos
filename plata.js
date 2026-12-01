@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// plata.js — Lo disponible y los gastos de la familia. Sello: plata-20 (guardar de a uno: un segundo toque no rompe nada)
+// plata.js — Lo disponible y los gastos de la familia. Sello: plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
 //
 // Pedido de Mauro, 29-sep-2026: «una parte donde se ingrese el dinero
 // disponible y se registren los gastos, usando los mismos recursos que tiene
@@ -70,7 +70,7 @@
 import { db, F, CV, servidor } from "./firebase-init.js";
 import { esc, MONEDAS, CATEGORIAS, validarMovimiento, disponible, automaticosPendientes,
          leerSugerencia, esISO, MESES, TIPOS, MEDIOS_PAGO, imagenNuestra } from "./nucleo.js";
-import { E, $, aviso, repintar, nombreDe, personas, fallo } from "./estado.js";
+import { E, $, aviso, repintar, nombreDe, personas, fallo, confirmarGuardado } from "./estado.js";
 import { cuentasDe, idsDeCuenta, balanceDe, CLASES_CUENTA, idNuevo, balanceDelMes, firmaBalance, estadoCierre, trimestreDe } from "./nucleo.js";
 import { pedirAnalisis, mandarReporte } from "./sugerir.js";
 import { pintarFijos, pintarAnio, pintarReparto, pintarTrimestre } from "./finanzas.js";
@@ -381,7 +381,9 @@ Si un dato no se lee con seguridad, dejalo vacío (""). No inventes.` }] });
   return leerSugerencia(dicho, new Set(cuentas.map((c) => c.id)));
 }
 
-/* plata-20 (1-dic-2026, Mauro: «No se pudo: Cannot read properties of null (reading 'datos')»). Guardar subía la foto, y
+/* plata-21 (1-dic-2026): «Guardado.» sale apenas el gasto está a salvo EN EL TELÉFONO: si el servidor no confirma en 3,5 s (sin señal),
+   dice «Guardado en el teléfono: se sube sola cuando haya señal» en vez de quedarse mudo (`confirmarGuardado`, estado.js).
+   plata-20 (1-dic-2026, Mauro: «No se pudo: Cannot read properties of null (reading 'datos')»). Guardar subía la foto, y
    mientras tanto —un segundo toque en «Guardar», o cerrar la ficha— el formulario global (`form`) pasaba a null: al volver de la
    subida se leía `form.datos` de un null y el gasto, que ya estaba guardado, mostraba un error. Ahora (1) se guarda de a UNO
    (un segundo toque no empieza otro guardado) y (2) el guardado trabaja con el formulario que recibió, no con el global. */
@@ -408,25 +410,34 @@ async function guardarFicha(f, form) {
   }
   const fac = (form.datos || {}).factura;
   const base = { ...d, comprobanteUrl, ...(fac ? { factura: fac } : {}), actualizadoEn: F.serverTimestamp() };
-  if (form.id) await F.updateDoc(F.doc(db, "movimientos", form.id), { ...base, editadoPor: E.yo.uid });
+  // plata-21: se guarda PRIMERO en el teléfono (el id se arma acá, no lo da el servidor) y el servidor confirma cuando puede.
+  const escrituras = [];
+  let idNuevo = null;
+  if (form.id) escrituras.push(F.updateDoc(F.doc(db, "movimientos", form.id), { ...base, editadoPor: E.yo.uid }));
   else {
     let automatico = null;
     if (f.auto && f.auto.checked) {
-      const r = await F.addDoc(F.collection(db, "recurrentes"), { titulo: d.comercio || d.detalle || "Pago automático",
+      const rec = F.doc(F.collection(db, "recurrentes"));
+      escrituras.push(F.setDoc(rec, { titulo: d.comercio || d.detalle || "Pago automático",
         monto: d.monto, moneda: d.moneda, categoria: d.categoria, dia: Number(d.fecha.slice(8)), desde: d.fecha,
-        activo: true, saltados: [], creadoPor: E.yo.uid, creadoEn: F.serverTimestamp() });
-      automatico = r.id;
+        activo: true, saltados: [], creadoPor: E.yo.uid, creadoEn: F.serverTimestamp() }));
+      automatico = rec.id;
     }
-    const ref = await F.addDoc(F.collection(db, "movimientos"), { ...base, automatico, origen: form.archivo ? "foto" : "app",
-      creadoPor: E.yo.uid, creadoEn: F.serverTimestamp() });
-    // plata-19: un gasto CON FOTO despierta al chat (el mismo aviso en vivo de
-    // «Consulta en vivo»: sólo base e id, nunca el texto) para que lo separe
-    // por categoría. Nunca bloquea ni falla en voz alta: el gasto ya quedó
-    // guardado y la ronda lo levanta igual.
-    if (form.archivo) avisarBoleta(ref.id, d);
+    const ref = F.doc(F.collection(db, "movimientos"));
+    idNuevo = ref.id;
+    escrituras.push(F.setDoc(ref, { ...base, automatico, origen: form.archivo ? "foto" : "app",
+      creadoPor: E.yo.uid, creadoEn: F.serverTimestamp() }));
   }
+  const todo = Promise.all(escrituras);
+  // plata-19: un gasto CON FOTO despierta al chat (el mismo aviso en vivo de
+  // «Consulta en vivo»: sólo base e id, nunca el texto) para que lo separe
+  // por categoría. Se avisa cuando el servidor YA tiene el gasto (aunque tarde,
+  // si no había señal): así el chat nunca llega antes que el gasto. Nunca
+  // bloquea ni falla en voz alta: la ronda lo levanta igual.
+  if (idNuevo && form.archivo) todo.then(() => avisarBoleta(idNuevo, d)).catch(() => {});
+  const confirmado = await confirmarGuardado(todo);
   soltarFormulario(form);
-  aviso("Guardado.");
+  aviso(confirmado ? "Guardado." : "Guardado en el teléfono: se sube sola cuando haya señal.");
   repintar();
 }
 

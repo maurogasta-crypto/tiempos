@@ -50,3 +50,20 @@ let _errores = null;
 import("https://maurogasta-crypto.github.io/datos/errores.js").then((m) => { _errores = m; }).catch(() => {});
 export const explicar = (e) => (_errores ? _errores.explicar(e) : ((e && (e.code || e.message)) || String(e)));
 export const fallo = (e) => aviso("No se pudo: " + explicar(e), true);
+
+/* plata-21 (1-dic-2026, Mauro: «arreglá lo de la confirmación al guardar»). Con la caché persistente, `addDoc`/`setDoc`
+   guardan YA en el teléfono, pero su promesa sólo se cumple cuando el SERVIDOR confirma: sin señal (o con poca) no se cumple
+   nunca, y «Guardado.» no aparecía aunque el gasto estaba a salvo (la factura de Flor, 30-nov). Esto espera al servidor sólo
+   `plazo` ms: si confirma, true; si no llega, false —queda en el teléfono y sube sola— y, si más tarde la base dice que no,
+   se avisa. Si dice que no ANTES del plazo, es un error de verdad y se tira. */
+export function confirmarGuardado(escritura, plazo = 3500) {
+  return new Promise((resolver, rechazar) => {
+    let tarde = false;
+    const t = setTimeout(() => {
+      tarde = true;
+      escritura.catch((e) => aviso("Lo que guardaste no pudo subir: " + explicar(e), true));
+      resolver(false);
+    }, plazo);
+    escritura.then(() => { if (!tarde) { clearTimeout(t); resolver(true); } }, (e) => { if (!tarde) { clearTimeout(t); rechazar(e); } });
+  });
+}

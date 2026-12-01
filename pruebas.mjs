@@ -2481,6 +2481,34 @@ prueba("sugerir-25 / estilos-36: el ❓ vive en «Más», el ＋ es el único bo
   assert.match(css, /\.cat-bloque \{ background:color-mix\(in srgb, var\(--c, var\(--gris\)\) 9%, var\(--tinta\)\)/);
 });
 
+prueba("plata-21: «Guardado» no espera al servidor más de 3,5 s: sin señal el gasto queda en el teléfono y se dice", async () => {
+  const es = fs.readFileSync(path.join(import.meta.dirname, "estado.js"), "utf8");
+  const src = es.slice(es.indexOf("export function confirmarGuardado"), es.indexOf("\n}\n", es.indexOf("export function confirmarGuardado")) + 3).replace("export ", "");
+  const avisos = [];
+  const confirmarGuardado = new Function("aviso", "explicar", src + "; return confirmarGuardado;")((t, mal) => avisos.push([t, mal]), (e) => e.message);
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  // El servidor confirma a tiempo → true, sin avisos.
+  assert.equal(await confirmarGuardado(espera(5).then(() => "ok"), 80), true);
+  // Sin señal: la promesa no se cumple nunca → a los `plazo` ms dice false (queda en el teléfono), no se queda colgado.
+  const t0 = Date.now();
+  assert.equal(await confirmarGuardado(new Promise(() => {}), 40), false);
+  assert.ok(Date.now() - t0 < 500, "no espera al servidor para siempre");
+  // Un error de verdad ANTES del plazo se tira (para que salga «No se pudo: …»).
+  await assert.rejects(confirmarGuardado(Promise.reject(new Error("permission-denied")), 80), /permission-denied/);
+  assert.equal(avisos.length, 0, "hasta acá nada se avisó solo");
+  // Si ya se dijo «en el teléfono» y MÁS TARDE la base dice que no, se avisa en rojo (no se pierde en silencio).
+  let rechazar; const lenta = new Promise((_, rej) => { rechazar = rej; });
+  assert.equal(await confirmarGuardado(lenta, 20), false);
+  rechazar(new Error("permission-denied")); await espera(10);
+  assert.equal(avisos.length, 1); assert.match(avisos[0][0], /no pudo subir: permission-denied/); assert.equal(avisos[0][1], true);
+  // Y en plata.js: el gasto nuevo se arma con id propio (setDoc), nada espera a addDoc, y el cartel distingue las dos cosas.
+  const pl = fs.readFileSync(path.join(import.meta.dirname, "plata.js"), "utf8");
+  const f = pl.slice(pl.indexOf("async function guardarFicha"), pl.indexOf("function avisarBoleta"));
+  assert.ok(!/await F\.(addDoc|setDoc|updateDoc)/.test(f), "guardarFicha no espera a una escritura suelta");
+  assert.match(f, /F\.setDoc\(ref, \{ \.\.\.base/); assert.match(f, /const confirmado = await confirmarGuardado\(todo\);/);
+  assert.match(f, /"Guardado\."[\s\S]*"Guardado en el teléfono: se sube sola cuando haya señal\."/);
+});
+
 prueba("plata-20: guardar un gasto es de a UNO y trabaja con el formulario que recibió: un segundo toque no rompe el guardado ya hecho", () => {
   const pl = fs.readFileSync(path.join(import.meta.dirname, "plata.js"), "utf8");
   // Sin esto, mientras subía la foto un segundo «Guardar» (o cerrar la ficha) dejaba `form` en null y al volver se leía `form.datos` (1-dic-2026).
@@ -2493,15 +2521,15 @@ prueba("plata-20: guardar un gasto es de a UNO y trabaja con el formulario que r
   const f = pl.slice(pl.indexOf("async function guardarFicha"), pl.indexOf("function avisarBoleta"));
   assert.match(pl, /async function guardarFicha\(f, form\) \{/, "recibe el formulario: el global puede cambiar durante la subida");
   assert.ok(!/(^|[^.\w])form = null;/m.test(f), "guardarFicha no toca el formulario global");
-  assert.match(f, /soltarFormulario\(form\);\s+aviso\("Guardado\."\);/);
+  assert.match(f, /soltarFormulario\(form\);\s+aviso\(confirmado \?/);
 });
 
 prueba("plata-19: un gasto CON FOTO despierta al chat (reporte `pedido` + aviso); sin foto no avisa nada y un fallo del aviso no rompe el guardado", () => {
   const pl = fs.readFileSync(path.join(import.meta.dirname, "plata.js"), "utf8");
   assert.match(pl, /import \{ pedirAnalisis, mandarReporte \} from "\.\/sugerir\.js";/);
-  assert.match(pl, /if \(form\.archivo\) avisarBoleta\(ref\.id, d\);/, "sólo si hay foto");
-  const antes = pl.slice(0, pl.indexOf("avisarBoleta(ref.id, d)"));
-  assert.ok(antes.lastIndexOf("addDoc(F.collection(db, \"movimientos\")") > antes.lastIndexOf("form.id) await F.updateDoc"), "avisa después de guardar el movimiento nuevo, no al editar");
+  assert.match(pl, /if \(idNuevo && form\.archivo\) todo\.then\(\(\) => avisarBoleta\(idNuevo, d\)\)\.catch\(\(\) => \{\}\);/, "sólo si hay foto, sólo al crear, y cuando el servidor ya tiene el gasto");
+  const antes = pl.slice(0, pl.indexOf("avisarBoleta(idNuevo, d)"));
+  assert.ok(antes.lastIndexOf("F.setDoc(ref, { ...base") > antes.lastIndexOf("F.updateDoc(F.doc(db, \"movimientos\", form.id)"), "avisa por el movimiento nuevo, no al editar");
   assert.match(pl, /mandarReporte\(\{ texto: textoBoleta\(id, d\), tipo: "pedido", urgencia: "pronto" \}\)\)\.catch\(\(\) => \{\}\)/, "nunca bloquea");
   const r = pl.slice(pl.indexOf("export function textoBoleta"), pl.indexOf("function avisarBoleta"));
   const t = new Function(r.replace("export ", "") + "; return textoBoleta;")();
