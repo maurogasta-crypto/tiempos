@@ -2481,6 +2481,21 @@ prueba("sugerir-25 / estilos-36: el ❓ vive en «Más», el ＋ es el único bo
   assert.match(css, /\.cat-bloque \{ background:color-mix\(in srgb, var\(--c, var\(--gris\)\) 9%, var\(--tinta\)\)/);
 });
 
+prueba("plata-20: guardar un gasto es de a UNO y trabaja con el formulario que recibió: un segundo toque no rompe el guardado ya hecho", () => {
+  const pl = fs.readFileSync(path.join(import.meta.dirname, "plata.js"), "utf8");
+  // Sin esto, mientras subía la foto un segundo «Guardar» (o cerrar la ficha) dejaba `form` en null y al volver se leía `form.datos` (1-dic-2026).
+  assert.match(pl, /let guardando = false;/);
+  assert.match(pl, /const soltarFormulario = \(fm\) => \{ if \(form === fm\) form = null; \};/, "sólo se suelta el formulario que se guardó, no uno que se abrió mientras tanto");
+  const g = pl.slice(pl.indexOf("async function guardarMovimiento"), pl.indexOf("async function guardarFicha"));
+  assert.match(g, /const fm = form;\s+if \(!fm\) return;/, "sin formulario no hay nada que guardar");
+  assert.match(g, /if \(guardando\) return aviso\(/, "un segundo toque no empieza otro guardado");
+  assert.match(g, /finally \{ guardando = false; \}/, "y el cerrojo se suelta aunque falle");
+  const f = pl.slice(pl.indexOf("async function guardarFicha"), pl.indexOf("function avisarBoleta"));
+  assert.match(pl, /async function guardarFicha\(f, form\) \{/, "recibe el formulario: el global puede cambiar durante la subida");
+  assert.ok(!/(^|[^.\w])form = null;/m.test(f), "guardarFicha no toca el formulario global");
+  assert.match(f, /soltarFormulario\(form\);\s+aviso\("Guardado\."\);/);
+});
+
 prueba("plata-19: un gasto CON FOTO despierta al chat (reporte `pedido` + aviso); sin foto no avisa nada y un fallo del aviso no rompe el guardado", () => {
   const pl = fs.readFileSync(path.join(import.meta.dirname, "plata.js"), "utf8");
   assert.match(pl, /import \{ pedirAnalisis, mandarReporte \} from "\.\/sugerir\.js";/);

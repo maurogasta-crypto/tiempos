@@ -332,6 +332,11 @@ para que recupere toda la información posible de la factura».
   compartió a la Pizarra —desde WhatsApp, la galería— ya viene subida a
   nuestro Cloudinary; se lee con la IA y no se vuelve a subir
   (`imagenNuestra`, que vive en nucleo.js).
+- **Guardar un gasto es de a uno** (plata-20, 1-dic-2026): un segundo toque en «Guardar»
+  mientras subía la foto —o cerrar la ficha— dejaba el formulario global en `null` y, al volver
+  de la subida, mostraba «No se pudo: Cannot read properties of null (reading 'datos')» aunque
+  el gasto ya estaba guardado. Ahora se guarda de a UNO («Ya se está guardando») y el guardado
+  trabaja con el formulario que recibió (`guardarFicha`), no con el global.
 - **Un gasto con foto despierta al chat** (plata-19, 23-nov-2026): al guardar un
   movimiento NUEVO con foto, `plata.js` manda un reporte `pedido` con el id del
   movimiento (`mandarReporte` de sugerir.js: el mismo aviso en vivo de «Consulta
@@ -758,7 +763,7 @@ Florencia la acuerden.
 | `familia.js` | Hoy y Chicos (una actividad semanal elige sus días) | `familia-7` |
 | `firebase-init.js` | el único contacto con las dos bases; desde init-4 despierta a las Pizarras al guardar; desde init-5 Casa Verde entra por su conector; desde init-6 el servidor va por `servidor-1.js` de datos | `init-6` |
 | `estilos.css` | | `estilos-37` |
-| `sw.js` | el cascarón sin señal | `tiempos-84` |
+| `sw.js` | el cascarón sin señal | `tiempos-85` |
 | `firestore.rules` | las reglas; se publican desde el panel, que pone el UID del agente | v26 |
 | `CONTEXTO.md` | **para una sesión nueva sin conocimiento del ecosistema**: qué es, cómo funciona, mapa de archivos, flujos, datos, reglas con su porqué, cómo se verifica y despliega, estado y glosario | — |
 

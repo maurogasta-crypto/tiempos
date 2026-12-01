@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// plata.js — Lo disponible y los gastos de la familia. Sello: plata-19
+// plata.js — Lo disponible y los gastos de la familia. Sello: plata-20 (guardar de a uno: un segundo toque no rompe nada)
 //
 // Pedido de Mauro, 29-sep-2026: «una parte donde se ingrese el dinero
 // disponible y se registren los gastos, usando los mismos recursos que tiene
@@ -381,7 +381,20 @@ Si un dato no se lee con seguridad, dejalo vacío (""). No inventes.` }] });
   return leerSugerencia(dicho, new Set(cuentas.map((c) => c.id)));
 }
 
+/* plata-20 (1-dic-2026, Mauro: «No se pudo: Cannot read properties of null (reading 'datos')»). Guardar subía la foto, y
+   mientras tanto —un segundo toque en «Guardar», o cerrar la ficha— el formulario global (`form`) pasaba a null: al volver de la
+   subida se leía `form.datos` de un null y el gasto, que ya estaba guardado, mostraba un error. Ahora (1) se guarda de a UNO
+   (un segundo toque no empieza otro guardado) y (2) el guardado trabaja con el formulario que recibió, no con el global. */
+let guardando = false;
+const soltarFormulario = (fm) => { if (form === fm) form = null; };
 async function guardarMovimiento(f) {
+  const fm = form;
+  if (!fm) return;
+  if (guardando) return aviso("Ya se está guardando: esperá un momento.");
+  guardando = true;
+  try { await guardarFicha(f, fm); } finally { guardando = false; }
+}
+async function guardarFicha(f, form) {
   const d = leerCampos(f);
   const tipo = form.tipo;
   const err = validarMovimiento({ ...d, tipo });
@@ -412,7 +425,7 @@ async function guardarMovimiento(f) {
     // guardado y la ronda lo levanta igual.
     if (form.archivo) avisarBoleta(ref.id, d);
   }
-  form = null;
+  soltarFormulario(form);
   aviso("Guardado.");
   repintar();
 }
