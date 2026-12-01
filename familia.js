@@ -1,5 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// familia.js — Lo de la casa que ven los dos. Sello: familia-7
+// familia.js — Lo de la casa que ven los dos. Sello: familia-8
+//
+// familia-8 (1-dic-2026): arriba de Chicos, la tarjeta de Casa de Puntos (`puntos.js`): lo que hacen los chicos hoy en su app.
 //
 // familia-7 (23-nov-2026, Mauro: el fútbol es «tres veces por semana»): una actividad de los chicos
 // que se repite elige sus DÍAS (`dias`, diasDeEvento de nucleo-51): una sola para lunes, miércoles y
@@ -31,6 +33,7 @@ import { esc, cotidianasDe, idNuevo, progresoDia, chicosDelDia, eventosDelDia, p
          lunesDe, sumarDias, DIAS, MESES, esISO, diasDeEvento, textoDiasEvento, diaSemana } from "./nucleo.js";
 import { E, $, aviso, repintar, nombreDe, personas, ninoPorId, fallo } from "./estado.js";
 import { htmlPosibles, enganchar as engancharDeseos } from "./deseos.js";
+import { htmlPuntos, engancharPuntos } from "./puntos.js";
 
 const fmtDia = (iso) => `${DIAS[new Date(iso + "T12:00").getDay()]} ${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`;
 const COLORES = ["#c89bd8", "#7fb4bf", "#e0a47a", "#8fbf7f", "#d8a657"];
@@ -138,6 +141,7 @@ export function pintarChicos() {
   let h = `<nav class="solapas chicas"><button data-vc="semana" aria-selected="${vista === "semana"}">Semana</button>
     <button data-vc="mes" aria-selected="${vista === "mes"}">Mes</button></nav>`;
   if (!ninos.length) h += `<p class="aviso">No aparecen los chicos: están en la base (<code>familia/config</code>). Pedíselo al agente.</p>`;
+  h += htmlPuntos();
   h += vista === "mes" ? mes() : semana();
   if (diaElegido) h += editorDia(diaElegido);
   h += proximos();
@@ -146,6 +150,7 @@ export function pintarChicos() {
   v.innerHTML = h;
   for (const d of v.querySelectorAll("details[data-recordar]")) d.addEventListener("toggle", () => { d.open ? abiertos.add(d.dataset.recordar) : abiertos.delete(d.dataset.recordar); });
   enganchar(v);
+  engancharPuntos(v);
 }
 const abierto = (clave, porDefecto = false) => (abiertos.has(clave) || (porDefecto && !abiertos.has("!" + clave)) ? " open" : "");
 

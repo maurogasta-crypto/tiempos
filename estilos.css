@@ -497,3 +497,16 @@ select option { font-weight:400; color:var(--texto); }
   .caja-hoy { box-shadow:0 1px 2px rgba(29, 29, 27, .06); }
 }
 
+
+/* Casa de Puntos en la solapa Chicos (puntos-1) */
+.puntos-card h3 small { font-weight:400; }
+.puntos-card h4 { margin:.8rem 0 .3rem; }
+.pc-chico { padding:.45rem 0; border-top:1px solid var(--linea); }
+.pc-saldo { font-weight:700; }
+.pc-saldo.neg { color:#c0392b; }
+.pc-prop { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem; align-items:center; padding:.4rem 0; border-top:1px solid var(--linea); }
+.pc-prop span { min-width:0; }
+.pc-pts { width:4.2rem; }
+.pc-form { display:flex; flex-wrap:wrap; gap:.4rem; margin:.5rem 0; }
+.pc-form input, .pc-form select { flex:1 1 9rem; min-width:0; }
+.pc-nueva summary { cursor:pointer; margin:.6rem 0 .2rem; }

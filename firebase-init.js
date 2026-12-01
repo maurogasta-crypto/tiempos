@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firebase-init.js — El único contacto con Firebase. Dos bases, un SDK.
-// Sello: init-7
+// Sello: init-8
 //
 // ── LAS DOS BASES ────────────────────────────────────────────────────────────
 // · `tiempos-71d42` — la de la familia: tareas, sesiones y (después) el
@@ -28,6 +28,17 @@
 export const SDK = "https://www.gstatic.com/firebasejs/12.16.0/";
 export const CASA_VERDE = "https://casaverdecanas.com.br/interno/";
 export const CONECTOR = "conector-1.js";   // el contrato de Casa Verde que usa esta app
+// init-8 (1-dic-2026, Mauro: «conectá Timón con Casa de Puntos»): Casa de Puntos, la app de los chicos, entra también por SU
+// contrato (`conector-1.js` de maurogasta-crypto/casapuntos), con la cuenta de la casa y este mismo SDK. Diferido: si no baja,
+// la solapa Chicos anda igual y la tarjeta dice por qué.
+export const CASA_PUNTOS = "https://maurogasta-crypto.github.io/casapuntos/";
+export const CONECTOR_PUNTOS = "conector-1.js";
+let promPuntos = null;
+export function casaDePuntos() {
+  if (!promPuntos) promPuntos = import(CASA_PUNTOS + CONECTOR_PUNTOS).then((m) => m.cargar({ sdk: SDK }))
+    .catch(() => { promPuntos = null; throw new Error("No se pudo cargar Casa de Puntos. Suele ser falta de señal."); });
+  return promPuntos;
+}
 // init-6 (8-nov-2026, plan «Timón»): el servidor del ecosistema (la IA,
 // despertar, avisar a Claude) se llama por la pieza común de `datos`, que
 // tiene la dirección UNA vez. Se pide diferido, recién cuando se usa.

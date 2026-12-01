@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -2323,4 +2323,24 @@ export function materializarHoy(items, uid, hoy, { dias = 7, tope = 70, cuentas 
         : { coleccion: "items", doc: String(i.id), campos: { hecho: true, hechoPor: uid }, deshacer: { hecho: false, hechoPor: null } },
     })),
   };
+}
+
+/** nucleo-52 (1-dic-2026, Mauro: «las actividades que se cargan en Timón para los niños tienen que llevarse a la interfaz de ellos»).
+ *  La agenda de los chicos de los próximos `dias`, armada para Casa de Puntos (`agenda/timon` de su base, por su conector): un renglón
+ *  por actividad y día. `para` es el id del chico EN Casa de Puntos, que se busca por el NOMBRE (las dos bases tienen ids distintos y
+ *  los nombres no van al código); si son los dos, o no se reconoce, va «todos». */
+export function agendaParaPuntos({ eventos = [], ninos = [], chicosPuntos = [], hoy, dias = 14 }) {
+  const norm = (s) => String(s || "").trim().toLowerCase();
+  const enPuntos = Object.fromEntries((chicosPuntos || []).map((c) => [norm(c.nombre), c.id]));
+  const nombreTimon = Object.fromEntries((ninos || []).map((n) => [n.id, n.nombre]));
+  const out = [];
+  for (let i = 0; i < dias && hoy; i++) {
+    const d = sumarDias(hoy, i);
+    for (const e of eventosDelDia(d, eventos)) {
+      const ids = [...new Set((e.ninos || []).map((id) => enPuntos[norm(nombreTimon[id])]).filter(Boolean))];
+      out.push({ id: String(e.id) + "|" + d, titulo: String(e.titulo || "").slice(0, 80), dia: d, hora: e.hora || "", horaFin: e.horaFin || "",
+        para: ids.length === 1 && (e.ninos || []).length === 1 ? ids[0] : "todos" });
+    }
+  }
+  return out.slice(0, 200);
 }

@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { agendaParaPuntos } from "./nucleo.js";
 import { TIPOS, horasDe, sumarPorTipo, cargaDe, repartir, tipoHeredado, arbol,
          quePuedoArrancar, semanaDe, fmtHoras, esc, isoDe, sumarDias, lunesDe, semanaISO,
          grillaDelMes, chicosDelDia, eventosDelDia, COTIDIANAS, progresoDia, alternarEncargado,
@@ -2537,6 +2538,31 @@ prueba("plata-19: un gasto CON FOTO despierta al chat (reporte `pedido` + aviso)
   assert.match(txt, /movimiento abc123 · Fort Atacadista · 1294\.11 BRL/);
   assert.ok(txt.length <= 2000 && /PROTOCOLO-PLATA § 9/.test(txt));
   assert.match(reglas, /request\.resource\.data\.tipo in \['pedido', 'falla'\]/, "la regla de reportes ya lo deja: no hace falta publicar reglas");
+});
+
+/* ── Casa de Puntos (puntos-1, nucleo-52, init-8; 1-dic-2026) ─────────────────────────────── */
+prueba("la agenda de los chicos va a Casa de Puntos con el chico de ALLÁ, buscado por el nombre", () => {
+  const ninos = [{ id: "n1", nombre: "Chico1" }, { id: "n2", nombre: "Chico2" }];
+  const chicosPuntos = [{ id: "c-uno", nombre: "chico1" }, { id: "c-dos", nombre: "Chico2" }];
+  const eventos = [{ id: "e1", titulo: "Dentista", fecha: "2026-12-02", hora: "10:00", ninos: ["n1"] },
+    { id: "e2", titulo: "Cumple", fecha: "2026-12-03", ninos: [] }, { id: "e3", titulo: "Plaza", fecha: "2026-12-04", ninos: ["n1", "n2"] },
+    { id: "e4", titulo: "Lejos", fecha: "2026-12-30", ninos: ["n2"] }];
+  const a = agendaParaPuntos({ eventos, ninos, chicosPuntos, hoy: "2026-12-01" });
+  assert.deepEqual(a.map((x) => [x.id, x.dia, x.para]), [["e1|2026-12-02", "2026-12-02", "c-uno"], ["e2|2026-12-03", "2026-12-03", "todos"], ["e3|2026-12-04", "2026-12-04", "todos"]]);
+  assert.equal(a[0].hora, "10:00");
+  assert.deepEqual(agendaParaPuntos({ eventos, ninos, chicosPuntos: [], hoy: "2026-12-01" }).map((x) => x.para), ["todos", "todos", "todos"]);
+});
+prueba("Casa de Puntos entra SÓLO por su contrato: puntos.js usa lo que lista su OFRECE, y la dirección está una vez", () => {
+  const pt = fs.readFileSync("puntos.js", "utf8");
+  const usados = new Set([...pt.matchAll(/P\.api\.(\w+)/g)].map((m) => m[1]));
+  assert.ok(usados.size >= 5, "puntos.js no usa el contrato");
+  assert.ok(!/firebasejs|getFirestore|collection\(/.test(pt), "puntos.js toca la base por su cuenta");
+  for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js") && x !== "firebase-init.js" && x !== "pruebas.mjs"))
+    assert.ok(!/github\.io\/casapuntos/.test(fs.readFileSync(f, "utf8")), f + " tiene escrita la dirección de Casa de Puntos");
+  const cp = path.join("..", "casapuntos", "conector-1.js");
+  if (!fs.existsSync(cp)) { console.log("      (no está casapuntos al lado: no se compara con su OFRECE)"); return; }
+  const base = JSON.parse(fs.readFileSync(cp, "utf8").match(/base: Object\.freeze\((\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  for (const n of usados) assert.ok(base.includes(n), "api." + n + " no está en el OFRECE de Casa de Puntos");
 });
 
 await Promise.all(esperando);
