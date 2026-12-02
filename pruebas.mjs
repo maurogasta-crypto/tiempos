@@ -2482,6 +2482,25 @@ prueba("sugerir-25 / estilos-36: el ❓ vive en «Más», el ＋ es el único bo
   assert.match(css, /\.cat-bloque \{ background:color-mix\(in srgb, var\(--c, var\(--gris\)\) 9%, var\(--tinta\)\)/);
 });
 
+prueba("sugerir-26: las sugerencias y las fallas llevan hasta tres capturas, se suben AL MANDAR y no al elegirlas; preguntar no", () => {
+  const sg = fs.readFileSync(path.join(import.meta.dirname, "sugerir.js"), "utf8");
+  assert.match(sg, /const MAX_FOTOS = 3;/);
+  assert.match(sg, /accept="image\/\*" capture="environment" data-foto-rep/, "la cámara");
+  assert.match(sg, /<input type="file" accept="image\/\*" data-foto-rep hidden>/, "y los archivos: DOS inputs");
+  assert.match(sg, /if \(!\(CV && CV\.CV2\)\) return "";/, "sin con qué subir, no se ofrece");
+  const envio = sg.slice(sg.indexOf("f.onsubmit = async"), sg.indexOf("async function hacerPregunta"));
+  assert.ok(envio.indexOf("subirImagen") > envio.indexOf("if (ia) return hacerPregunta") && envio.indexOf("subirImagen") < envio.indexOf("await mandarReporte"), "se sube después de decidir que es un reporte y ANTES de mandarlo");
+  assert.match(envio, /No se mandó nada/, "si una no sube, no se manda nada");
+  assert.match(sg, /imagen: imagenes\[0\] \|\| "", imagenes,/);
+  assert.match(sg, /\.\.\.\(Array\.isArray\(c\.imagenes\) && c\.imagenes\.length \? \{ imagenes: c\.imagenes\.slice\(0, 3\) \} : \{\}\)/);
+  assert.equal((sg.match(/subirImagen/g) || []).length, 1, "un solo lugar sube");
+  assert.ok(!/data-foto-rep/.test(sg.slice(sg.indexOf("ia ? `<button class=\"boton\""), sg.indexOf("ia ? `<button class=\"boton\"") + 40)), "el botón de Preguntar no lleva capturas");
+  // las reglas dejan pasar los campos nuevos: `reportes` sólo exige texto, tipo, estado y uid
+  const rg = fs.readFileSync(path.join(import.meta.dirname, "firestore.rules"), "utf8");
+  const r = rg.slice(rg.indexOf("match /reportes/{id}"), rg.indexOf("match /reportes/{id}") + 700);
+  assert.ok(!/hasOnly|keys\(\)/.test(r), "reportes no limita los campos: no hace falta publicar reglas");
+});
+
 prueba("plata-21: «Guardado» no espera al servidor más de 3,5 s: sin señal el gasto queda en el teléfono y se dice", async () => {
   const es = fs.readFileSync(path.join(import.meta.dirname, "estado.js"), "utf8");
   const src = es.slice(es.indexOf("export function confirmarGuardado"), es.indexOf("\n}\n", es.indexOf("export function confirmarGuardado")) + 3).replace("export ", "");

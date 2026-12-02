@@ -12,6 +12,14 @@ App instalable, sin build, servida tal cual por GitHub Pages.
 | Publicación | `.github/workflows/pages.yml` — Settings → Pages → Source: **GitHub Actions** |
 | Banco | `node pruebas.mjs` (140 casos, sin npm, sin red) |
 
+## Capturas de pantalla en una sugerencia o una falla (sugerir-26, 2-dic-2026)
+
+Pedido de Flor y Mauro: el lugar para cargar imágenes en los pedidos y las fallas. En «❓ → Sugerencia» y «Algo anda mal» hay **hasta
+tres capturas o fotos** (dos botones: la cámara y los archivos; miniaturas con ✕). **Se suben al mandar**, a nuestro Cloudinary
+(`CV.CV2.subirImagen`, carpeta `tiempos`); si una no sube, no se manda nada y el texto queda. El reporte lleva `imagen` (la primera) e
+`imagenes` (todas), que ya cabían en las reglas de `reportes/` (no hace falta publicarlas). «Preguntar» no tiene: la IA sólo contesta.
+Las miniaturas se sueltan al cerrar la hoja.
+
 ## Casa de Puntos en la solapa Chicos (puntos-1, 1-dic-2026)
 
 Arriba de **Chicos** está la tarjeta **⭐ Casa de Puntos**, la app de puntos de los chicos: se entra una vez con la **cuenta de la casa** y muestra en vivo los puntos de cada uno, lo que marcaron hoy, si hoy se juega y qué premio alcanzan, y la tele del día. Ahí se **aprueban** (con puntos, si se quiere) o no las actividades que proponen los chicos, y se les **manda** una actividad para un día. Las actividades de los chicos de la agenda de Timón **pasan solas** a su app (los próximos 14 días). Todo por el contrato de Casa de Puntos (`conector-1.js` de `casapuntos`), nunca tocando su base directo.

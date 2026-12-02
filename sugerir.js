@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // sugerir.js — El globo flotante: preguntarle a la IA, una sugerencia o una
-// falla. Sello: sugerir-25 (22-nov-2026: el ❓ vive en «Más», no flota: el ＋ de Tareas es el único botón redondo)
+// falla. Sello: sugerir-26 (2-dic-2026: capturas de pantalla o fotos, hasta tres, en la sugerencia y en la falla; se suben al mandar); sugerir-25 (22-nov-2026: el ❓ vive en «Más», no flota: el ＋ de Tareas es el único botón redondo)
 //
 // Pedido de Mauro, 29-sep-2026: «un cuadro flotante con una sugerencia que
 // llegue al chat para que sea tomado en las rutinas diarias, como en los
@@ -49,6 +49,13 @@ let abierta = false, modo = "consulta", enviando = false;
 let pregunta = "";            // lo escrito, para que un repintado no lo borre
 let consulta = null;          // la última consulta contestada: { ...consulta, resultado }
 let preguntando = false;
+/* sugerir-26 (2-dic-2026, pedido de Flor/Mauro: «el lugar para cargar imágenes, capturas de pantalla» en los pedidos y las fallas).
+   Hasta tres capturas o fotos por sugerencia o falla; se ven chicas, se pueden sacar, y se SUBEN AL ENVIAR (nunca al elegirlas),
+   a nuestro Cloudinary, como la boleta de Plata. Elegir son DOS inputs: la cámara y los archivos. */
+const MAX_FOTOS = 3;
+let fotos = [];               // File[] (todavía sin subir)
+let urlsFotos = [];           // sus miniaturas
+export const soltarFotos = () => { urlsFotos.forEach((u) => URL.revokeObjectURL(u)); urlsFotos = []; fotos = []; };
 
 /* Los chicos de la casa, de la base. Se usan SÓLO para escudar los nombres
    antes de que algo salga hacia la IA, y para traducirlos a la vuelta. */
@@ -207,6 +214,18 @@ export function montarGlobo() {
   document.body.append(b);
 }
 
+/* Las capturas elegidas (miniaturas con ✕) y los DOS botones para sumar otra: cámara y archivos. Sin Casa Verde 2.0 cargado no hay
+   con qué subir (la misma pieza que la boleta de Plata): ahí no se ofrece, y el reporte sale igual. */
+function fotosHTML() {
+  if (!(CV && CV.CV2)) return "";
+  urlsFotos.forEach((u) => URL.revokeObjectURL(u));
+  urlsFotos = fotos.map((f) => URL.createObjectURL(f));
+  return `<div class="fotos-rep"><small class="gris">Captura de pantalla o foto <i>(opcional, hasta ${MAX_FOTOS}; se sube al mandar)</i></small>
+    ${urlsFotos.length ? `<div class="mini-fotos">${urlsFotos.map((u, i) => `<span class="mini-foto"><img src="${u}" alt="Captura ${i + 1}"><button type="button" data-quitar-foto="${i}" aria-label="Quitar la captura ${i + 1}">✕</button></span>`).join("")}</div>` : ""}
+    ${fotos.length < MAX_FOTOS ? `<div class="tira"><label class="mini boton-archivo">📷 Sacar foto<input type="file" accept="image/*" capture="environment" data-foto-rep hidden></label>
+      <label class="mini boton-archivo">🖼 Elegir captura<input type="file" accept="image/*" data-foto-rep hidden></label></div>` : ""}</div>`;
+}
+
 function pintarHoja() {
   let h = $("hoja-sugerir");
   if (!abierta) { if (h) h.remove(); return; }
@@ -223,6 +242,7 @@ function pintarHoja() {
       <label>${esc(m.que)} <textarea name="texto" rows="3" maxlength="2000" required placeholder="${esc(m.quePh)}">${esc(antes.t)}</textarea></label>
       ${ia ? `<button class="boton" ${preguntando ? "disabled" : ""}>${preguntando ? "Buscando…" : "Preguntar"}</button>`
       : `<label>${esc(m.esp)} <input name="esperaba" maxlength="600" placeholder="${esc(m.espPh)}" value="${esc(antes.e)}"></label>
+      ${fotosHTML()}
       <div class="tira">${m.opciones.map(([v, t], i) => `<button type="button" data-v="${v}" class="mini${(marcado && m.opciones.some((o) => o[0] === marcado.v) ? marcado.v === v : i === 0) ? " on" : ""}">${esc(t)}</button>`).join("")}</div>
       <p class="gris nota-ia">Lo lee <b>una IA</b> (el agente de Claude) en la ronda de cada mañana, y lo pasa al panel de Mauro como pendiente. <b>Puede tardar hasta un día.</b> Si hace falta algo más, te va a preguntar en la app o en el chat. Va con tu nombre y la solapa en la que estás (${esc(NOMBRE_SOLAPA[E.solapa] || E.solapa)}).</p>
       <button class="boton" ${enviando ? "disabled" : ""}>${enviando ? "Mandando…" : "Mandar"}</button>`}
@@ -230,12 +250,17 @@ function pintarHoja() {
     ${ia && consulta ? respuestaHTML(consulta, 0) : ""}
     ${!ia && mios.length ? `<h4>Lo que mandaste</h4>${mios.slice(0, 8).map((r) => `<div class="mandado"><small class="gris">${esc(r.tipo === "falla" ? "falla" : "sugerencia")} · ${esc(r.estado === "nuevo" ? "esperando la ronda" : r.estado || "")}</small><br>${esc(String(r.texto || "").slice(0, 140))}</div>`).join("")}` : ""}
   </div>`;
-  h.onclick = (ev) => { if (ev.target === h) { abierta = false; pintarHoja(); } };
-  h.querySelector("[data-cerrar]").onclick = () => { abierta = false; pintarHoja(); };
+  h.onclick = (ev) => { if (ev.target === h) { soltarFotos(); abierta = false; pintarHoja(); } };
+  h.querySelector("[data-cerrar]").onclick = () => { soltarFotos(); abierta = false; pintarHoja(); };
   for (const b of h.querySelectorAll("[data-modo]")) b.onclick = () => { if (ia) pregunta = h.querySelector("[name=texto]").value; modo = b.dataset.modo; pintarHoja(); };
   for (const b of h.querySelectorAll(".tira button")) b.onclick = () => {
     for (const x of h.querySelectorAll(".tira button")) x.classList.toggle("on", x === b);
   };
+  for (const inp of h.querySelectorAll("[data-foto-rep]")) inp.onchange = () => {
+    const nuevas = [...(inp.files || [])].filter((f) => /^image\//.test(f.type || "image/")).slice(0, MAX_FOTOS - fotos.length);
+    if (nuevas.length) { fotos.push(...nuevas); pintarHoja(); }
+  };
+  for (const b of h.querySelectorAll("[data-quitar-foto]")) b.onclick = () => { fotos.splice(Number(b.dataset.quitarFoto), 1); pintarHoja(); };
   const ex = h.querySelector("[data-explicar]");
   if (ex) ex.onclick = async () => {
     ex.disabled = true; ex.textContent = "Pensando…";
@@ -261,8 +286,16 @@ function pintarHoja() {
     if (!E.yo || !E.yo.uid) return aviso("No hay sesión: volvé a entrar.", true);
     enviando = true; pintarHoja();
     try {
-      await mandarReporte({ texto, esperaba: f.esperaba.value.trim(), tipo: modo,
+      // Las capturas se suben ACÁ. Si una no sube, no se manda nada y lo escrito queda en pantalla.
+      const imagenes = [];
+      for (let i = 0; i < fotos.length; i++) {
+        aviso(`Subiendo la captura ${i + 1} de ${fotos.length}…`);
+        try { imagenes.push(await CV.CV2.subirImagen(fotos[i], "tiempos")); }
+        catch (e) { enviando = false; pintarHoja(); return aviso(`No se pudo subir la captura ${i + 1} (${e.message}). No se mandó nada: probá de nuevo o sacala.`, true); }
+      }
+      await mandarReporte({ texto, esperaba: f.esperaba.value.trim(), tipo: modo, imagen: imagenes[0] || "", imagenes,
         [m.campo]: (h.querySelector(".tira button.on") || {}).dataset.v || m.opciones[0][0] });
+      soltarFotos();
       enviando = false; abierta = false; pintarHoja();
       aviso("Mandado. Lo toma la ronda de mañana.");
     } catch (e) { enviando = false; pintarHoja(); fallo(e); }
@@ -292,6 +325,7 @@ export async function mandarReporte(c) {
     uid: E.yo.uid, nombre: (E.miembro && E.miembro.nombre) || "", email: E.yo.email || "",
     pagina: E.solapa, texto: String(c.texto || "").slice(0, 2000), esperaba: String(c.esperaba || "").slice(0, 600),
     tipo: c.tipo || "pedido", imagen: c.imagen || "", agenda: !!c.agenda,
+    ...(Array.isArray(c.imagenes) && c.imagenes.length ? { imagenes: c.imagenes.slice(0, 3) } : {}),
     ...(c.respondeA ? { respondeA: String(c.respondeA).slice(0, 60) } : {}),
     ...(c.analisis ? { analisis: c.analisis } : {}),
     ...(c.gravedad ? { gravedad: c.gravedad } : { urgencia: c.urgencia || "pronto" }),

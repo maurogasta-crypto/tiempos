@@ -8,7 +8,7 @@
 <meta name="description" content="Qué se puede hacer en Timón, para qué sirve cada cosa y cómo se hace, con un esquema simple de cada acción.">
 <meta name="theme-color" content="#14161a">
 <!--
-  manual.html — El MANUAL DE USO de Timón, para compartir. Sello: manual-2 (23-nov-2026: tareas que se repiten y actividades de los chicos en varios días). manual-1 (22-nov-2026)
+  manual.html — El MANUAL DE USO de Timón, para compartir. Sello: manual-3 (2-dic-2026: capturas en las sugerencias y las fallas); manual-2 (23-nov-2026: tareas que se repiten y actividades de los chicos en varios días). manual-1 (22-nov-2026)
   · Cada acción con su objetivo, un diagrama de flujo simple, el paso a paso y «Más detalle».
     Escrito a partir del código y la documentación al app-47 (el mismo texto que el artefacto
     https://claude.ai/artifact/Guh73mU78q4aB7XRVpS9mE, que es privado; éste se comparte con el enlace).
@@ -803,7 +803,7 @@ flowchart TD
 flowchart TD
   A["Más: ❓"] --> B{"¿Qué querés?"}
   B -- "Preguntar" --> C["La IA contesta con tus datos; no cambia nada"]
-  B -- "Sugerencia o algo anda mal" --> D["Elegís qué tan urgente y escribís"]
+  B -- "Sugerencia o algo anda mal" --> D["Elegís qué tan urgente, escribís y, si querés, sumás una captura"]
   D --> E["Claude lo lee en la ronda"]
   E --> F["Pasa al panel de Mauro como pendiente"]
   F --> G["Puede tardar hasta un día"]
@@ -812,6 +812,7 @@ flowchart TD
       <ul>
         <li>La IA <b>sólo contesta</b>: dice qué buscar y la respuesta la arma la app con lo que ve tu sesión (agenda de dos meses atrás a seis adelante, gastos, balances, horas). Los números los calcula la app, por moneda.</li>
         <li>Hacia la IA no salen los nombres de los chicos, ni documentos, teléfonos o mails de lo que pegues.</li>
+        <li>En una <b>sugerencia</b> o en <b>algo anda mal</b> podés sumar hasta <b>tres capturas de pantalla o fotos</b> («📷 Sacar foto» o «🖼 Elegir captura»): se ven chicas, las sacás con la ✕ y se suben recién cuando tocás <b>Mandar</b>. Si una no sube, no se manda nada y lo que escribiste queda. En «Preguntar» no hay: la IA sólo contesta.</li>
         <li>«✨ Explicar» y «📊 Análisis de Claude» siguen disponibles. Abajo ves lo que mandaste.</li>
       </ul>
     </details>
@@ -891,7 +892,7 @@ flowchart TD
   </dl>
 </section>
 
-<p class="pie">Escrito a partir de la app tal como está el 22 de noviembre de 2026 (versión app-48, 23-nov). Si la app cambia, cambia el manual. · <span id="sello">manual-2</span> · <a href="./">Abrir Timón</a></p>
+<p class="pie">Escrito a partir de la app tal como está el 22 de noviembre de 2026 (versión app-48, 23-nov). Si la app cambia, cambia el manual. · <span id="sello">manual-3</span> · <a href="./">Abrir Timón</a></p>
 
 </div>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
