@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// deseos.js — Lo que nos gustaría hacer, y lo que se puede hacer hoy. Sello: deseos-3
+// deseos.js — Lo que nos gustaría hacer, y lo que se puede hacer hoy. Sello: deseos-4
 //
 // Pedido de Mauro, 5-oct-2026: «Cuando lo que se guarda es un flyer de una
 // actividad de frecuencia semanal, que quede registrado que es algo con
@@ -23,6 +23,7 @@ import { db, F, CV } from "./firebase-init.js";
 import { esc, DIAS, PARA_DESEO, posiblesDelDia, textoFrecuencia, frecuenciaDeseo, esISO } from "./nucleo.js";
 import { E, aviso, repintar, fallo } from "./estado.js";
 import { abrirAgregar } from "./agenda.js";
+import { abrirExploracion } from "./explorar.js";
 
 let borrador = null;          // { id ("" = uno nuevo), titulo, detalle, lugar, para, cual, dias, fecha, hi, hf, archivo, sacarFlyer }
 let verTodos = false;
@@ -125,6 +126,7 @@ export function pintarDeseos(v) {
         <span class="txt"><b>${esc(d.titulo)}</b>
           <small class="gris">${esc([textoFrecuencia(d), d.lugar, PARA_TXT[d.para] || "", deQuien(d), d.estado === "coordinando" ? "coordinando" : d.estado === "agendado" ? "agendado" : ""].filter(Boolean).join(" · "))}</small></span>
         <button class="mini" data-deseo-editar="${esc(d.id)}" title="Editar">✏️</button></div>
+      ${d.grupo ? `<button class="link" data-deseo-explorar="${esc(d.grupo)}">🧭 Ver fotos, enlaces y los otros lugares ▸</button>` : ""}
       ${d.uid === E.yo.uid && d.estado !== "agendado" ? `<div class="botones"><button class="mini" data-deseo-agendar="${esc(d.id)}">Ya lo acordamos: agendar</button><button class="mini" data-deseo-no="${esc(d.id)}">Ya no</button></div>` : ""}
     </div>`).join("")}
     <div class="botones">${todos.length > 4 ? `<button class="mini" data-ver-deseos>${verTodos ? "Ver menos" : `Ver los ${todos.length}`}</button>` : ""}
@@ -144,6 +146,7 @@ export function enganchar(c) {
     if (E.solapa !== "pizarra" && ir) ir.click(); else repintar();
     setTimeout(() => { const f = document.querySelector("[data-form-deseo]"); if (f) f.scrollIntoView({ block: "center" }); }, 50);
   });
+  todos("[data-deseo-explorar]", (b) => b.onclick = () => abrirExploracion(b.dataset.deseoExplorar));   // deseos-4
   todos("[data-nuevo-deseo]", (b) => b.onclick = () => { empezar(null); repintar(); });
   todos("[data-ver-deseos]", (b) => b.onclick = () => { verTodos = !verTodos; repintar(); });
   todos("[data-deseo-no]", (b) => b.onclick = () => F.updateDoc(F.doc(db, "deseos", b.dataset.deseoNo), { estado: "descartado" }).catch(fallo));

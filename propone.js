@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// propone.js — Lo que Claude propone para TU agenda, en Pizarra (desde app-16). Sello: propone-8
+// propone.js — Lo que Claude propone para TU agenda, en Pizarra (desde app-16). Sello: propone-9
 //
 // 5-oct-2026, pedido de Mauro: que lo dictado (o la captura de un flyer)
 // vuelva «en la misma interfaz, para que el usuario dé ok». Claude lo
@@ -24,15 +24,19 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { db, F } from "./firebase-init.js";
-import { esc, esISO, sumarDias, CLASES_ACTIVIDAD, MODOS_AGENDA, actividadDePropuesta, paraMi, marcasQueSePisan, idNuevo } from "./nucleo.js";
+import { esc, esISO, sumarDias, CLASES_ACTIVIDAD, MODOS_AGENDA, actividadDePropuesta, paraMi, marcasQueSePisan, idNuevo, imagenesDe } from "./nucleo.js";
 import { E, aviso, repintar, fallo } from "./estado.js";
 import { mandarReporte } from "./sugerir.js";
 import { htmlPosibles, pintarDeseos, enganchar } from "./deseos.js";
 import { recordarLugar } from "./lugares.js";
+import { abrirExploracion, aceptarDeseo, descartarDeseo } from "./explorar.js";
 
 // «analisis» (tiempos:V11, 10-oct-2026): lo que Claude analizó a pedido
 // (herramientas/analisis.mjs de datos). Se lee y se marca leído.
-export const CLASES_PROPONE = ["agenda", "consulta", "analisis"];
+// «deseo» (propone-9, 6-dic-2026): un lugar o actividad para la lista de
+// deseos; vienen en grupo (una EXPLORACIÓN, explorar.js) y se muestran juntos
+// en UNA tarjeta que lleva a la pantalla del grupo.
+export const CLASES_PROPONE = ["agenda", "consulta", "analisis", "deseo"];
 const editando = {};          // id de propuesta → campos corregidos
 
 export const mias = () => (E.propuestas || []).filter((p) =>
@@ -86,12 +90,31 @@ function tarjetaAnalisis(p) {
     <p class="gris">Queda guardado en Plata → Cuentas.</p></div>`;
 }
 
+/* propone-9: los deseos propuestos de una misma exploración van en UNA tarjeta;
+   uno suelto (sin grupo) se acepta acá mismo. */
+const portada = (lista) => lista.map((p) => imagenesDe(p.datos)[0]).find(Boolean) || "";
+function tarjetasDeseo(ps) {
+  const grupos = {};
+  for (const p of ps) { const g = (p.datos && p.datos.grupo) || ""; (grupos[g] = grupos[g] || []).push(p); }
+  return Object.entries(grupos).map(([g, lista]) => g ? `<div class="tarjeta ficha prop propone">
+    <p class="gris">🧭 Claude buscó ${lista.length === 1 ? "un lugar" : lista.length + " lugares"} para conocer</p>
+    <p><b>${esc((lista.find((p) => p.datos.grupoNombre) || lista[0]).datos.grupoNombre || lista[0].datos.titulo || "")}</b></p>
+    ${portada(lista) ? `<img class="flyer" src="${esc(portada(lista))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+    <p class="gris">${esc(lista.map((p) => p.datos.titulo).join(" · "))}</p>
+    <div class="botones"><button class="boton" data-prop-explorar="${esc(g)}">Ver los lugares ▸</button></div></div>`
+    : lista.map((p) => `<div class="tarjeta ficha prop propone">
+    <p class="gris">⭐ Claude propone un deseo</p><p><b>${esc(p.datos.titulo || "")}</b></p>
+    ${p.datos.detalle ? `<p>${esc(p.datos.detalle)}</p>` : ""}
+    <div class="botones"><button class="boton" data-prop-deseo="${esc(p.id)}">⭐ A los deseos</button><button class="mini" data-prop-deseo-no="${esc(p.id)}">No</button></div></div>`).join("")).join("");
+}
+
 /* Lo que se agrega a Pizarra (antes, Ahora). Nada si no hay propuestas para vos. */
 export function tarjetasPropone(v) {
   const ps = mias();
   if (!ps.length) return;
   const caja = document.createElement("div");
-  caja.innerHTML = `<h2>Claude propone (${ps.length})</h2>` + ps.map((p) => p.clase === "consulta" ? tarjetaConsulta(p) : p.clase === "analisis" ? tarjetaAnalisis(p) : tarjetaAgenda(p)).join("");
+  caja.innerHTML = `<h2>Claude propone (${ps.length})</h2>` + ps.filter((p) => p.clase !== "deseo").map((p) => p.clase === "consulta" ? tarjetaConsulta(p) : p.clase === "analisis" ? tarjetaAnalisis(p) : tarjetaAgenda(p)).join("")
+    + tarjetasDeseo(ps.filter((p) => p.clase === "deseo" && p.datos));
   v.append(caja);
   for (const f of caja.querySelectorAll("[data-prop-agenda]")) {
     f.oninput = () => { editando[f.dataset.propAgenda] = leer(f); };
@@ -100,6 +123,9 @@ export function tarjetasPropone(v) {
   for (const f of caja.querySelectorAll("[data-prop-consulta]")) {
     f.onsubmit = (ev) => { ev.preventDefault(); responder(f.dataset.propConsulta, f.respuesta.value.trim()).catch(fallo); };
   }
+  for (const b of caja.querySelectorAll("[data-prop-explorar]")) b.onclick = () => abrirExploracion(b.dataset.propExplorar);
+  for (const b of caja.querySelectorAll("[data-prop-deseo]")) b.onclick = () => { b.disabled = true; aceptarDeseo(b.dataset.propDeseo).catch(fallo); };
+  for (const b of caja.querySelectorAll("[data-prop-deseo-no]")) b.onclick = () => descartarDeseo(b.dataset.propDeseoNo).catch(fallo);
   for (const b of caja.querySelectorAll("[data-prop-leido]")) b.onclick = () => decidir(b.dataset.propLeido, "aprobada").catch(fallo);
   for (const b of caja.querySelectorAll("[data-prop-no]")) b.onclick = () => decidir(b.dataset.propNo, "descartada").then(() => aviso("Listo, no se agregó.")).catch(fallo);
 }

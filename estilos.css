@@ -516,3 +516,10 @@ select option { font-weight:400; color:var(--texto); }
 .pc-form { display:flex; flex-wrap:wrap; gap:.4rem; margin:.5rem 0; }
 .pc-form input, .pc-form select { flex:1 1 9rem; min-width:0; }
 .pc-nueva summary { cursor:pointer; margin:.6rem 0 .2rem; }
+
+/* explorar-1 (6-dic-2026): la pantalla de una exploración — fotos de cada lugar en tira. */
+.lugar-x h3 { margin:.3rem 0 .1rem; }
+.lugar-x.apagado { opacity:.55; }
+.galeria-x { display:flex; gap:.4rem; overflow-x:auto; margin:-.2rem 0 .4rem; }
+.galeria-x img { height:170px; max-width:85vw; object-fit:cover; border-radius:8px; display:block; }
+.enlaces-x a { display:inline-block; margin:.15rem .6rem .15rem 0; }

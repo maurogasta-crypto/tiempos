@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { agendaParaPuntos } from "./nucleo.js";
+import { agendaParaPuntos, deseoDePropuesta, exploracion, esGrupoValido } from "./nucleo.js";
 import { TIPOS, horasDe, sumarPorTipo, cargaDe, repartir, tipoHeredado, arbol,
          quePuedoArrancar, semanaDe, fmtHoras, esc, isoDe, sumarDias, lunesDe, semanaISO,
          grillaDelMes, chicosDelDia, eventosDelDia, COTIDIANAS, progresoDia, alternarEncargado,
@@ -730,7 +730,7 @@ prueba("la regla de reportes exige que el uid sea el de quien escribe", () => {
 
 titulo("La pantalla, el HTML y las reglas");
 const html = fs.readFileSync("index.html", "utf8");
-const MODULOS = ["app.js", "agenda.js", "familia.js", "estado.js", "plata.js", "balance.js", "sugerir.js", "compras.js", "propone.js", "pizarra.js", "deseos.js", "lugares.js"];
+const MODULOS = ["app.js", "agenda.js", "familia.js", "estado.js", "plata.js", "balance.js", "sugerir.js", "compras.js", "propone.js", "pizarra.js", "deseos.js", "lugares.js", "explorar.js"];
 const app = MODULOS.map((f) => fs.readFileSync(f, "utf8")).join("\n");
 const reglas = fs.readFileSync("firestore.rules", "utf8");
 prueba("cada id que buscan las vistas existe en index.html", () => {
@@ -1257,7 +1257,7 @@ prueba("cerrar escribe familia/cierres con la firma; el análisis va a reportes 
   const pl = fs.readFileSync("plata.js", "utf8"), sg = fs.readFileSync("sugerir.js", "utf8"), pr = fs.readFileSync("propone.js", "utf8");
   assert.match(pl, /F\.doc\(db, "familia", "cierres"\), \{ cierres: \{ \[id\]: \{ \[mes\]: \{ firma: firmaBalance\(bal\)/);
   assert.match(sg, /\.\.\.\(c\.analisis \? \{ analisis: c\.analisis \} : \{\}\)/);
-  assert.match(pr, /CLASES_PROPONE = \["agenda", "consulta", "analisis"\]/);
+  assert.match(pr, /CLASES_PROPONE = \["agenda", "consulta", "analisis", "deseo"\]/);
   assert.match(pr, /decidir\(b\.dataset\.propLeido, "aprobada"\)/);
   assert.match(app, /F\.where\("clase", "==", "analisis"\)/);
   // la regla de propuestas deja leído = aprobada, y la de reportes no limita los campos
@@ -2582,6 +2582,49 @@ prueba("Casa de Puntos entra SÓLO por su contrato: puntos.js usa lo que lista s
   if (!fs.existsSync(cp)) { console.log("      (no está casapuntos al lado: no se compara con su OFRECE)"); return; }
   const base = JSON.parse(fs.readFileSync(cp, "utf8").match(/base: Object\.freeze\((\[[^\]]*\])/)[1].replace(/'/g, '"'));
   for (const n of usados) assert.ok(base.includes(n), "api." + n + " no está en el OFRECE de Casa de Puntos");
+});
+
+titulo("nucleo-53 · explorar-1: deseos que propone Claude y las exploraciones (6-dic-2026)");
+const PX = { id: "p1", clase: "deseo", estado: "pendiente", datos: { titulo: "Instituto Çarakura", lugar: "Ratones", grupo: "comunidades-canasvieiras",
+  grupoNombre: "Comunidades cerca", orden: 2, paraQuien: "familia", detalle: "Permacultura", para: ["a", "b"],
+  imagenes: ["https://x.org/a.jpg", "http://inseguro.org/b.jpg", "javascript:alert(1)"], enlaces: [{ t: "Sitio", url: "https://x.org" }, { t: "malo", url: "ftp://x" }] } };
+prueba("deseoDePropuesta: la forma de la regla v10, con la sesión de quien acepta, y sólo https", () => {
+  const d = deseoDePropuesta(PX, "yo");
+  assert.equal(d.uid, "yo"); assert.equal(d.estado, "deseo"); assert.equal(d.para, "familia"); assert.equal(d.propuesta, "p1");
+  assert.equal(d.grupo, "comunidades-canasvieiras");
+  assert.deepEqual(d.imagenes, ["https://x.org/a.jpg"]); assert.equal(d.imagen, "https://x.org/a.jpg");
+  assert.deepEqual(d.enlaces, [{ t: "Sitio", url: "https://x.org" }]);
+  assert.ok(d.titulo.length <= 120 && !("dias" in d));
+  assert.equal(deseoDePropuesta({ datos: { titulo: "  " } }, "yo"), null);
+  assert.equal(deseoDePropuesta({ id: "z", datos: { titulo: "x", grupo: "Mal Grupo!" } }, "yo").grupo, undefined);
+});
+prueba("exploracion: en orden, con el deseo que salió de cada propuesta y en qué está", () => {
+  const ps = [PX, { id: "p0", clase: "deseo", estado: "aprobada", resultadoId: "d9", datos: { titulo: "Céu do Patriarca", grupo: "comunidades-canasvieiras", orden: 1 } },
+    { id: "p3", clase: "deseo", estado: "descartada", datos: { titulo: "Bosc", grupo: "comunidades-canasvieiras", orden: 3 } },
+    { id: "otro", clase: "deseo", estado: "pendiente", datos: { titulo: "Otra cosa", grupo: "otro-grupo" } },
+    { id: "ag", clase: "agenda", estado: "pendiente", datos: { titulo: "No", grupo: "comunidades-canasvieiras" } }];
+  const x = exploracion(ps, [{ id: "d9", estado: "agendado", propuesta: "p0" }], "comunidades-canasvieiras");
+  assert.equal(x.nombre, "Comunidades cerca");
+  assert.deepEqual(x.lugares.map((l) => [l.id, l.estado]), [["p0", "agendado"], ["p1", "propuesto"], ["p3", "descartado"]]);
+  assert.deepEqual(x.cuenta, { total: 3, enDeseos: 1, propuestos: 1 });
+  assert.equal(exploracion(ps, [], "no-existe"), null);
+  assert.ok(esGrupoValido("comunidades-canasvieiras") && !esGrupoValido("a/b") && !esGrupoValido(""));
+});
+prueba("explorar: el agente sólo PROPONE; aceptar crea el deseo con mi sesión y cierra la propuesta con los campos de la regla", () => {
+  const x = fs.readFileSync("explorar.js", "utf8"), sw = fs.readFileSync("sw.js", "utf8"), a = fs.readFileSync("app.js", "utf8");
+  assert.match(x, /deseoDePropuesta\(p, E\.yo\.uid\)/);
+  assert.match(x, /\{ estado: "aprobada", decididoPor: E\.yo\.uid, decididoEn: F\.serverTimestamp\(\), resultadoId: ref\.id \}/);
+  assert.match(sw, /"explorar\.js"/, "explorar.js va en el SHELL");
+  assert.match(a, /params\.get\("explorar"\)/);
+  assert.match(a, /F\.where\("clase", "==", "deseo"\)/);
+  assert.ok(!/<img[^>]*src="\$\{(?!esc\()/.test(x), "toda dirección de imagen pasa por esc");
+});
+prueba("CLASES_PROPONE es la misma que la de la Pizarra (si está al lado)", () => {
+  const kt = "../pizarra/app/src/main/java/com/maurogasta/pizarra/Logica.kt";
+  if (!fs.existsSync(kt)) { console.log("      (no está pizarra al lado: no se compara)"); return; }
+  const deKt = /val CLASES_PROPONE = listOf\(([^)]*)\)/.exec(fs.readFileSync(kt, "utf8"))[1].match(/"(\w+)"/g).map((q) => q.slice(1, -1));
+  const deJs = /CLASES_PROPONE = \[([^\]]*)\]/.exec(fs.readFileSync("propone.js", "utf8"))[1].match(/"(\w+)"/g).map((q) => q.slice(1, -1));
+  assert.deepEqual(deKt, deJs);
 });
 
 await Promise.all(esperando);

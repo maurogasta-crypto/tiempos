@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-48
+// Sello: app-49
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -116,6 +116,7 @@ import { pintarAgenda, irAPieza, alternarEnAgenda, estaEnAgenda, guardarEnAgenda
 import { pintarHoy, pintarChicos, escucharDia } from "./familia.js";
 import { pintarPlata, abrirGasto } from "./plata.js";
 import { pintarProyecto, abrirProyecto, esCuentaValida } from "./proyecto.js";
+import { pintarExploracion, abrirExploracion } from "./explorar.js";
 import { pintarBalance } from "./balance.js";
 import { pintarCompras, abrirSuper, escucharCompartidas } from "./compras.js";
 import { montarGlobo, abrirConsulta } from "./sugerir.js";
@@ -215,6 +216,9 @@ async function entrarAlaApp() {
   // app-38: ?proyecto=<cuenta> abre la pantalla de ese proyecto (acceso directo).
   const proy = params.get("proyecto");
   if (proy && esCuentaValida(proy)) { history.replaceState(null, "", location.pathname); abrirProyecto(proy); }
+  // app-49: ?explorar=<grupo> abre una exploración (lugares para conocer).
+  const grupo = params.get("explorar");
+  if (grupo) { history.replaceState(null, "", location.pathname); abrirExploracion(grupo); }
   // app-36: ?gasto=1 (el $ del widget de la Pizarra) abre la ficha del gasto.
   if (params.get("gasto")) { const im = params.get("imagen") || ""; history.replaceState(null, "", location.pathname); abrirGasto(im); }
   const dictado = params.get("dictar");
@@ -310,6 +314,11 @@ function escucharFamilia() {
   F.onSnapshot(F.query(F.collection(db, "propuestas"), F.where("clase", "==", "analisis")), (s) => {
     E.analisis = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
   }, mal("los análisis"));
+  // app-49 (6-dic-2026): los deseos que propone Claude, decididos o no, para
+  // la pantalla de cada exploración (explorar.js). Son pocos: un grupo por pedido.
+  F.onSnapshot(F.query(F.collection(db, "propuestas"), F.where("clase", "==", "deseo")), (s) => {
+    E.propDeseos = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
+  }, mal("las exploraciones"));
   // app-19 (tiempos:V9): los gastos del año y los repartos de cada mes.
   F.onSnapshot(F.doc(db, "familia", "presupuesto"), (d) => {
     E.conceptos = (d.exists() && d.data().conceptos) || {}; pintar();
@@ -580,6 +589,7 @@ function pintar() {
   if (E.solapa === "chicos") pintarChicos();
   if (E.solapa === "plata") pintarPlata();
   if (E.solapa === "balance") pintarBalance();
+  pintarExploracion();                          // app-49: una exploración, si está abierta
   pintarProyecto();                             // app-38: la pantalla de un proyecto, si está abierta
   pintarFichaTarea();                           // app-46: la ficha de una tarea, aparte de la lista
   $("cv-estado").textContent = !CV ? errorCasaVerde

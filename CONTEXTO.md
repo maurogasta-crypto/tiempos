@@ -46,8 +46,8 @@ Todo está en la raíz (plano, sin carpetas), porque se edita desde el teléfono
 | `app.js` (`app-44`, ~1200 líneas) | Entrar, los relojes, la solapa Tareas, la barra de abajo y «Más», ordenar del `?solapa=`/`?proyecto=`/`?gasto=`/`?dictar=`/`?abrir=` | todo lo demás |
 | `hoy.js` (`hoy-3`) | La solapa «Hoy»: ítems de mis espacios, chips por proyecto, ficha del ítem; escribe `items/` | `nucleo`, `estado` |
 | `pizarra.js` (`pizarra-web-3`) | Anotar, preguntarle a la IA, «Mi pizarra» (la del widget), propuestas, recordatorios, alarmas, deseos | |
-| `propone.js` (`propone-8`) | Lo que Claude propone para tu agenda (la misma forma que `propuestasDeConsulta` en Android) | |
-| `deseos.js` (`deseos-3`) | Deseos y actividades con frecuencia, «hoy se puede», edición de días y horas | |
+| `propone.js` (`propone-9`) | Lo que Claude propone para tu agenda, y los deseos que propone (clase «deseo», una tarjeta por exploración; la misma forma que `propuestasDeConsulta` en Android) | |
+| `deseos.js` (`deseos-4`) | Deseos y actividades con frecuencia, «hoy se puede», edición de días y horas | |
 | `agenda.js` (`agenda-23`) | Tu semana arrastrando, actividades propias, mes, llegadas/salidas de Casa Verde, alarmas «Avisarme» | |
 | `familia.js` (`familia-6`) | Cotidianas y Chicos | |
 | `compras.js` (`compras-7`) | Listas de compras (`familia/compras`), modo súper, enlace sin cuenta, y las compras de Casa Verde por su conector | |
@@ -55,6 +55,7 @@ Todo está en la raíz (plano, sin carpetas), porque se edita desde el teléfono
 | `manual.html` (`manual-1`) | El manual de uso para compartir, con un diagrama por acción. Página suelta, fuera del SHELL, `noindex`. **Si cambia lo que hace la app, cambia el manual** | mermaid (CDN) |
 | `plata.js` (`plata-19`) | Lo disponible, gastos, foto de boleta (IA), «Por aprobar» | |
 | `extractos.js` (`extractos-2`), `finanzas.js` (`finanzas-6`), `proyectos.js` (`proyectos-3`), `cifras.js` (`cifras-1`) | Plata: extractos de bancos, Fijos/Año/Reparto, economía por proyecto, estimado contra real | |
+| `explorar.js` (`explorar-1`) | Una exploración (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces; aceptar uno crea el deseo con tu sesión | |
 | `proyecto.js` (`proyecto-2`) | La pantalla de UN proyecto (`?proyecto=<cuenta>`): lo que falta, Hoy, lo que viene, la plata, documentos y bitácora | |
 | `balance.js` (`balance-5`) | Balance del tiempo, acuerdos, auditoría | |
 | `lugares.js` (`lugares-3`) | Mis lugares y el interruptor «Claude organiza mi agenda» | |

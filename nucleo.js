@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -2343,4 +2343,56 @@ export function agendaParaPuntos({ eventos = [], ninos = [], chicosPuntos = [], 
     }
   }
   return out.slice(0, 200);
+}
+
+/* ── Deseos que PROPONE Claude y las EXPLORACIONES (nucleo-53, 6-dic-2026) ───
+   Mauro, 6-dic-2026, desde Canasvieiras: buscar colectivos y lugares con
+   crianza compartida para «armar un proyecto de conocer, visitar experiencias
+   así», en la lista de deseos, «con un link para visualizar toda esta
+   información guardando el contenido en la base de datos y no en github».
+   Un deseo lo crea su dueño (regla v10), así que Claude lo PROPONE: una
+   `propuesta` clase «deseo» con todo en `datos` (qué, dónde, texto, enlaces,
+   imágenes —direcciones https, no se copian—) y un `grupo`, que es la
+   exploración. Aceptarla crea el deseo con la sesión de quien acepta
+   (`deseoDePropuesta`). La pantalla `?explorar=<grupo>` junta las propuestas
+   de ese grupo —pendientes, aceptadas o no— con el deseo que salió de cada una
+   (`exploracion`). Sin regla nueva: propuestas y deseos ya existían. */
+export const esGrupoValido = (g) => typeof g === "string" && /^[a-z0-9-]{3,60}$/.test(g);
+export const esHttps = (u) => typeof u === "string" && u.length <= 500 && /^https:\/\/[^\s"'<>]+$/.test(u);
+const corto = (t, n) => String(t == null ? "" : t).trim().slice(0, n);
+export function imagenesDe(d) {
+  return (Array.isArray(d && d.imagenes) ? d.imagenes : []).filter(esHttps).slice(0, 6);
+}
+export function enlacesDe(d) {
+  return (Array.isArray(d && d.enlaces) ? d.enlaces : []).filter((e) => e && esHttps(e.url))
+    .map((e) => ({ t: corto(e.t, 80) || "Enlace", url: e.url })).slice(0, 8);
+}
+/** Lo que se escribe en `deseos/` al aceptar: la forma de la regla v10, con la
+    sesión de quien acepta. null si la propuesta no sirve. */
+export function deseoDePropuesta(p, uid) {
+  const d = (p && p.datos) || {};
+  const titulo = corto(d.titulo, 120);
+  if (!titulo || !uid) return null;
+  const imagenes = imagenesDe(d);
+  return { uid, titulo, lugar: corto(d.lugar, 120), para: PARA_DESEO.includes(d.paraQuien) ? d.paraQuien : "familia",
+    detalle: corto(d.detalle, 400), cuando: corto(d.cuando, 120), imagen: imagenes[0] || "", imagenes,
+    enlaces: enlacesDe(d), estado: "deseo", propuesta: String(p.id || ""), ...(esGrupoValido(d.grupo) ? { grupo: d.grupo } : {}) };
+}
+/** Una exploración: sus lugares en orden, cada uno con el deseo que salió de
+    él (si alguien lo aceptó) y en qué está. */
+export function exploracion(propuestas, deseos, grupo) {
+  const ps = (propuestas || []).filter((p) => p.clase === "deseo" && p.datos && p.datos.grupo === grupo)
+    .sort((a, b) => (Number(a.datos.orden) || 99) - (Number(b.datos.orden) || 99) || corto(a.datos.titulo, 120).localeCompare(corto(b.datos.titulo, 120)));
+  if (!ps.length) return null;
+  const cab = ps.find((p) => p.datos.grupoNombre) || ps[0];
+  const lugares = ps.map((p) => {
+    const deseo = (deseos || []).find((x) => x.propuesta === p.id || (p.resultadoId && x.id === p.resultadoId)) || null;
+    const estado = deseo ? (deseo.estado || "deseo") : p.estado === "pendiente" ? "propuesto" : p.estado === "descartada" ? "descartado" : "aceptado";
+    return { id: p.id, p, deseo, estado, titulo: corto(p.datos.titulo, 120), lugar: corto(p.datos.lugar, 120),
+      distancia: corto(p.datos.distancia, 80), detalle: corto(p.datos.detalle, 400), texto: corto(p.datos.texto, 2000),
+      imagenes: imagenesDe(p.datos), enlaces: enlacesDe(p.datos) };
+  });
+  return { grupo, nombre: corto(cab.datos.grupoNombre, 120) || grupo, intro: corto(cab.datos.grupoIntro, 1500), lugares,
+    cuenta: { total: lugares.length, enDeseos: lugares.filter((l) => l.deseo && l.estado !== "descartado").length,
+      propuestos: lugares.filter((l) => l.estado === "propuesto").length } };
 }
