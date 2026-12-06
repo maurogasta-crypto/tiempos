@@ -120,6 +120,13 @@ después de que Mauro viera la maqueta.
 - **La pantalla de la exploración** (`explorar.js`, `?explorar=<grupo>`): fotos, texto, enlaces y en qué está cada lugar (por decidir,
   en los deseos, agendado, descartado), con «🔗 Copiar el link». Se abre desde la tarjeta de «Claude propone» en Pizarra (UNA por grupo)
   y desde cada deseo que salió de ahí (deseos-4). La app de Android cuenta la propuesta con ⭐ (pizarra-89).
+- **Qué piden y qué hay cerca (explorar-2, nucleo-54):** en `datos`, `requisitos` {plata, filosofia, condiciones}, `tipoLugar`
+  («colectivo» | «escuela») y `coords` {lat, lng} **del lugar** (un sitio público, nunca la casa de una persona). Cada ficha muestra
+  «Qué piden para participar» y, a un colectivo, sus **escuelas más cerca** (a una escuela, sus colectivos), de todas las exploraciones,
+  en línea recta (`cercanos`); tocar una abre su exploración en ese lugar.
+- **Completar una ficha (conReemplazos):** la regla deja al agente crear propuestas, nunca cambiarlas. Para completar una, crea otra con
+  `datos.reemplaza` = el id de la vieja y `datos.para` vacío: se muestra la vieja (su estado, su deseo) con los datos de la nueva, y la
+  nueva no es una decisión de nadie (no la cuentan Pizarra, Hoy ni Android).
 - **Desde «Hoy» (hoy-7, app-50, deseos-5):** abajo de la lista, «⭐ Deseos y actividades (n) ▸» lleva a la lista (Más → Pizarra) y,
   si hay lugares por decidir, «🧭 Claude buscó N lugares para conocer ▸» abre la exploración.
 - **Costo contra el cupo:** una escucha más de `propuestas` (`clase == "deseo"`): pocas lecturas por apertura, unas decenas de
@@ -779,7 +786,7 @@ Florencia la acuerden.
 
 | Archivo | Qué hace | Sello |
 |---|---|---|
-| `nucleo.js` | todas las cuentas, sin Firebase ni pantalla | `nucleo-53` |
+| `nucleo.js` | todas las cuentas, sin Firebase ni pantalla | `nucleo-54` |
 | `estado.js` | lo que comparten las vistas; «Hoy» es la pantalla de arranque | `estado-6` |
 | `app.js` | entrar, los relojes, Tareas (＋ Tarea que se despliega, y el árbol por categoría que cada uno ordena arrastrando; el reloj sólo en lo que se cobra), la barra de abajo y «Más»; la ficha de una tarea, aparte (con «Se repite»); `?explorar=`; el salto a los deseos desde Hoy | `app-50` |
 | `pizarra.js` | la solapa Pizarra: preguntarle a la IA, Mi pizarra con su ventana por categorías, propuestas, recordatorios y deseos | `pizarra-web-4` |
@@ -793,7 +800,7 @@ Florencia la acuerden.
 | `plata.js` | lo disponible, los gastos, las boletas, lo que propone el agente, y sus solapas | `plata-17` |
 | `extractos.js` | Plata → Extractos: las líneas de cada banco, para clasificarlas y registrarlas de a muchas, con cuenta y para quién | `extractos-2` |
 | `hoy.js` | la solapa «Hoy»: los ítems y las tareas de siempre, el foco, los colores de cada proyecto, el acceso a los deseos | `hoy-7` |
-| `explorar.js` | la pantalla de una EXPLORACIÓN (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces, para pasar a los deseos | `explorar-1` |
+| `explorar.js` | la pantalla de una EXPLORACIÓN (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces, para pasar a los deseos; qué piden y qué tiene cerca | `explorar-2` |
 | `proyecto.js` | la pantalla de UN proyecto: lo que falta, lo de Hoy, lo que viene, la plata, documentos y bitácora | `proyecto-2` |
 | `proyectos.js` | Plata → Proyectos: la economía centralizada, cada destino con lo que se le dedica y su neto, y el libro propio de Casa Verde | `proyectos-2` |
 | `cifras.js` | Plata → Análisis: lo estimado en el Año contra lo real, por categoría, de la familia o de un proyecto | `cifras-1` |
@@ -803,7 +810,7 @@ Florencia la acuerden.
 | `familia.js` | Hoy y Chicos (una actividad semanal elige sus días) | `familia-7` |
 | `firebase-init.js` | el único contacto con las dos bases; desde init-4 despierta a las Pizarras al guardar; desde init-5 Casa Verde entra por su conector; desde init-6 el servidor va por `servidor-1.js` de datos | `init-6` |
 | `estilos.css` | | `estilos-37` |
-| `sw.js` | el cascarón sin señal | `tiempos-90` |
+| `sw.js` | el cascarón sin señal | `tiempos-91` |
 | `firestore.rules` | las reglas; se publican desde el panel, que pone el UID del agente | v26 |
 | `CONTEXTO.md` | **para una sesión nueva sin conocimiento del ecosistema**: qué es, cómo funciona, mapa de archivos, flujos, datos, reglas con su porqué, cómo se verifica y despliega, estado y glosario | — |
 

@@ -526,3 +526,8 @@ select option { font-weight:400; color:var(--texto); }
 
 /* hoy-7: el acceso a los deseos, abajo de la lista de Hoy. */
 .acceso-deseos { display:flex; flex-wrap:wrap; gap:.2rem 1rem; margin:.6rem 0 .4rem; }
+
+/* explorar-2: qué piden y qué hay cerca. */
+.pide-x, .cerca-x { margin:.5rem 0; padding:.5rem .6rem; border-radius:8px; background:rgba(127,127,127,.09); }
+.pide-x p { margin:.25rem 0; }
+.cerca-x .link { display:block; text-align:left; margin:.2rem 0; }

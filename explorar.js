@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // explorar.js — Una EXPLORACIÓN: lugares que Claude buscó, para conocer y
-// visitar, con sus fotos y enlaces, y cuáles ya son deseos. Sello: explorar-1
+// visitar, con sus fotos y enlaces, y cuáles ya son deseos. Sello: explorar-2 (6-dic-2026: «Qué piden para participar» —lo económico, la filosofía, las condiciones— y lo más cercano del otro tipo: a cada colectivo sus escuelas, a cada escuela sus colectivos)
 //
 // Mauro, 6-dic-2026, desde Canasvieiras: «colectivos o lugares … donde haya
 // cuidado de niños compartido y sea una opción para vivir … una lista visible
@@ -21,24 +21,26 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { db, F } from "./firebase-init.js";
-import { esc, exploracion, deseoDePropuesta, esGrupoValido, paraMi } from "./nucleo.js";
+import { esc, exploracion, deseoDePropuesta, esGrupoValido, paraMi, cercanos, conReemplazos, TIPOS_LUGAR } from "./nucleo.js";
 import { E, $, aviso, fallo } from "./estado.js";
 
 let abierto = null;                       // el grupo, o null
+let irAlLugar = null;                     // explorar-2: el lugar a mostrar al abrir (desde «cerca»)
 const ESTADO = { propuesto: "por decidir", deseo: "⭐ en los deseos", coordinando: "⭐ coordinando", agendado: "📅 agendado",
   aceptado: "aceptado", descartado: "descartado" };
 
 export const linkDe = (grupo) => location.origin + location.pathname + "?explorar=" + encodeURIComponent(grupo);
 
-export function abrirExploracion(grupo) {
+export function abrirExploracion(grupo, lugar = null) {
   if (!esGrupoValido(grupo)) return;
-  abierto = grupo;
+  abierto = grupo; irAlLugar = lugar;
   pintarExploracion();
 }
 
 /** Aceptar: el deseo con MI sesión, y la propuesta queda aprobada con su id. */
 export async function aceptarDeseo(id) {
-  const p = [...(E.propDeseos || []), ...(E.propuestas || [])].find((x) => x.id === id);
+  // explorar-2: con los datos de su última versión (conReemplazos), si la hay.
+  const p = conReemplazos(E.propDeseos).find((x) => x.id === id) || (E.propuestas || []).find((x) => x.id === id);
   if (!p || p.estado !== "pendiente") return aviso("Esa propuesta ya se decidió.", true);
   const d = deseoDePropuesta(p, E.yo.uid);
   if (!d) return aviso("Esa propuesta no se puede pasar a deseo.", true);
@@ -51,12 +53,18 @@ export const descartarDeseo = (id) => F.updateDoc(F.doc(db, "propuestas", id),
 
 function htmlLugar(l) {
   const mio = l.estado === "propuesto" && paraMi(l.p, E.yo.uid);
-  return `<article class="tarjeta ficha lugar-x${l.estado === "descartado" ? " apagado" : ""}">
+  const cerca = cercanos(E.propDeseos, l.p);
+  return `<article class="tarjeta ficha lugar-x${l.estado === "descartado" ? " apagado" : ""}" data-lugar="${esc(l.id)}">
     ${l.imagenes.length ? `<div class="galeria-x">${l.imagenes.map((u) =>
       `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>`).join("")}</div>` : ""}
-    <h3>${esc(l.titulo)}</h3>
+    <h3>${l.tipo ? `<small class="gris">${esc(TIPOS_LUGAR[l.tipo])}</small><br>` : ""}${esc(l.titulo)}</h3>
     <p class="gris">${esc([l.lugar, l.distancia].filter(Boolean).join(" · "))} · <b>${esc(ESTADO[l.estado] || l.estado)}</b></p>
     ${l.detalle ? `<p>${esc(l.detalle)}</p>` : ""}
+    ${l.requisitos.length ? `<div class="pide-x"><b>Qué piden para participar</b>${l.requisitos.map((r) =>
+      `<p><span class="gris">${esc(r.t)}:</span> ${esc(r.texto)}</p>`).join("")}</div>` : ""}
+    ${cerca.length ? `<div class="cerca-x"><b>${l.tipo === "colectivo" ? "🏫 Escuelas más cerca" : "🏡 Colectivos más cerca"}</b>
+      ${cerca.map((c) => `<button type="button" class="link" data-x-ir="${esc(c.grupo)}|${esc(c.id)}">${esc(c.titulo)} · ${String(c.km).replace(".", ",")} km ▸</button>`).join("")}
+      <small class="gris">en línea recta</small></div>` : ""}
     ${l.texto ? `<details><summary>Más</summary><div class="explicacion">${esc(l.texto)}</div></details>` : ""}
     ${l.enlaces.length ? `<p class="enlaces-x">${l.enlaces.map((e) => `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.t)} ↗</a>`).join(" ")}</p>` : ""}
     ${mio ? `<div class="botones"><button class="boton" data-x-si="${esc(l.id)}">⭐ A nuestros deseos</button>
@@ -82,6 +90,11 @@ export function pintarExploracion() {
     <p class="gris">Lo buscó Claude en internet: confirmen con cada lugar antes de ir. Lo que ya es un deseo se edita y se agenda en Pizarra → Deseos.</p>`}
   </div>`;
   h.querySelector(".hoja-caja").scrollTop = arriba;
+  if (irAlLugar) {   // explorar-2: desde «cerca», se abre mostrando ese lugar
+    const t = h.querySelector(`[data-lugar="${CSS.escape(irAlLugar)}"]`);
+    if (t) { t.scrollIntoView({ block: "start" }); irAlLugar = null; }
+  }
+  for (const b of h.querySelectorAll("[data-x-ir]")) b.onclick = () => { const [g, id] = b.dataset.xIr.split("|"); abrirExploracion(g, id); };
   h.querySelector("[data-x-volver]").onclick = () => { abierto = null; pintarExploracion(); };
   h.querySelector("[data-x-link]").onclick = () => {
     const l = linkDe(abierto);

@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { agendaParaPuntos, deseoDePropuesta, exploracion, esGrupoValido } from "./nucleo.js";
+import { agendaParaPuntos, deseoDePropuesta, exploracion, esGrupoValido, requisitosDe, cercanos, distanciaKm, conReemplazos } from "./nucleo.js";
 import { TIPOS, horasDe, sumarPorTipo, cargaDe, repartir, tipoHeredado, arbol,
          quePuedoArrancar, semanaDe, fmtHoras, esc, isoDe, sumarDias, lunesDe, semanaISO,
          grillaDelMes, chicosDelDia, eventosDelDia, COTIDIANAS, progresoDia, alternarEncargado,
@@ -2625,6 +2625,35 @@ prueba("hoy-7: Hoy tiene el acceso a los deseos y a lo que Claude buscó (Mauro:
   assert.match(h, /p\.clase === "deseo" && p\.estado === "pendiente" && paraMi\(p, E\.yo\.uid\)/);
   assert.match(a, /ganchos\.irADeseos = \(\) => \{ irA\("pizarra"\)/);
   assert.match(d, /<h2 data-lista-deseos>/, "el salto encuentra el título de la lista");
+});
+prueba("nucleo-54: lo que pide cada lugar, en orden y sin vacíos", () => {
+  assert.deepEqual(requisitosDe({ requisitos: { condiciones: "c", plata: "p", filosofia: "  " } }).map((r) => r.k), ["plata", "condiciones"]);
+  assert.deepEqual(requisitosDe({}), []);
+});
+prueba("nucleo-54: a un colectivo, sus escuelas más cerca (de cualquier exploración, sin lo descartado ni lo de su tipo)", () => {
+  const L = (id, tipoLugar, lat, lng, grupo, estado = "pendiente") => ({ id, clase: "deseo", estado, datos: { titulo: id, tipoLugar, coords: { lat, lng }, grupo } });
+  const col = L("col", "colectivo", -27.47, -48.46, "g-col");
+  const ps = [col, L("esc-cerca", "escuela", -27.471, -48.462, "g-esc"), L("esc-lejos", "escuela", -27.6, -48.5, "g-esc"),
+    L("esc-no", "escuela", -27.47, -48.46, "g-esc", "descartada"), L("otro-col", "colectivo", -27.47, -48.46, "g-col"),
+    { id: "sin", clase: "deseo", estado: "pendiente", datos: { titulo: "sin coords", tipoLugar: "escuela", grupo: "g-esc" } }];
+  const c = cercanos(ps, col);
+  assert.deepEqual(c.map((x) => x.id), ["esc-cerca", "esc-lejos"]);
+  assert.equal(c[0].grupo, "g-esc");
+  assert.ok(c[0].km < 1 && c[1].km > 14 && c[1].km < 16, "en km, con un decimal");
+  assert.ok(Math.abs(distanciaKm({ lat: 0, lng: 0 }, { lat: 1, lng: 0 }) - 111.2) < 0.2);
+  assert.deepEqual(cercanos(ps, { id: "x", datos: { tipoLugar: "escuela" } }), [], "sin coordenadas no hay cercanos");
+});
+prueba("conReemplazos: la ficha vieja con los datos de la nueva, su estado y su para; la nueva no se cuenta como decisión", () => {
+  const ps = [{ id: "a", clase: "deseo", estado: "aprobada", resultadoId: "d1", datos: { titulo: "viejo", para: ["u"], grupo: "g-1" } },
+    { id: "a-v2", clase: "deseo", estado: "pendiente", datos: { titulo: "nuevo", reemplaza: "a", para: [], grupo: "g-1", requisitos: { plata: "gratis" } } },
+    { id: "a-v3", clase: "deseo", estado: "pendiente", datos: { titulo: "más nuevo", reemplaza: "a", para: [], grupo: "g-1" } },
+    { id: "huerfano", clase: "deseo", estado: "pendiente", datos: { titulo: "x", reemplaza: "no-existe", para: [], grupo: "g-1" } }];
+  const r = conReemplazos(ps);
+  assert.deepEqual(r.map((p) => [p.id, p.estado, p.datos.titulo]), [["a", "aprobada", "más nuevo"]]);
+  assert.deepEqual(r[0].datos.para, ["u"]); assert.ok(!("reemplaza" in r[0].datos));
+  const x = exploracion(ps, [{ id: "d1", propuesta: "a", estado: "deseo" }], "g-1");
+  assert.deepEqual(x.lugares.map((l) => [l.titulo, l.estado]), [["más nuevo", "deseo"]]);
+  assert.ok(!ps.slice(1).some((p) => p.datos.para.length), "una versión no es para nadie: no la cuentan Pizarra, Hoy ni Android");
 });
 prueba("CLASES_PROPONE es la misma que la de la Pizarra (si está al lado)", () => {
   const kt = "../pizarra/app/src/main/java/com/maurogasta/pizarra/Logica.kt";

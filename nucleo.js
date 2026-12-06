@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -2381,18 +2381,74 @@ export function deseoDePropuesta(p, uid) {
 /** Una exploración: sus lugares en orden, cada uno con el deseo que salió de
     él (si alguien lo aceptó) y en qué está. */
 export function exploracion(propuestas, deseos, grupo) {
-  const ps = (propuestas || []).filter((p) => p.clase === "deseo" && p.datos && p.datos.grupo === grupo)
+  const ps = conReemplazos(propuestas).filter((p) => p.clase === "deseo" && p.datos && p.datos.grupo === grupo)
     .sort((a, b) => (Number(a.datos.orden) || 99) - (Number(b.datos.orden) || 99) || corto(a.datos.titulo, 120).localeCompare(corto(b.datos.titulo, 120)));
   if (!ps.length) return null;
   const cab = ps.find((p) => p.datos.grupoNombre) || ps[0];
   const lugares = ps.map((p) => {
     const deseo = (deseos || []).find((x) => x.propuesta === p.id || (p.resultadoId && x.id === p.resultadoId)) || null;
     const estado = deseo ? (deseo.estado || "deseo") : p.estado === "pendiente" ? "propuesto" : p.estado === "descartada" ? "descartado" : "aceptado";
-    return { id: p.id, p, deseo, estado, titulo: corto(p.datos.titulo, 120), lugar: corto(p.datos.lugar, 120),
+    return { id: p.id, p, deseo, estado, grupo, tipo: tipoLugarDe(p.datos), coords: coordsDe(p.datos), requisitos: requisitosDe(p.datos),
+      titulo: corto(p.datos.titulo, 120), lugar: corto(p.datos.lugar, 120),
       distancia: corto(p.datos.distancia, 80), detalle: corto(p.datos.detalle, 400), texto: corto(p.datos.texto, 2000),
       imagenes: imagenesDe(p.datos), enlaces: enlacesDe(p.datos) };
   });
   return { grupo, nombre: corto(cab.datos.grupoNombre, 120) || grupo, intro: corto(cab.datos.grupoIntro, 1500), lugares,
     cuenta: { total: lugares.length, enDeseos: lugares.filter((l) => l.deseo && l.estado !== "descartado").length,
       propuestos: lugares.filter((l) => l.estado === "propuesto").length } };
+}
+
+/* ── Qué PIDE cada lugar y qué tiene CERCA (nucleo-54, 6-dic-2026) ────────────
+   Mauro: «buscá en cada ficha … lo que se requiere para participar, en caso
+   económico, o filosófico, o condiciones requeridas, tanto para colectivos como
+   escuelas … y combinar los lugares con las escuelas más próximas a cada uno».
+   En `datos` de la propuesta: `requisitos` {plata, filosofia, condiciones}
+   (texto), `tipoLugar` («colectivo» | «escuela») y `coords` {lat, lng} DEL
+   LUGAR —un sitio público, nunca la casa de una persona—. La distancia es en
+   línea recta: sirve para ordenar, no para saber cuánto se tarda. */
+export const TIPOS_LUGAR = { colectivo: "🏡 Colectivo", escuela: "🏫 Escuela" };
+export const tipoLugarDe = (d) => (d && TIPOS_LUGAR[d.tipoLugar] ? d.tipoLugar : "");
+export function coordsDe(d) {
+  const c = d && d.coords, lat = Number(c && c.lat), lng = Number(c && c.lng);
+  return c && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+export const REQUISITOS = [["plata", "💰 Lo económico"], ["filosofia", "🧭 La filosofía"], ["condiciones", "📋 Las condiciones"]];
+export function requisitosDe(d) {
+  const r = (d && d.requisitos) || {};
+  return REQUISITOS.map(([k, t]) => ({ k, t, texto: corto(r[k], 600) })).filter((x) => x.texto);
+}
+export function distanciaKm(a, b) {
+  const rad = (g) => g * Math.PI / 180, R = 6371;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+/** Lo más cercano del OTRO tipo (a un colectivo, sus escuelas; a una escuela,
+    sus colectivos), de todas las exploraciones, sin lo descartado. */
+export function cercanos(propuestas, p, n = 3) {
+  const d = (p && p.datos) || {}, desde = coordsDe(d), tipo = tipoLugarDe(d);
+  if (!desde || !tipo) return [];
+  return conReemplazos(propuestas).filter((q) => q.clase === "deseo" && q.id !== p.id && q.estado !== "descartada" && q.datos
+      && tipoLugarDe(q.datos) && tipoLugarDe(q.datos) !== tipo && coordsDe(q.datos) && esGrupoValido(q.datos.grupo))
+    .map((q) => ({ id: q.id, grupo: q.datos.grupo, titulo: corto(q.datos.titulo, 120), km: Math.round(distanciaKm(desde, coordsDe(q.datos)) * 10) / 10 }))
+    .sort((a, b) => a.km - b.km).slice(0, n);
+}
+
+/* La regla deja al agente CREAR propuestas, nunca cambiarlas (ni las ya
+   decididas): para completar una ficha, crea otra con `datos.reemplaza` = el
+   id de la vieja y `datos.para` vacío (así no es una decisión de nadie: no la
+   cuentan Pizarra, Hoy ni la app de Android). Se muestra la vieja —su estado,
+   su deseo, para quién— con los datos de la nueva; si hay varias, la de id
+   mayor. Una que reemplaza a algo que no existe se ignora. */
+export function conReemplazos(propuestas) {
+  const ps = propuestas || [];
+  const ids = new Set(ps.map((p) => p.id)), ultima = {};
+  for (const p of ps) {
+    const r = p && p.datos && p.datos.reemplaza;
+    if (r && (!ultima[r] || String(p.id) > String(ultima[r].id))) ultima[r] = p;
+  }
+  return ps.filter((p) => !(p && p.datos && p.datos.reemplaza))
+    .map((p) => { if (!ultima[p.id] || !ids.has(p.id)) return p;
+      const { reemplaza, ...nuevos } = ultima[p.id].datos;
+      return { ...p, datos: { ...nuevos, para: (p.datos || {}).para } }; });
 }

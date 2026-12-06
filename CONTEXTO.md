@@ -55,7 +55,7 @@ Todo está en la raíz (plano, sin carpetas), porque se edita desde el teléfono
 | `manual.html` (`manual-1`) | El manual de uso para compartir, con un diagrama por acción. Página suelta, fuera del SHELL, `noindex`. **Si cambia lo que hace la app, cambia el manual** | mermaid (CDN) |
 | `plata.js` (`plata-19`) | Lo disponible, gastos, foto de boleta (IA), «Por aprobar» | |
 | `extractos.js` (`extractos-2`), `finanzas.js` (`finanzas-6`), `proyectos.js` (`proyectos-3`), `cifras.js` (`cifras-1`) | Plata: extractos de bancos, Fijos/Año/Reparto, economía por proyecto, estimado contra real | |
-| `explorar.js` (`explorar-1`) | Una exploración (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces; aceptar uno crea el deseo con tu sesión | |
+| `explorar.js` (`explorar-2`) | Una exploración (`?explorar=<grupo>`): lugares que buscó Claude, con fotos, enlaces, qué piden para participar y lo más cercano del otro tipo; aceptar uno crea el deseo con tu sesión | |
 | `proyecto.js` (`proyecto-2`) | La pantalla de UN proyecto (`?proyecto=<cuenta>`): lo que falta, Hoy, lo que viene, la plata, documentos y bitácora | |
 | `balance.js` (`balance-5`) | Balance del tiempo, acuerdos, auditoría | |
 | `lugares.js` (`lugares-3`) | Mis lugares y el interruptor «Claude organiza mi agenda» | |
