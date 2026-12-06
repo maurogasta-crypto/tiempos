@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ═════════════════════════════════════════════════════════════════════════
-//  TIEMPOS — firestore.rules (tiempos-71d42)  ·  v27, 6-dic-2026
+//  TIEMPOS — firestore.rules (tiempos-71d42)  ·  v28, 6-dic-2026
 //  v2: el agente edita tareas comunes y sesiones, con historial.
 //  v3: la agenda de cada uno, lo cotidiano, los chicos y sus actividades
 //      (`agendas`, `dias`, `turnos`, `eventos`, `familia`).
@@ -152,6 +152,12 @@ rules_version = '2';
 //      quién son, su estado ni crearlos o borrarlos; lo que toca queda dicho
 //      en `claude` y su copia previa en `_historial`. La agenda sigue siendo
 //      de cada uno (v11: sólo con «🤝 Claude organiza mi agenda»).
+//  v28: COMENTARIOS en las fichas de una exploración (6-dic-2026, Mauro:
+//      «quiero poder hacer comentarios en cada una de estas fichas y que Flor
+//      también pueda»). `comentarios/`: los leen los dos y el agente; cada
+//      uno escribe a su nombre (el agente también, como secretario), corrige
+//      y borra sólo lo suyo. `sobre` es el id de la ficha y `grupo` la
+//      exploración: la pantalla pide sólo los de la que está abierta.
 //
 //  Deny por defecto, SIN catch-all: lo que no está declarado, se niega.
 //  Las reglas se SUMAN: este archivo se edita completo, nunca por partes.
@@ -757,6 +763,24 @@ service cloud.firestore {
         && request.resource.data.titulo.size() > 0
         && request.resource.data.titulo.size() <= 120
         && (!('dias' in request.resource.data) || (request.resource.data.dias is list && request.resource.data.dias.size() <= 7));
+    }
+
+    // ── v28 · Comentarios en las fichas de una exploración ──────────────
+    match /comentarios/{id} {
+      function formaComentario(d) {
+        return d.texto is string && d.texto.size() > 0 && d.texto.size() <= 1000
+          && d.sobre is string && d.sobre.size() > 0 && d.sobre.size() <= 80
+          && d.grupo is string && d.grupo.size() > 0 && d.grupo.size() <= 60;
+      }
+      allow read: if esPersona() || esAgente();
+      allow create: if (esPersona() || esAgente())
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'sobre', 'grupo', 'texto', 'creadoEn'])
+        && formaComentario(request.resource.data);
+      allow update: if esPersona() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['texto', 'editadoEn'])
+        && formaComentario(request.resource.data);
+      allow delete: if esPersona() && resource.data.uid == request.auth.uid;
     }
 
     // ── v25 · Los ítems de los espacios (etapa 4) ───────────────────────

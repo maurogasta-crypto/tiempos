@@ -132,6 +132,11 @@ después de que Mauro viera la maqueta.
   detalle, cuándo, días, horas, flyer, fotos, enlaces, grupo; deja dicho qué tocó en `claude` y su copia en `_historial`). No crea ni borra
   deseos, ni cambia de quién son o su estado. Las propuestas de plata, agenda o tareas siguen igual: se deciden. **Hay que publicar
   `firestore.rules`.** La agenda sigue siendo de cada uno (v11: «🤝 Claude organiza mi agenda»).
+- **Comentarios (regla v28, explorar-3; Mauro: «quiero poder hacer comentarios en cada una de estas fichas y que Flor también pueda»):**
+  `comentarios/` {uid, sobre (id de la ficha), grupo, texto ≤ 1000, creadoEn}. Los leen los dos y el agente; cada uno escribe a su nombre (el
+  agente también, como secretario) y corrige o borra sólo lo suyo. La pantalla escucha sólo los de la exploración abierta y no se repinta
+  mientras alguien escribe. No despierta a las Pizarras (no los muestran). **Hay que publicar `firestore.rules`.** Costo: unas decenas de
+  lecturas por apertura de una exploración.
 - **Desde «Hoy» (hoy-7, app-50, deseos-5):** abajo de la lista, «⭐ Deseos y actividades (n) ▸» lleva a la lista (Más → Pizarra) y,
   si hay lugares por decidir, «🧭 Claude buscó N lugares para conocer ▸» abre la exploración.
 - **Costo contra el cupo:** una escucha más de `propuestas` (`clase == "deseo"`): pocas lecturas por apertura, unas decenas de
@@ -805,7 +810,7 @@ Florencia la acuerden.
 | `plata.js` | lo disponible, los gastos, las boletas, lo que propone el agente, y sus solapas | `plata-17` |
 | `extractos.js` | Plata → Extractos: las líneas de cada banco, para clasificarlas y registrarlas de a muchas, con cuenta y para quién | `extractos-2` |
 | `hoy.js` | la solapa «Hoy»: los ítems y las tareas de siempre, el foco, los colores de cada proyecto, el acceso a los deseos | `hoy-7` |
-| `explorar.js` | la pantalla de una EXPLORACIÓN (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces, para pasar a los deseos; qué piden y qué tiene cerca | `explorar-2` |
+| `explorar.js` | la pantalla de una EXPLORACIÓN (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces, para pasar a los deseos; qué piden, qué tiene cerca y los comentarios | `explorar-3` |
 | `proyecto.js` | la pantalla de UN proyecto: lo que falta, lo de Hoy, lo que viene, la plata, documentos y bitácora | `proyecto-2` |
 | `proyectos.js` | Plata → Proyectos: la economía centralizada, cada destino con lo que se le dedica y su neto, y el libro propio de Casa Verde | `proyectos-2` |
 | `cifras.js` | Plata → Análisis: lo estimado en el Año contra lo real, por categoría, de la familia o de un proyecto | `cifras-1` |
@@ -815,7 +820,7 @@ Florencia la acuerden.
 | `familia.js` | Hoy y Chicos (una actividad semanal elige sus días) | `familia-7` |
 | `firebase-init.js` | el único contacto con las dos bases; desde init-4 despierta a las Pizarras al guardar; desde init-5 Casa Verde entra por su conector; desde init-6 el servidor va por `servidor-1.js` de datos | `init-6` |
 | `estilos.css` | | `estilos-37` |
-| `sw.js` | el cascarón sin señal | `tiempos-91` |
+| `sw.js` | el cascarón sin señal | `tiempos-92` |
 | `firestore.rules` | las reglas; se publican desde el panel, que pone el UID del agente | v26 |
 | `CONTEXTO.md` | **para una sesión nueva sin conocimiento del ecosistema**: qué es, cómo funciona, mapa de archivos, flujos, datos, reglas con su porqué, cómo se verifica y despliega, estado y glosario | — |
 

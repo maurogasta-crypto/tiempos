@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // explorar.js — Una EXPLORACIÓN: lugares que Claude buscó, para conocer y
-// visitar, con sus fotos y enlaces, y cuáles ya son deseos. Sello: explorar-2 (6-dic-2026: «Qué piden para participar» —lo económico, la filosofía, las condiciones— y lo más cercano del otro tipo: a cada colectivo sus escuelas, a cada escuela sus colectivos)
+// visitar, con sus fotos y enlaces, y cuáles ya son deseos. Sello: explorar-3 (6-dic-2026: COMENTARIOS de los dos —y de Claude— en cada ficha, `comentarios/`, regla v28). explorar-2 (6-dic-2026: «Qué piden para participar» —lo económico, la filosofía, las condiciones— y lo más cercano del otro tipo: a cada colectivo sus escuelas, a cada escuela sus colectivos)
 //
 // Mauro, 6-dic-2026, desde Canasvieiras: «colectivos o lugares … donde haya
 // cuidado de niños compartido y sea una opción para vivir … una lista visible
@@ -22,10 +22,35 @@
 
 import { db, F } from "./firebase-init.js";
 import { esc, exploracion, deseoDePropuesta, esGrupoValido, paraMi, cercanos, conReemplazos, TIPOS_LUGAR } from "./nucleo.js";
-import { E, $, aviso, fallo } from "./estado.js";
+import { E, $, aviso, fallo, nombreDe } from "./estado.js";
 
 let abierto = null;                       // el grupo, o null
 let irAlLugar = null;                     // explorar-2: el lugar a mostrar al abrir (desde «cerca»)
+// explorar-3: los comentarios de la exploración abierta (sólo esa: pocas lecturas).
+let comentarios = [], escuchando = null, dejarDeEscuchar = null;
+const borradores = {};                    // id de ficha → lo que se está escribiendo
+function escucharComentarios() {
+  if (escuchando === abierto) return;
+  if (dejarDeEscuchar) { dejarDeEscuchar(); dejarDeEscuchar = null; }
+  comentarios = []; escuchando = abierto;
+  if (!abierto) return;
+  dejarDeEscuchar = F.onSnapshot(F.query(F.collection(db, "comentarios"), F.where("grupo", "==", abierto)), (s) => {
+    comentarios = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintarExploracion();
+  }, () => aviso("No se pudieron traer los comentarios (¿están publicadas las reglas v28?).", true));
+}
+const cuandoFue = (c) => { const t = c.creadoEn && c.creadoEn.toDate ? c.creadoEn.toDate() : null;
+  return t ? t.toLocaleDateString("es", { day: "numeric", month: "short" }) + " " + t.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : "recién"; };
+const quien = (uid) => { const n = nombreDe(uid); return n && n !== "—" ? n : "✨ Claude"; };
+function htmlComentarios(l) {
+  const cs = comentarios.filter((c) => c.sobre === l.id)
+    .sort((a, b) => ((a.creadoEn && a.creadoEn.seconds) || 9e12) - ((b.creadoEn && b.creadoEn.seconds) || 9e12));
+  return `<div class="coment-x"><b>💬 Comentarios${cs.length ? ` (${cs.length})` : ""}</b>
+    ${cs.map((c) => `<p class="un-coment"><span class="gris">${esc(quien(c.uid))} · ${esc(cuandoFue(c))}</span>
+      ${c.uid === E.yo.uid ? `<button type="button" class="mini nota borrar-com" data-x-borrar-com="${esc(c.id)}" title="Borrar mi comentario">✕</button>` : ""}
+      <span class="txt-com">${esc(c.texto)}</span></p>`).join("")}
+    <form class="form-com" data-x-com="${esc(l.id)}"><textarea name="texto" rows="2" maxlength="1000" placeholder="Comentar esta ficha…">${esc(borradores[l.id] || "")}</textarea>
+      <button class="boton">Comentar</button></form></div>`;
+}
 const ESTADO = { propuesto: "por decidir", deseo: "⭐ en los deseos", coordinando: "⭐ coordinando", agendado: "📅 agendado",
   aceptado: "aceptado", descartado: "descartado" };
 
@@ -34,6 +59,7 @@ export const linkDe = (grupo) => location.origin + location.pathname + "?explora
 export function abrirExploracion(grupo, lugar = null) {
   if (!esGrupoValido(grupo)) return;
   abierto = grupo; irAlLugar = lugar;
+  escucharComentarios();
   pintarExploracion();
 }
 
@@ -67,6 +93,7 @@ function htmlLugar(l) {
       <small class="gris">en línea recta</small></div>` : ""}
     ${l.texto ? `<details><summary>Más</summary><div class="explicacion">${esc(l.texto)}</div></details>` : ""}
     ${l.enlaces.length ? `<p class="enlaces-x">${l.enlaces.map((e) => `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.t)} ↗</a>`).join(" ")}</p>` : ""}
+    ${htmlComentarios(l)}
     ${mio ? `<div class="botones"><button class="boton" data-x-si="${esc(l.id)}">⭐ A nuestros deseos</button>
       <button class="mini" data-x-no="${esc(l.id)}">Ahora no</button></div>` : ""}
   </article>`;
@@ -75,7 +102,9 @@ function htmlLugar(l) {
 /** La llama `pintar()` de app.js: se repinta con los datos nuevos. */
 export function pintarExploracion() {
   let h = $("hoja-explorar");
-  if (!abierto) { if (h) h.remove(); return; }
+  if (!abierto) { if (h) h.remove(); escucharComentarios(); return; }
+  // explorar-3: mientras alguien escribe un comentario no se repinta (se le borraría).
+  if (h && h.contains(document.activeElement) && document.activeElement.matches("textarea, input")) return;
   const x = exploracion(E.propDeseos, E.deseos, abierto);
   if (!h) { h = Object.assign(document.createElement("div"), { id: "hoja-explorar", className: "hoja pantalla" }); document.body.append(h); }
   const arriba = h.querySelector(".hoja-caja") ? h.querySelector(".hoja-caja").scrollTop : 0;
@@ -99,6 +128,23 @@ export function pintarExploracion() {
   h.querySelector("[data-x-link]").onclick = () => {
     const l = linkDe(abierto);
     (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => aviso("Link copiado."), () => prompt("El link:", l));
+  };
+  for (const f of h.querySelectorAll("[data-x-com]")) {
+    const sobre = f.dataset.xCom, t = f.querySelector("textarea");
+    t.oninput = () => { borradores[sobre] = t.value; };
+    t.onblur = () => setTimeout(pintarExploracion, 400);   // lo que llegó mientras escribía (después del toque en «Comentar»)
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const texto = t.value.trim().slice(0, 1000);
+      if (!texto) return;
+      try {
+        await F.addDoc(F.collection(db, "comentarios"), { uid: E.yo.uid, sobre, grupo: abierto, texto, creadoEn: F.serverTimestamp() });
+        delete borradores[sobre]; t.value = ""; t.blur();
+      } catch (e) { fallo(e); }
+    };
+  }
+  for (const b of h.querySelectorAll("[data-x-borrar-com]")) b.onclick = () => {
+    if (confirm("¿Borrar tu comentario?")) F.deleteDoc(F.doc(db, "comentarios", b.dataset.xBorrarCom)).catch(fallo);
   };
   for (const b of h.querySelectorAll("[data-x-si]")) b.onclick = () => { b.disabled = true; aceptarDeseo(b.dataset.xSi).catch(fallo); };
   for (const b of h.querySelectorAll("[data-x-no]")) b.onclick = () => descartarDeseo(b.dataset.xNo).catch(fallo);

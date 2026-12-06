@@ -531,3 +531,11 @@ select option { font-weight:400; color:var(--texto); }
 .pide-x, .cerca-x { margin:.5rem 0; padding:.5rem .6rem; border-radius:8px; background:rgba(127,127,127,.09); }
 .pide-x p { margin:.25rem 0; }
 .cerca-x .link { display:block; text-align:left; margin:.2rem 0; }
+
+/* explorar-3: los comentarios de cada ficha. */
+.coment-x { margin:.5rem 0; }
+.coment-x .un-coment { margin:.35rem 0; padding:.35rem .5rem; border-radius:8px; background:rgba(127,127,127,.07); }
+.coment-x .txt-com { display:block; white-space:pre-line; margin-top:.15rem; }
+.coment-x .borrar-com { float:right; }
+.coment-x .form-com { display:flex; flex-direction:column; align-items:flex-end; gap:.3rem; }
+.coment-x .form-com textarea { width:100%; box-sizing:border-box; }

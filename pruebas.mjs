@@ -2666,6 +2666,16 @@ prueba("v27: el agente edita el CONTENIDO de sus fichas de deseos y presenta mej
   for (const no of ["'uid'", "'estado'", "'creadoEn'"]) assert.ok(!campos.includes(no), "el agente no toca " + no);
   assert.ok(!/allow (create|delete): if esAgente/.test(des), "el agente no crea ni borra deseos");
 });
+prueba("v28: comentarios en las fichas — cada uno a su nombre, sólo lo suyo se corrige o borra; la pantalla pide sólo los de la exploración abierta", () => {
+  const r = fs.readFileSync("firestore.rules", "utf8"), x = fs.readFileSync("explorar.js", "utf8");
+  const c = /match \/comentarios\/\{id\} \{([\s\S]*?)\n    \}/.exec(r)[1];
+  assert.match(c, /allow read: if esPersona\(\) \|\| esAgente\(\);/);
+  assert.match(c, /request\.resource\.data\.uid == request\.auth\.uid/);
+  assert.match(c, /allow delete: if esPersona\(\) && resource\.data\.uid == request\.auth\.uid;/);
+  assert.match(x, /F\.where\("grupo", "==", abierto\)/);
+  assert.match(x, /\{ uid: E\.yo\.uid, sobre, grupo: abierto, texto, creadoEn: F\.serverTimestamp\(\) \}/);
+  assert.match(x, /document\.activeElement\.matches\("textarea, input"\)\) return;/, "no se borra lo que se está escribiendo");
+});
 prueba("CLASES_PROPONE es la misma que la de la Pizarra (si está al lado)", () => {
   const kt = "../pizarra/app/src/main/java/com/maurogasta/pizarra/Logica.kt";
   if (!fs.existsSync(kt)) { console.log("      (no está pizarra al lado: no se compara)"); return; }
