@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// deseos.js — Lo que nos gustaría hacer, y lo que se puede hacer hoy. Sello: deseos-4
+// deseos.js — Lo que nos gustaría hacer, y lo que se puede hacer hoy. Sello: deseos-5
 //
 // Pedido de Mauro, 5-oct-2026: «Cuando lo que se guarda es un flyer de una
 // actividad de frecuencia semanal, que quede registrado que es algo con
@@ -119,7 +119,7 @@ export function pintarDeseos(v) {
     .sort((a, b) => Number(a.estado === "agendado") - Number(b.estado === "agendado") || String(a.titulo).localeCompare(String(b.titulo)));
   const c = document.createElement("div");
   const muestra = verTodos ? todos : todos.slice(0, 4);
-  c.innerHTML = `<h2>⭐ Deseos y actividades que nos gustan (${todos.length})</h2>
+  c.innerHTML = `<h2 data-lista-deseos>⭐ Deseos y actividades que nos gustan (${todos.length})</h2>
     ${borrador && !borrador.id ? htmlFormulario(borrador) : ""}
     ${muestra.map((d) => borrador && borrador.id === d.id ? htmlFormulario(borrador) : `<div class="tarjeta chica deseo">
       <div class="fila">${d.imagen ? `<a href="${esc(d.imagen)}" target="_blank" rel="noopener"><img class="flyer mini-flyer" src="${esc(d.imagen)}" alt=""></a>` : ""}

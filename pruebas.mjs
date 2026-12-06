@@ -2619,6 +2619,13 @@ prueba("explorar: el agente sólo PROPONE; aceptar crea el deseo con mi sesión 
   assert.match(a, /F\.where\("clase", "==", "deseo"\)/);
   assert.ok(!/<img[^>]*src="\$\{(?!esc\()/.test(x), "toda dirección de imagen pasa por esc");
 });
+prueba("hoy-7: Hoy tiene el acceso a los deseos y a lo que Claude buscó (Mauro: «poné el acceso a los deseos en Hoy»)", () => {
+  const h = fs.readFileSync("hoy.js", "utf8"), a = fs.readFileSync("app.js", "utf8"), d = fs.readFileSync("deseos.js", "utf8");
+  assert.match(h, /v\.append\(accesoDeseos\(\)\)/);
+  assert.match(h, /p\.clase === "deseo" && p\.estado === "pendiente" && paraMi\(p, E\.yo\.uid\)/);
+  assert.match(a, /ganchos\.irADeseos = \(\) => \{ irA\("pizarra"\)/);
+  assert.match(d, /<h2 data-lista-deseos>/, "el salto encuentra el título de la lista");
+});
 prueba("CLASES_PROPONE es la misma que la de la Pizarra (si está al lado)", () => {
   const kt = "../pizarra/app/src/main/java/com/maurogasta/pizarra/Logica.kt";
   if (!fs.existsSync(kt)) { console.log("      (no está pizarra al lado: no se compara)"); return; }

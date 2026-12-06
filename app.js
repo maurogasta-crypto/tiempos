@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-49
+// Sello: app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -600,6 +600,8 @@ ganchos.pintar = pintar;
 ganchos.irATarea = (clave) => { irA("tareas"); irATarea(clave); };
 ganchos.irAItem = (clave) => { irA("inicio"); irAItem(clave); };   // app-44: desde la pantalla de un proyecto
 ganchos.abrirGasto = abrirGasto;
+// app-50: desde «Hoy», a la lista de deseos (Más → Pizarra), con el título a la vista.
+ganchos.irADeseos = () => { irA("pizarra"); setTimeout(() => { const h = document.querySelector("[data-lista-deseos]"); if (h) h.scrollIntoView({ block: "start" }); }, 60); };
 
 function pintarCrono() {
   const s = E.enCursoCV || E.enCursoFam;

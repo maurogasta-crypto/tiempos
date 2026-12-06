@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
+// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
 //
 // Plan «Timón», etapa 4 (16-nov-2026; prototipo aprobado por Mauro ese día):
 // «Hoy» junta lo de todos los espacios de la persona en UNA lista —tildás,
@@ -22,8 +22,9 @@
 
 import { db, auth, F } from "./firebase-init.js";
 import { esc, idNuevo, isoDe, TIPOS_ITEM, IMPORTANCIAS, espacioPersonal, esEspacioMio, nombreEspacio,
-         ordenarItems, cuandoItem, urgenciaItem, validarItem, materializarHoy, cuentasDe, idsDeCuenta, tareasComoItems, lunesDe, colorDeProyecto, cuerpoHecha, avisoHecha, textoRepite } from "./nucleo.js";
+         ordenarItems, cuandoItem, urgenciaItem, validarItem, materializarHoy, cuentasDe, idsDeCuenta, tareasComoItems, lunesDe, colorDeProyecto, cuerpoHecha, avisoHecha, textoRepite, paraMi } from "./nucleo.js";
 import { E, $, aviso, nombreDe, fallo, repintar, ganchos } from "./estado.js";
+import { abrirExploracion } from "./explorar.js";
 
 let abierto = null;
 /* hoy-5: lo que se agrega es «Mío» o «Familia», a elección (lo recuerda este teléfono). Antes de hoy-5,
@@ -201,6 +202,11 @@ export function pintarInicio() {
     v.append(ver);
   }
 
+  // hoy-7 (6-dic-2026): los deseos vivían sólo en Más → Pizarra y no se veían.
+  // Un renglón discreto: cuántos hay y, si Claude buscó lugares para conocer,
+  // el acceso directo a esa exploración (si hay más de una, a Pizarra).
+  v.append(accesoDeseos());
+
   // Hacer: agregar. Mirando un proyecto nace en él; Mío o Familia lo elige la persona (hoy-5).
   const quien = document.createElement("div");
   quien.className = "segmentado chico"; quien.setAttribute("role", "group"); quien.setAttribute("aria-label", "De quién es lo que agregás");
@@ -232,6 +238,21 @@ export function pintarInicio() {
     } catch (err) { fallo(err); }
   };
   v.append(form);
+}
+
+/* hoy-7: «⭐ Deseos (n)» lleva a la lista (Más → Pizarra); «🧭 …» a lo que
+   Claude buscó y espera que alguien decida. */
+function accesoDeseos() {
+  const d = document.createElement("div"); d.className = "acceso-deseos";
+  const n = (E.deseos || []).filter((x) => x.estado !== "descartado").length;
+  const propuestos = (E.propuestas || []).filter((p) => p.clase === "deseo" && p.estado === "pendiente" && paraMi(p, E.yo.uid));
+  const grupos = [...new Set(propuestos.map((p) => (p.datos && p.datos.grupo) || ""))];
+  d.innerHTML = `<button type="button" class="link" data-ir-deseos>⭐ Deseos y actividades (${n}) ▸</button>
+    ${propuestos.length ? `<button type="button" class="link" data-ir-explorar="${esc(grupos.length === 1 ? grupos[0] : "")}">🧭 Claude buscó ${propuestos.length === 1 ? "un lugar" : propuestos.length + " lugares"} para conocer ▸</button>` : ""}`;
+  d.querySelector("[data-ir-deseos]").onclick = () => ganchos.irADeseos && ganchos.irADeseos();
+  const x = d.querySelector("[data-ir-explorar]");
+  if (x) x.onclick = () => x.dataset.irExplorar ? abrirExploracion(x.dataset.irExplorar) : ganchos.irADeseos && ganchos.irADeseos();
+  return d;
 }
 
 /* ── Publicar `hoy/{uid}` (la materialización) ───────────────────────────────

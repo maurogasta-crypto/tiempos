@@ -44,10 +44,10 @@ Todo está en la raíz (plano, sin carpetas), porque se edita desde el teléfono
 | `estado.js` (`estado-6`) | El objeto `E` con lo que se sabe (sesión, datos escuchados) y el gancho para redibujar. Las vistas leen de acá | — |
 | `firebase-init.js` (`init-7`) | **El único contacto con Firebase.** Dos bases, un SDK, todo **diferido** (`import()` en `try`): si gstatic o Casa Verde no responden, la pantalla lo dice en vez de quedar en blanco. Envuelve las escrituras para despertar a las Pizarras de Android (`QUE_DE_COLECCION`) | SDK `gstatic.com/firebasejs/12.16.0/`, `conector-1.js` de Casa Verde |
 | `app.js` (`app-44`, ~1200 líneas) | Entrar, los relojes, la solapa Tareas, la barra de abajo y «Más», ordenar del `?solapa=`/`?proyecto=`/`?gasto=`/`?dictar=`/`?abrir=` | todo lo demás |
-| `hoy.js` (`hoy-3`) | La solapa «Hoy»: ítems de mis espacios, chips por proyecto, ficha del ítem; escribe `items/` | `nucleo`, `estado` |
+| `hoy.js` (`hoy-7`) | La solapa «Hoy»: ítems de mis espacios, chips por proyecto, ficha del ítem, y abajo el acceso a los deseos y a lo que Claude buscó; escribe `items/` | `nucleo`, `estado` |
 | `pizarra.js` (`pizarra-web-3`) | Anotar, preguntarle a la IA, «Mi pizarra» (la del widget), propuestas, recordatorios, alarmas, deseos | |
 | `propone.js` (`propone-9`) | Lo que Claude propone para tu agenda, y los deseos que propone (clase «deseo», una tarjeta por exploración; la misma forma que `propuestasDeConsulta` en Android) | |
-| `deseos.js` (`deseos-4`) | Deseos y actividades con frecuencia, «hoy se puede», edición de días y horas | |
+| `deseos.js` (`deseos-5`) | Deseos y actividades con frecuencia, «hoy se puede», edición de días y horas | |
 | `agenda.js` (`agenda-23`) | Tu semana arrastrando, actividades propias, mes, llegadas/salidas de Casa Verde, alarmas «Avisarme» | |
 | `familia.js` (`familia-6`) | Cotidianas y Chicos | |
 | `compras.js` (`compras-7`) | Listas de compras (`familia/compras`), modo súper, enlace sin cuenta, y las compras de Casa Verde por su conector | |

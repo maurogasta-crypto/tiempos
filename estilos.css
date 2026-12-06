@@ -523,3 +523,6 @@ select option { font-weight:400; color:var(--texto); }
 .galeria-x { display:flex; gap:.4rem; overflow-x:auto; margin:-.2rem 0 .4rem; }
 .galeria-x img { height:170px; max-width:85vw; object-fit:cover; border-radius:8px; display:block; }
 .enlaces-x a { display:inline-block; margin:.15rem .6rem .15rem 0; }
+
+/* hoy-7: el acceso a los deseos, abajo de la lista de Hoy. */
+.acceso-deseos { display:flex; flex-wrap:wrap; gap:.2rem 1rem; margin:.6rem 0 .4rem; }
