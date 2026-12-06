@@ -127,6 +127,11 @@ después de que Mauro viera la maqueta.
 - **Completar una ficha (conReemplazos):** la regla deja al agente crear propuestas, nunca cambiarlas. Para completar una, crea otra con
   `datos.reemplaza` = el id de la vieja y `datos.para` vacío: se muestra la vieja (su estado, su deseo) con los datos de la nueva, y la
   nueva no es una decisión de nadie (no la cuentan Pizarra, Hoy ni Android).
+- **Regla v27 (6-dic-2026, Mauro: «date los permisos… preciso que puedas oficiar de secretaria»):** el agente CAMBIA el contenido de sus
+  propuestas clase «deseo» (`datos`, `resumen`, `actualizadoEn`; nunca el estado ni quién decidió) y ORDENA y PRESENTA los deseos (qué, dónde,
+  detalle, cuándo, días, horas, flyer, fotos, enlaces, grupo; deja dicho qué tocó en `claude` y su copia en `_historial`). No crea ni borra
+  deseos, ni cambia de quién son o su estado. Las propuestas de plata, agenda o tareas siguen igual: se deciden. **Hay que publicar
+  `firestore.rules`.** La agenda sigue siendo de cada uno (v11: «🤝 Claude organiza mi agenda»).
 - **Desde «Hoy» (hoy-7, app-50, deseos-5):** abajo de la lista, «⭐ Deseos y actividades (n) ▸» lleva a la lista (Más → Pizarra) y,
   si hay lugares por decidir, «🧭 Claude buscó N lugares para conocer ▸» abre la exploración.
 - **Costo contra el cupo:** una escucha más de `propuestas` (`clase == "deseo"`): pocas lecturas por apertura, unas decenas de

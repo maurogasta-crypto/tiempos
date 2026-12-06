@@ -2655,6 +2655,17 @@ prueba("conReemplazos: la ficha vieja con los datos de la nueva, su estado y su 
   assert.deepEqual(x.lugares.map((l) => [l.titulo, l.estado]), [["más nuevo", "deseo"]]);
   assert.ok(!ps.slice(1).some((p) => p.datos.para.length), "una versión no es para nadie: no la cuentan Pizarra, Hoy ni Android");
 });
+prueba("v27: el agente edita el CONTENIDO de sus fichas de deseos y presenta mejor los deseos; nunca estado, dueño, ni otra clase de propuesta", () => {
+  const r = fs.readFileSync("firestore.rules", "utf8");
+  const prop = /match \/propuestas\/\{id\} \{([\s\S]*?)\n    \}/.exec(r)[1];
+  assert.match(prop, /allow update: if esAgente\(\)\s+&& resource\.data\.clase == 'deseo' && resource\.data\.fuente == 'claude'/);
+  assert.match(prop, /\.hasOnly\(\['datos', 'resumen', 'actualizadoEn'\]\)/);
+  assert.ok(!/allow (create|delete): if esAgente\(\)(?![^;]*estado == 'pendiente')/.test(prop), "el agente sólo crea pendientes y no borra");
+  const des = /match \/deseos\/\{id\} \{([\s\S]*?)\n    \}/.exec(r)[1];
+  const campos = /allow update: if esAgente\(\)[\s\S]*?hasOnly\(\[([\s\S]*?)\]\)/.exec(des)[1];
+  for (const no of ["'uid'", "'estado'", "'creadoEn'"]) assert.ok(!campos.includes(no), "el agente no toca " + no);
+  assert.ok(!/allow (create|delete): if esAgente/.test(des), "el agente no crea ni borra deseos");
+});
 prueba("CLASES_PROPONE es la misma que la de la Pizarra (si está al lado)", () => {
   const kt = "../pizarra/app/src/main/java/com/maurogasta/pizarra/Logica.kt";
   if (!fs.existsSync(kt)) { console.log("      (no está pizarra al lado: no se compara)"); return; }

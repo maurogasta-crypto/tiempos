@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ═════════════════════════════════════════════════════════════════════════
-//  TIEMPOS — firestore.rules (tiempos-71d42)  ·  v25, 16-nov-2026
+//  TIEMPOS — firestore.rules (tiempos-71d42)  ·  v27, 6-dic-2026
 //  v2: el agente edita tareas comunes y sesiones, con historial.
 //  v3: la agenda de cada uno, lo cotidiano, los chicos y sus actividades
 //      (`agendas`, `dias`, `turnos`, `eventos`, `familia`).
@@ -141,6 +141,17 @@ rules_version = '2';
 //      escribe y lo lee SU DUEÑO y nadie más (está en `selladas` de
 //      firestore.mjs de datos, como `agendas`): cada renglón lleva la acción
 //      que el tilde escribe, y esa escritura la validan las reglas de arriba.
+//  v27: Claude, SECRETARIO de las exploraciones y de los deseos (6-dic-2026,
+//      Mauro: «date los permisos para poder editar los contenidos y mejorar
+//      las presentaciones y la organización… preciso que puedas oficiar de
+//      secretaria»). El agente puede CAMBIAR el contenido de una propuesta
+//      clase «deseo» que él creó (`datos`, `resumen`), nunca su estado ni
+//      quién la decidió; las de plata, agenda o tareas siguen como siempre:
+//      se deciden, nadie las reescribe. Y puede ordenar y presentar mejor los
+//      DESEOS (qué, dónde, detalle, cuándo, flyer, fotos, enlaces), nunca de
+//      quién son, su estado ni crearlos o borrarlos; lo que toca queda dicho
+//      en `claude` y su copia previa en `_historial`. La agenda sigue siendo
+//      de cada uno (v11: sólo con «🤝 Claude organiza mi agenda»).
 //
 //  Deny por defecto, SIN catch-all: lo que no está declarado, se niega.
 //  Las reglas se SUMAN: este archivo se edita completo, nunca por partes.
@@ -405,6 +416,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['estado', 'decididoPor', 'decididoEn', 'resultadoId'])
         && request.resource.data.estado in ['aprobada', 'descartada'];
+      // v27: el agente corrige y completa SUS fichas de deseos (no las decide).
+      allow update: if esAgente()
+        && resource.data.clase == 'deseo' && resource.data.fuente == 'claude'
+        && request.resource.data.clase == 'deseo'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['datos', 'resumen', 'actualizadoEn']);
     }
 
     // ── v14 · Los extractos de las cuentas ─────────────────────────────
@@ -730,6 +747,16 @@ service cloud.firestore {
         && (!('dias' in request.resource.data) || (request.resource.data.dias is list && request.resource.data.dias.size() <= 7))
         && request.resource.data.estado in ['deseo', 'coordinando', 'agendado', 'descartado'];
       allow delete: if esPersona() && resource.data.uid == request.auth.uid;
+      // v27: el agente ordena y presenta mejor los deseos; nunca de quién son
+      // ni su estado (el estado lo deciden ellos al acordar o descartar).
+      allow update: if esAgente()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['titulo', 'lugar', 'detalle', 'cuando', 'dias', 'fecha', 'hi', 'hf',
+                       'imagen', 'imagenes', 'enlaces', 'grupo', 'claude'])
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() > 0
+        && request.resource.data.titulo.size() <= 120
+        && (!('dias' in request.resource.data) || (request.resource.data.dias is list && request.resource.data.dias.size() <= 7));
     }
 
     // ── v25 · Los ítems de los espacios (etapa 4) ───────────────────────
