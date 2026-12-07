@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
+// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
 //
 // La tomamos de la agenda de Casa Verde (`interno/agenda.html`), con sus
 // mismas decisiones:
@@ -35,8 +35,9 @@
 // se ven, se arrastran y se editan IGUAL. Ver «UNA PIEZA DE LA AGENDA».
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { db, F, CV, CASA_VERDE } from "./firebase-init.js";
-import { esc, lunesDe, sumarDias, semanaISO, ubicarEnSemana, chicosDelDia, eventosDelDia,
+import { db, F, CV, CASA_VERDE, ESCUELA } from "./firebase-init.js";
+import { resumenEscuela, arrancarEscuela } from "./escuela.js";
+import { esc, lunesDe, sumarDias, semanaISO, ubicarEnSemana, chicosDelDia, eventosDelDia, escuelaComoItems,
          grillaDelMes, MESES, cuentaDelDia, parecidas, DIAS, FRANJAS, esISO, TIPOS, tipoHeredado, arbol, colorHeredado,
          CLASES_ACTIVIDAD, validarMarca, marcasQueSePisan, idNuevo, HORA_NOCHE, franjaDe, horaEnFranja, correrFin, HORA_DE_FRANJA, AVISO_ANTES, horaDelAviso, movimientosDelDia, diasDeEvento, textoDiasEvento } from "./nucleo.js";
 import { filaDiasEvento, diasDelForm } from "./familia.js";
@@ -156,6 +157,7 @@ const CLASE_DE_CAT = { produccion: "trabajo", casaverde: "trabajo", mantenimient
 const hhmm = (iso) => String(iso || "").slice(11, 16);
 
 /** Las piezas de un día, las tres clases juntas, cada una en su franja y por hora. */
+const escuelaDeLaSemana = () => { arrancarEscuela(); return E.yo ? escuelaComoItems(resumenEscuela(), { ninosTimon: E.familia.ninos, patron: E.familia.patron, turnos: E.turnos, uid: E.yo.uid, hoy: E.hoy, dias: 14, escuela: ESCUELA }) : []; };
 function piezasDelDia(d, ubDia, agenda) {
   const out = { manana: [], tarde: [], noche: [] };
   for (const f of FRANJAS) for (const x of ubDia[f]) {
@@ -179,6 +181,11 @@ function piezasDelDia(d, ubDia, agenda) {
   for (const r of movimientosDelDia(E.cvReservas, d, E.cvCabanas || {}))
     out[franjaDe({ hora: r.hora })].push({ clase: "reserva", clave: `res:${r.id}|${r.tipo}`, id: r.id, hora: r.hora,
       titulo: (r.tipo === "entra" ? "Entra " : "Sale ") + r.nombre, color: COLOR_RESERVA, sub: r.sub });
+  // agenda-25 (7-dic-2026, Mauro: «para cada padre las tareas que le corresponden por el día que le toca… en su agenda particular»): lo de la
+  // escuela que me toca por el calendario de los chicos (escuelaComoItems). Sólo se mira: no se arrastra ni se edita; el toque abre la guía o la revisión.
+  for (const it of escuelaDeLaSemana().filter((x) => x.dia === d))
+    out.tarde.push({ clase: "escuela", clave: "esc:" + it.id, id: it.id, hora: "", titulo: it.titulo.replace(/^📘 /, ""), enlace: it.enlace,
+      sub: it.espacio === "familia" ? "escuela · ese día nadie tiene al chico anotado" : "escuela · te toca a vos" });
   for (const f of FRANJAS) out[f].sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99") || String(a.titulo).localeCompare(String(b.titulo)));
   return out;
 }
@@ -600,12 +607,18 @@ let piezasVistas = {};          // agenda-13: clave → pieza de lo que está di
 /* La pieza resumida: igual para las tres clases. Agarre, hora (y fin), color,
    el título y una línea chica que dice qué es. Tocarla abre su editor. */
 const COLOR_RESERVA = "#2e7d32";
+const COLOR_ESCUELA = "#3b6fb6";   // agenda-25: lo de la escuela
 function pieza(p) {
   if (p.clase === "reserva") return `<div class="pas pas-reserva" data-pas="${esc(p.clave)}" style="--c:${COLOR_RESERVA}"><div class="pas-fila">
       <span class="pas-agarre" aria-hidden="true"></span>
       <span class="pas-hora">${esc(p.hora)}</span>
       <i class="sem" style="background:${COLOR_RESERVA}"></i>
       <a class="pas-txt" style="color:inherit;text-decoration:none" href="${esc(CASA_VERDE + "reservas.html?r=" + encodeURIComponent(p.id))}" target="_blank" rel="noopener"><b>🏠 ${esc(p.titulo)}</b><small>${esc(p.sub || "")} · Casa Verde</small></a></div></div>`;
+  if (p.clase === "escuela") return `<div class="pas pas-reserva" data-pas="${esc(p.clave)}" style="--c:${COLOR_ESCUELA}"><div class="pas-fila">
+      <span class="pas-agarre" aria-hidden="true"></span>
+      <span class="pas-hora"></span>
+      <i class="sem" style="background:${COLOR_ESCUELA}"></i>
+      <a class="pas-txt" style="color:inherit;text-decoration:none" href="${esc(p.enlace || ESCUELA + "padres.html")}" target="_blank" rel="noopener"><b>📘 ${esc(p.titulo)}</b><small>${esc(p.sub || "")}</small></a></div></div>`;
   const abierto = editando === p.clave;
   const icono = p.clase === "chicos" ? "👦 " : p.clase === "act" ? "🗓 " : "";
   return `<div class="pas pas-${p.clase}${abierto ? " abierta" : ""}" data-pas="${esc(p.clave)}" style="--c:${esc(p.color || "#888")}"><div class="pas-fila">

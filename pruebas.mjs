@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { agendaParaPuntos, deseoDePropuesta, exploracion, esGrupoValido, requisitosDe, cercanos, distanciaKm, conReemplazos } from "./nucleo.js";
+import { agendaParaPuntos, escuelaComoItems, deseoDePropuesta, exploracion, esGrupoValido, requisitosDe, cercanos, distanciaKm, conReemplazos } from "./nucleo.js";
 import { TIPOS, horasDe, sumarPorTipo, cargaDe, repartir, tipoHeredado, arbol,
          quePuedoArrancar, semanaDe, fmtHoras, esc, isoDe, sumarDias, lunesDe, semanaISO,
          grillaDelMes, chicosDelDia, eventosDelDia, COTIDIANAS, progresoDia, alternarEncargado,
@@ -2570,6 +2570,31 @@ prueba("la agenda de los chicos va a Casa de Puntos con el chico de ALLÁ, busca
   assert.deepEqual(a.map((x) => [x.id, x.dia, x.para]), [["e1|2026-12-02", "2026-12-02", "c-uno"], ["e2|2026-12-03", "2026-12-03", "todos"], ["e3|2026-12-04", "2026-12-04", "todos"]]);
   assert.equal(a[0].hora, "10:00");
   assert.deepEqual(agendaParaPuntos({ eventos, ninos, chicosPuntos: [], hoy: "2026-12-01" }).map((x) => x.para), ["todos", "todos", "todos"]);
+});
+/* ── La escuela en el día del adulto a cargo (nucleo-55, escuela-6, hoy-8; 7-dic-2026) ───── */
+prueba("lo de la escuela le toca a quien tiene al chico ese día según el calendario; sin nadie anotado, a Familia", () => {
+  const ninosTimon = [{ id: "n1", nombre: "Chico1" }, { id: "n2", nombre: "Chico2" }];
+  const patron = { "1": { yo: ["n1"], otra: ["n2"] }, "2": { otra: ["n1", "n2"] } };          // lunes: cada uno uno; martes: los dos con la otra
+  const turnos = { "2026-12-09": { yo: ["n1", "n2"] } };                                         // el miércoles los tengo yo (cambio puntual)
+  const r = { programadas: [{ id: "a1", fecha: "2026-12-07", alias: "chico1", titulo: "El reloj", fichaId: "el-reloj", hecha: false },
+      { id: "a2", fecha: "2026-12-07", alias: "Chico2", titulo: "La receta", fichaId: "la-receta", hecha: false },
+      { id: "a3", fecha: "2026-12-08", alias: "Chico1", titulo: "Semillas", hecha: false }, { id: "a4", fecha: "2026-12-09", alias: "Chico2", titulo: "Eco", hecha: false },
+      { id: "a5", fecha: "2026-12-07", alias: "Chico1", titulo: "Ya hecha", hecha: true }, { id: "a6", fecha: "2026-12-10", alias: "Chico1", titulo: "Jueves sin nadie", hecha: false },
+      { id: "a7", fecha: "2026-12-30", alias: "Chico1", titulo: "Lejos", hecha: false }],
+    porRevisar: [{ id: "t1", fecha: "2026-12-05", alias: "Chico1", titulo: "Viernes" }, { id: "t2", fecha: "2026-12-07", alias: "Chico1", titulo: "Lunes" }] };
+  const mio = escuelaComoItems(r, { ninosTimon, patron, turnos, uid: "yo", hoy: "2026-12-07", escuela: "https://x/" });
+  assert.deepEqual(mio.map((i) => [i.id, i.espacio, i.dia]), [["es:a1", "p-yo", "2026-12-07"], ["es:a4", "p-yo", "2026-12-09"], ["es:a6", "familia", "2026-12-10"],
+    ["esr:t1", "familia", "2026-12-05"], ["esr:t2", "p-yo", "2026-12-07"]]);
+  assert.equal(mio[0].enlace, "https://x/guia.html?ficha=el-reloj");
+  assert.ok(mio[0].titulo.includes("Acompañar a chico1") && mio[3].titulo.includes("Revisar"));
+  const suyo = escuelaComoItems(r, { ninosTimon, patron, turnos, uid: "otra", hoy: "2026-12-07" }).map((i) => i.id);
+  assert.deepEqual(suyo, ["es:a2", "es:a3", "es:a6", "esr:t1"]);
+  assert.deepEqual(escuelaComoItems(null, { uid: "yo", hoy: "2026-12-07" }), []);
+  // en el widget: el tilde sólo lo saca de la lista del día (no escribe en otra colección)
+  const h = materializarHoy(mio, "yo", "2026-12-07");
+  const ren = h.renglones.find((x) => x.clave === "it:esr:t1");
+  assert.deepEqual(ren.accion, { coleccion: "hoy", doc: "yo", campos: { desde: "2026-12-07" }, deshacer: { desde: "2026-12-07" } });
+  assert.equal(ren.dia, "2026-12-07");   // lo vencido flota en hoy
 });
 prueba("Casa de Puntos entra SÓLO por su contrato: puntos.js usa lo que lista su OFRECE, y la dirección está una vez", () => {
   const pt = fs.readFileSync("puntos.js", "utf8");

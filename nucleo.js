@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -2318,6 +2318,10 @@ export function materializarHoy(items, uid, hoy, { dias = 7, tope = 70, cuentas 
       // y deshacer la deja como estaba.
       accion: i.origen === "tareas" && i.repite
         ? { coleccion: "tareas", doc: String(i.tareaId), campos: cuerpoHecha(i, uid, hoy), deshacer: { limite: esISO(i.dia) ? i.dia : null, ultimaVez: i.ultimaVez || null, hechoPor: null } }
+        // nucleo-55: lo de la escuela no se escribe acá ni allá desde el widget: el tilde sólo lo saca de la lista del día
+        // (reescribe `desde` de hoy/{uid} con el mismo valor y la transformación del widget quita el renglón; al rearmar vuelve si sigue pendiente).
+        : i.origen === "escuela"
+        ? { coleccion: "hoy", doc: String(uid), campos: { desde: hoy }, deshacer: { desde: hoy } }
         : i.origen === "tareas"
         ? { coleccion: "tareas", doc: String(i.tareaId), campos: { hecho: true, hechoPor: uid }, deshacer: { hecho: false, hechoPor: null } }
         : { coleccion: "items", doc: String(i.id), campos: { hecho: true, hechoPor: uid }, deshacer: { hecho: false, hechoPor: null } },
@@ -2451,4 +2455,44 @@ export function conReemplazos(propuestas) {
     .map((p) => { if (!ultima[p.id] || !ids.has(p.id)) return p;
       const { reemplaza, ...nuevos } = ultima[p.id].datos;
       return { ...p, datos: { ...nuevos, para: (p.datos || {}).para } }; });
+}
+
+/* ── La escuela en el día del adulto A CARGO (nucleo-55, 7-dic-2026) ──────────
+   Mauro: «Timón es el eje que concentra toda la administración… hay un calendario en el que cada uno dice cuándo se encarga de los niños,
+   y ahí va a tener que traer para cada padre las tareas que le corresponden por el día que le toca, en recordatorios, en su agenda, en su
+   pizarra… las tareas que tiene pendientes para hacer con los niños… y todo esto se sincroniza con la agenda de los niños en la APK».
+   Lo de la escuela NO se copia a esta base: llega por el contrato de la escuela (`resumen` de su conector, 1.6) y se vuelve ítems de sólo
+   lectura, como `tareasComoItems`. Quién lo ve lo decide el calendario de los chicos (`chicosDelDia`: lo acordado y los cambios puntuales):
+   · una ficha programada y todavía no hecha → «Acompañar a <chico> con «<ficha>»», el día que está programada, a quien tiene a ese chico ese día;
+   · lo que el chico entregó y ningún adulto observó todavía → «Revisar lo que entregó <chico>», a quien lo tenía el día que lo hizo (si quedó
+     sin revisar, flota en hoy, como todo lo vencido);
+   · si ese día nadie tiene a ese chico en el calendario, va a «Familia» (lo ven los dos): mejor que lo vean dos que ninguno.
+   El chico de la escuela se busca por el NOMBRE (los ids de las dos bases no coinciden y los nombres no van al código), como agendaParaPuntos.
+   El tilde no escribe en la escuela (eso lo hace el chico al entregar y el adulto al revisar): en la app abre la guía o la revisión; en el
+   widget sólo lo saca de la lista del día (`accion` sobre `hoy/{uid}` mismo, ver materializarHoy). */
+export function escuelaComoItems(r, { ninosTimon = [], patron = {}, turnos = {}, uid, hoy, dias = 7, escuela = "" } = {}) {
+  if (!r || !uid || !esISO(hoy)) return [];
+  const norm = (s) => String(s || "").trim().toLowerCase();
+  const idTimon = Object.fromEntries((ninosTimon || []).map((n) => [norm(n.nombre), n.id]));
+  const hasta = sumarDias(hoy, dias - 1);
+  const destino = (fecha, alias) => {
+    const kid = idTimon[norm(alias)];
+    const con = kid ? Object.entries(chicosDelDia(fecha, patron, turnos)).filter(([, ns]) => ns.includes(kid)).map(([u]) => u) : [];
+    if (!con.length) return "familia";
+    return con.includes(uid) ? "p-" + uid : null;
+  };
+  const out = [];
+  for (const a of r.programadas || []) {
+    if (a.hecha || !esISO(a.fecha) || a.fecha < hoy || a.fecha > hasta) continue;
+    const espacio = destino(a.fecha, a.alias); if (!espacio) continue;
+    out.push({ id: "es:" + a.id, tipo: "tarea", origen: "escuela", titulo: `📘 Acompañar a ${a.alias} con «${a.titulo}»`.slice(0, 120), espacio, importancia: 1, dia: a.fecha, hora: null, hecho: false,
+      proyecto: null, enlace: a.fichaId && escuela ? escuela + "guia.html?ficha=" + encodeURIComponent(a.fichaId) : escuela ? escuela + "padres.html" : "" });
+  }
+  for (const t of r.porRevisar || []) {
+    if (!esISO(t.fecha) || t.fecha > hoy) continue;
+    const espacio = destino(t.fecha, t.alias); if (!espacio) continue;
+    out.push({ id: "esr:" + t.id, tipo: "tarea", origen: "escuela", titulo: `📘 Revisar lo que entregó ${t.alias}: «${t.titulo}»`.slice(0, 120), espacio, importancia: 1, dia: t.fecha, hora: null, hecho: false,
+      proyecto: null, enlace: escuela ? escuela + "padres.html" : "" });
+  }
+  return out;
 }

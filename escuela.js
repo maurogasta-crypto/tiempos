@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-5
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-6
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -16,6 +16,9 @@
 // escuela-4 (7-dic-2026, Mauro: «la misma ficha tendrá dos contenidos: el que se muestra a los niños y los fundamentos pedagógicos y orientaciones para el padre, ligados al programa y a los
 // objetivos de cada ficha»): el editor suma «🎓 Fundamentos para el adulto» (enfoque, cómo se liga al programa, cómo trabaja cada objetivo de la ficha, orientaciones, qué mirar). Sólo adultos.
 //
+// escuela-6 (7-dic-2026, Mauro: «Timón es el eje… cada uno dice cuándo se encarga de los niños, y ahí va a tener que traer para cada padre las tareas que le corresponden por el día que le toca»):
+// lo de la escuela del día (acompañar una ficha, revisar una entrega) va a «Hoy» y al widget DEL ADULTO QUE TIENE A ESE CHICO según el calendario (`escuelaComoItems` de nucleo.js).
+//
 // escuela-5 (7-dic-2026, Mauro: guía en tiempo real para el chico y el padre; cuántas veces se registró): el editor muestra el USO de la ficha (`usoDeFicha`: programada y registrada, por chico).
 //
 // Todo va por el CONTRATO de la escuela (`escuelaApi()` de firebase-init.js → su `conector-1.js`, repo `roli`): esta pantalla no
@@ -25,7 +28,7 @@
 
 import { escuelaApi, ESCUELA_PADRES, ESCUELA } from "./firebase-init.js";
 import { esc } from "./nucleo.js";
-import { E, repintar, aviso } from "./estado.js";
+import { E, repintar, aviso, ganchos } from "./estado.js";
 
 const S = { estado: "nada", api: null, sesion: null, r: null, error: "", dejarEstado: null, dejarDatos: null, form: { tema: "", area: "mat", para: "todos", fecha: "" }, adj: [], mandando: false, ed: null };
 const ESCUELA_GUIA = ESCUELA + "guia.html?ficha=";
@@ -35,6 +38,10 @@ const escribiendo = () => { const a = document.activeElement; return !!(a && a.c
 let pendiente = false;
 function pintar() { if (escribiendo()) { pendiente = true; return; } pendiente = false; repintar(); }
 
+/* escuela-6: «Hoy» (y el widget) también la necesitan, aunque nadie abra la solapa Chicos: se arranca al armar el día.
+   Sin sesión de la escuela en este dispositivo no trae nada y no molesta: la tarjeta de Chicos es la que pide entrar. */
+export const resumenEscuela = () => (S.estado === "listo" ? S.r : null);
+export function arrancarEscuela() { arrancar(); }
 function arrancar() {
   if (S.estado !== "nada") return;
   S.estado = "cargando";
@@ -45,7 +52,7 @@ function arrancar() {
       if (S.dejarDatos) { S.dejarDatos(); S.dejarDatos = null; }
       if (!u) { S.estado = "sin-sesion"; S.r = null; pintar(); return; }
       S.estado = "conectando";
-      S.dejarDatos = api.escuchar((r) => { S.r = r; S.estado = "listo"; S.error = ""; pintar(); }, () => E.hoy,
+      S.dejarDatos = api.escuchar((r) => { S.r = r; S.estado = "listo"; S.error = ""; if (ganchos.alCambiarEscuela) ganchos.alCambiarEscuela(); pintar(); }, () => E.hoy,
         (e) => { S.error = "La escuela dijo que no (" + ((e && e.code) || "error") + "). ¿Es una cuenta de adulto o administrador?"; pintar(); });
       pintar();
     });
