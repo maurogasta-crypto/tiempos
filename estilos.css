@@ -512,6 +512,8 @@ select option { font-weight:400; color:var(--texto); }
 .pc-saldo.neg { color:#c0392b; }
 .pc-prop { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem; align-items:center; padding:.4rem 0; border-top:1px solid var(--linea); }
 .pc-prop span { min-width:0; }
+.escuela-card textarea { width:100%; box-sizing:border-box; font:inherit; padding:.5rem; border:1px solid var(--linea); border-radius:8px; background:inherit; color:inherit; }
+.escuela-card h4 .pend { background:#b07a00; color:#fff; border-radius:999px; padding:0 .45rem; font-size:.8rem; }
 .pc-pts { width:4.2rem; }
 .pc-form { display:flex; flex-wrap:wrap; gap:.4rem; margin:.5rem 0; }
 .pc-form input, .pc-form select { flex:1 1 9rem; min-width:0; }
