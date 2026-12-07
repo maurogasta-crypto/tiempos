@@ -541,3 +541,6 @@ select option { font-weight:400; color:var(--texto); }
 .coment-x .borrar-com { float:right; }
 .coment-x .form-com { display:flex; flex-direction:column; align-items:flex-end; gap:.3rem; }
 .coment-x .form-com textarea { width:100%; box-sizing:border-box; }
+.es-editor input[type=text], .es-editor textarea { width:100%; box-sizing:border-box; margin:.25rem 0; }
+.es-etapa { border:1px solid var(--linea); border-radius:8px; margin:.5rem 0; padding:.4rem; }
+.es-foto { display:flex; gap:.4rem; align-items:center; margin:.25rem 0; }

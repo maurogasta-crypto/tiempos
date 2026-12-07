@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-2
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-3
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -9,16 +9,21 @@
 // escuela-2 (7-dic-2026, Mauro): en el mismo lugar se PIDE el armado de una ficha a partir de un contenido o material (con imágenes o documentos adjuntos);
 // llega a la corrida diaria, el agente deja la ficha en revisión y vuelve acá con el día y los chicos pedidos: se aprueba y se programa. Todo por el contrato.
 //
+// escuela-3 (7-dic-2026, Mauro: «poder editar las fichas también desde Timón… un html con las imágenes, etapas, fotos, descripciones y pasos… el link al documento completo
+// para que el adulto acompañe a los niños»): «✏️ Editar» abre la ficha entera (título, ejercicios, clave) y su GUÍA completa (intro, materiales, seguridad, etapas con pasos y
+// fotos). Todo se guarda en la base de la escuela; el documento es `guia.html?ficha=<id>` (plantilla vacía, sin indexar: se arma después de entrar). El borrador vive acá y no se pierde al redibujar.
+//
 // Todo va por el CONTRATO de la escuela (`escuelaApi()` de firebase-init.js → su `conector-1.js`, repo `roli`): esta pantalla no
 // conoce la forma de esa base. Entra cada persona con SU cuenta de la escuela (admin o adulto), no una común: lo que se hace queda
 // con su nombre. No se redibuja mientras se escribe adentro de la tarjeta.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { escuelaApi, ESCUELA_PADRES } from "./firebase-init.js";
+import { escuelaApi, ESCUELA_PADRES, ESCUELA } from "./firebase-init.js";
 import { esc } from "./nucleo.js";
 import { E, repintar, aviso } from "./estado.js";
 
-const S = { estado: "nada", api: null, sesion: null, r: null, error: "", dejarEstado: null, dejarDatos: null, form: { tema: "", area: "mat", para: "todos", fecha: "" }, adj: [], mandando: false };
+const S = { estado: "nada", api: null, sesion: null, r: null, error: "", dejarEstado: null, dejarDatos: null, form: { tema: "", area: "mat", para: "todos", fecha: "" }, adj: [], mandando: false, ed: null };
+const ESCUELA_GUIA = ESCUELA + "guia.html?ficha=";
 const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
 const fmtDia = (iso) => new Date(iso + "T12:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
 const escribiendo = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".escuela-card") && /INPUT|SELECT|TEXTAREA/.test(a.tagName)); };
@@ -61,14 +66,15 @@ function cuerpo(r) {
   let h = "";
   if (r.yo && r.yo.rol && !["admin", "adulto"].includes(r.yo.rol)) h += `<p class="aviso">Esta cuenta es «${esc(r.yo.rol)}»: sólo un administrador o un adulto aprueba y programa fichas.</p>`;
   h += r.deHoy.length ? `<p>📘 <b>Hoy</b>: ${r.deHoy.map((a) => `${esc(a.alias)} → ${esc(a.titulo)}`).join(" · ")}</p>` : `<p>📘 <b>Hoy no hay ficha programada.</b></p>`;
+  if (S.ed) h += htmlEditor();
   if (r.enRevision.length) {
     h += `<h4>Para revisar <span class="pend">${r.enRevision.length}</span></h4>` + r.enRevision.map((f) => `<div class="pc-prop"><span><b>${esc(f.titulo)}</b> <small class="gris">· ${esc(f.areaNombre)} · ${f.ejercicios7}+${f.ejercicios10} ejercicios${f.roli ? " · con Roli" : ""}${f.por ? " · la armó " + esc(f.por) : ""}</small>${f.sugerida ? `<br><small class="gris">📨 La pedimos${f.sugerida.fecha ? " para el " + esc(fmtDia(f.sugerida.fecha)) : ""}${f.sugerida.para.length ? " · " + esc(f.sugerida.para.map((k) => (r.ninos.find((n) => n.id === k) || { alias: "?" }).alias).join(" y ")) : ""}: «${esc(f.sugerida.pedido.slice(0, 80))}»</small>` : ""}${f.falta.length ? `<br><small class="aviso">Falta: ${esc(f.falta.join(", "))}</small>` : ""}</span>
-      <span><button class="mini on" data-es="aprobar" data-id="${esc(f.id)}"${f.falta.length ? " disabled" : ""}>Aprobar</button><button class="mini" data-es="archivar" data-id="${esc(f.id)}">Archivar</button></span></div>`).join("");
+      <span><button class="mini" data-es="editar" data-id="${esc(f.id)}">✏️ Editar</button><button class="mini on" data-es="aprobar" data-id="${esc(f.id)}"${f.falta.length ? " disabled" : ""}>Aprobar</button><button class="mini" data-es="archivar" data-id="${esc(f.id)}">Archivar</button></span></div>`).join("");
   } else h += `<p class="gris">No hay fichas esperando revisión.</p>`;
   if (r.aprobadas.length) {
     const kids = (sel) => `<option value="todos"${sel === "todos" ? " selected" : ""}>Los dos</option>` + r.ninos.map((n) => `<option value="${esc(n.id)}"${sel === n.id ? " selected" : ""}>${esc(n.alias)}</option>`).join("");
     h += `<h4>Programar una ficha aprobada</h4>` + r.aprobadas.map((f) => `<div class="pc-prop"><span><b>${esc(f.titulo)}</b> <small class="gris">· ${esc(f.areaNombre)}</small></span>
-      <span class="pc-form"><input type="date" id="es-d-${esc(f.id)}" value="${esc(f.sugerida && f.sugerida.fecha >= r.hoy ? f.sugerida.fecha : r.hoy)}" min="${esc(r.hoy)}"><select id="es-k-${esc(f.id)}">${kids(f.sugerida && f.sugerida.para.length === 1 ? f.sugerida.para[0] : "todos")}</select>
+      <span class="pc-form"><button class="mini" data-es="editar" data-id="${esc(f.id)}">✏️ Editar</button><input type="date" id="es-d-${esc(f.id)}" value="${esc(f.sugerida && f.sugerida.fecha >= r.hoy ? f.sugerida.fecha : r.hoy)}" min="${esc(r.hoy)}"><select id="es-k-${esc(f.id)}">${kids(f.sugerida && f.sugerida.para.length === 1 ? f.sugerida.para[0] : "todos")}</select>
       <button class="mini on" data-es="programar" data-id="${esc(f.id)}">Programar</button></span></div>`).join("");
   }
   h += formPedido(r);
@@ -90,6 +96,80 @@ function formPedido(r) {
     <div class="gris" id="es-adj">${S.adj.map((a, i) => `${esc(a.nombre)} <button class="mini" data-es="sacar" data-i="${i}" aria-label="Sacar">✕</button>`).join(" · ")}</div>
     <button class="mini on" data-es="pedir"${S.mandando ? " disabled" : ""}>Pedir la ficha</button>
     <small class="gris">La corrida diaria la arma y la deja <b>en revisión</b> acá arriba: vos la aprobás y se programa para el día elegido.</small></div></details>`;
+}
+
+// ── El editor de la ficha y su guía ──
+const lineas = (a) => (a || []).join("\n"), deLineas = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean);
+function htmlEditor() {
+  const e = S.ed, L = S.api.limitesGuia || {};
+  if (e.cargando) return `<div class="pc-prop"><span class="gris">Abriendo la ficha…</span></div>`;
+  const f = e.ficha, g = e.guia;
+  const etapa = (t, i) => `<fieldset class="es-etapa"><legend>Etapa ${i + 1}</legend>
+    <input type="text" data-eg="e.titulo" data-i="${i}" maxlength="${L.titulo || 100}" placeholder="Título de la etapa" value="${esc(t.titulo)}">
+    <textarea data-eg="e.texto" data-i="${i}" rows="3" maxlength="${L.texto || 1500}" placeholder="Qué se hace y por qué">${esc(t.texto)}</textarea>
+    <textarea data-eg="e.pasos" data-i="${i}" rows="4" placeholder="Los pasos, uno por renglón">${esc(lineas(t.pasos))}</textarea>
+    <input type="text" data-eg="e.aviso" data-i="${i}" maxlength="${L.aviso || 300}" placeholder="Aviso o cuidado (opcional)" value="${esc(t.aviso)}">
+    ${t.imagenes.map((im, j) => { const d = e.fotos[im.id]; return `<div class="es-foto">${d ? `<img src="${esc(d)}" alt="" style="max-width:120px;max-height:90px;border-radius:6px">` : "🖼️"}
+      <input type="text" data-eg="e.pie" data-i="${i}" data-j="${j}" maxlength="${L.pie || 200}" placeholder="Pie de la foto" value="${esc(im.pie)}"><button class="mini" data-es="ed-sacarfoto" data-i="${i}" data-j="${j}" aria-label="Sacar la foto">✕</button></div>`; }).join("")}
+    <span class="pc-form">${t.imagenes.length < (L.imagenesPorEtapa || 4) ? `<label class="mini">＋ Foto <input type="file" accept="image/*" data-es-foto="${i}" hidden></label>` : ""}
+      <button class="mini" data-es="ed-arriba" data-i="${i}"${i ? "" : " disabled"} aria-label="Subir">↑</button><button class="mini" data-es="ed-abajo" data-i="${i}"${i < g.etapas.length - 1 ? "" : " disabled"} aria-label="Bajar">↓</button><button class="mini" data-es="ed-quitaretapa" data-i="${i}">Quitar etapa</button></span></fieldset>`;
+  return `<div class="pc-prop es-editor" style="display:block"><h4>✏️ Editando: ${esc(f.titulo)}</h4>
+    <p class="gris"><a href="${esc(ESCUELA_GUIA + encodeURIComponent(e.id))}" target="_blank" rel="noopener">📖 Abrir la guía completa</a> (el documento para acompañar a los chicos; se arma con lo que guardes acá)</p>
+    <b>La ficha</b>
+    <input type="text" data-ef="titulo" maxlength="120" value="${esc(f.titulo)}" placeholder="Título">
+    <label class="gris">Ejercicios de 7 años (uno por renglón)<textarea data-ef="q7" rows="6">${esc(lineas(f.q7))}</textarea></label>
+    <label class="gris">Ejercicios de 10 años (uno por renglón)<textarea data-ef="q10" rows="6">${esc(lineas(f.q10))}</textarea></label>
+    <label class="gris">Clave de respuestas (sólo la ven los adultos)<textarea data-ef="clave" rows="4">${esc(f.clave)}</textarea></label>
+    <label class="gris">Aviso / fuente<input type="text" data-ef="aviso" maxlength="200" value="${esc(f.aviso || "")}"></label>
+    <b>La guía para el adulto</b>
+    <textarea data-eg="intro" rows="3" maxlength="${L.intro || 800}" placeholder="Presentación: de qué se trata y cómo acompañar">${esc(g.intro)}</textarea>
+    <label class="gris">Materiales (uno por renglón)<textarea data-eg="materiales" rows="3">${esc(lineas(g.materiales))}</textarea></label>
+    <label class="gris">Seguridad (uno por renglón)<textarea data-eg="seguridad" rows="3">${esc(lineas(g.seguridad))}</textarea></label>
+    ${g.etapas.map(etapa).join("")}
+    <span class="pc-form"><button class="mini" data-es="ed-masetapa"${g.etapas.length >= (L.etapas || 16) ? " disabled" : ""}>＋ Etapa</button>
+    <button class="mini on" data-es="ed-guardar"${e.guardando ? " disabled" : ""}>Guardar</button><button class="mini" data-es="ed-cerrar">Cerrar</button></span>
+    <small class="gris">Los cambios en la ficha suben su versión; la anterior queda guardada. Sin nombres de los chicos. Nada de esto es público: la guía se lee después de entrar.</small></div>`;
+}
+function leerEditor(card) {
+  const e = S.ed; if (!e || e.cargando) return;
+  for (const n of card.querySelectorAll(".es-editor [data-ef]")) { const k = n.dataset.ef; e.ficha[k] = k === "q7" || k === "q10" ? deLineas(n.value) : n.value; }
+  for (const n of card.querySelectorAll(".es-editor [data-eg]")) {
+    const k = n.dataset.eg, i = Number(n.dataset.i), j = Number(n.dataset.j);
+    if (k === "intro") e.guia.intro = n.value; else if (k === "materiales" || k === "seguridad") e.guia[k] = deLineas(n.value);
+    else if (k === "e.pasos") e.guia.etapas[i].pasos = deLineas(n.value);
+    else if (k === "e.pie") e.guia.etapas[i].imagenes[j].pie = n.value;
+    else e.guia.etapas[i][k.slice(2)] = n.value;
+  }
+}
+async function abrirEditor(id) {
+  S.ed = { id, cargando: true, fotos: {}, ficha: null, guia: null };
+  pintar();
+  try {
+    const r = await S.api.abrirFicha(id), g = r.guia || {};
+    S.ed = { id, cargando: false, guardando: false, ficha: { titulo: r.ficha.titulo, q7: [...r.ficha.q7], q10: [...r.ficha.q10], clave: r.ficha.clave || "", aviso: r.ficha.aviso || "" },
+      guia: { intro: g.intro || "", materiales: [...(g.materiales || [])], seguridad: [...(g.seguridad || [])], etapas: (g.etapas || []).map((t) => ({ titulo: t.titulo, texto: t.texto || "", pasos: [...(t.pasos || [])], aviso: t.aviso || "", imagenes: (t.imagenes || []).map((m) => ({ id: m.id, pie: m.pie || "" })) })) },
+      fotos: Object.fromEntries(r.imagenes.map((m) => [m.id, m.datos])) };
+  } catch (e) { S.ed = null; falla(e); }
+  pintar();
+}
+async function guardarEditor() {
+  const e = S.ed; e.guardando = true; pintar();
+  try {
+    const hayGuia = e.guia.etapas.length || e.guia.intro.trim() || e.guia.materiales.length || e.guia.seguridad.length;
+    const v = await S.api.guardarFicha(e.id, e.ficha);
+    if (hayGuia) await S.api.guardarGuia(e.id, e.guia);
+    aviso("Guardado" + (hayGuia ? " (ficha y guía)" : "") + " · versión " + v + ".");
+  } catch (er) { aviso("No se guardó: " + (((er && er.message) || (er && er.code)) || "error"), true); }
+  if (S.ed) S.ed.guardando = false; pintar();
+}
+async function fotoEtapa(i, file) {
+  const e = S.ed, L = S.api.limitesGuia;
+  try {
+    const datos = await reducirImagen(file, { imagenLado: L.imagenLado, imagenMax: L.imagenMax }), id = await S.api.subirImagen(e.id, { nombre: file.name, datos });
+    e.fotos[id] = datos; e.guia.etapas[i].imagenes.push({ id, pie: "" });
+  } catch (er) { aviso((er && er.message) || "No se pudo subir la foto.", true); }
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  pintar();
 }
 
 const leerArchivo = (file) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = () => no(new Error("No se pudo leer el archivo.")); fr.readAsDataURL(file); });
@@ -123,13 +203,28 @@ export function engancharEscuela(v) {
   const card = v.querySelector(".escuela-card"); if (!card) return;
   card.addEventListener("focusout", () => setTimeout(() => { if (pendiente && !escribiendo()) pintar(); }, 50));
   const guardarForm = () => { const q = (id) => card.querySelector("#" + id); if (!q("es-tema")) return; S.form = { tema: q("es-tema").value, area: q("es-area").value, para: q("es-para").value, fecha: q("es-fecha").value }; };
-  card.addEventListener("input", guardarForm); card.addEventListener("change", guardarForm);
+  card.addEventListener("input", () => { guardarForm(); leerEditor(card); }); card.addEventListener("change", (ev) => {
+    guardarForm(); leerEditor(card);
+    const f = ev.target.closest && ev.target.closest("[data-es-foto]"); if (f && f.files && f.files[0] && S.ed) { const t = f.files[0], i = Number(f.dataset.esFoto); f.value = ""; fotoEtapa(i, t); }
+  });
   const det = card.querySelector("details[data-recordar='es-pedir']"); if (det) det.addEventListener("toggle", () => { S.abierto = det.open; });
   const arch = card.querySelector("#es-arch");
   if (arch) arch.addEventListener("change", async () => { if (!S.api) return; guardarForm(); const t = arch.files ? [...arch.files] : []; arch.value = ""; S.abierto = true; await sumarArchivos(t); pintar(); });
   card.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-es]"); if (!b || !S.api) return;
     const q = (id) => card.querySelector("#" + id), a = b.dataset.es;
+    if (a === "editar") { abrirEditor(b.dataset.id); return; }
+    if (a.startsWith("ed-") && S.ed) {
+      leerEditor(card); const e = S.ed, i = Number(b.dataset.i), j = Number(b.dataset.j), et = e.guia.etapas;
+      if (a === "ed-cerrar") S.ed = null;
+      else if (a === "ed-guardar") { guardarEditor(); return; }
+      else if (a === "ed-masetapa") et.push({ titulo: "", texto: "", pasos: [], aviso: "", imagenes: [] });
+      else if (a === "ed-quitaretapa") et.splice(i, 1);
+      else if (a === "ed-arriba" && i > 0) [et[i - 1], et[i]] = [et[i], et[i - 1]];
+      else if (a === "ed-abajo" && i < et.length - 1) [et[i + 1], et[i]] = [et[i], et[i + 1]];
+      else if (a === "ed-sacarfoto") et[i].imagenes.splice(j, 1);
+      pintar(); return;
+    }
     if (a === "entrar") {
       const mail = (q("es-mail").value || "").trim(), clave = q("es-clave").value || "";
       if (!mail || !clave) return aviso("Completá tu mail y tu contraseña de la escuela.", true);
