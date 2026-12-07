@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-3
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-4
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -12,6 +12,9 @@
 // escuela-3 (7-dic-2026, Mauro: «poder editar las fichas también desde Timón… un html con las imágenes, etapas, fotos, descripciones y pasos… el link al documento completo
 // para que el adulto acompañe a los niños»): «✏️ Editar» abre la ficha entera (título, ejercicios, clave) y su GUÍA completa (intro, materiales, seguridad, etapas con pasos y
 // fotos). Todo se guarda en la base de la escuela; el documento es `guia.html?ficha=<id>` (plantilla vacía, sin indexar: se arma después de entrar). El borrador vive acá y no se pierde al redibujar.
+//
+// escuela-4 (7-dic-2026, Mauro: «la misma ficha tendrá dos contenidos: el que se muestra a los niños y los fundamentos pedagógicos y orientaciones para el padre, ligados al programa y a los
+// objetivos de cada ficha»): el editor suma «🎓 Fundamentos para el adulto» (enfoque, cómo se liga al programa, cómo trabaja cada objetivo de la ficha, orientaciones, qué mirar). Sólo adultos.
 //
 // Todo va por el CONTRATO de la escuela (`escuelaApi()` de firebase-init.js → su `conector-1.js`, repo `roli`): esta pantalla no
 // conoce la forma de esa base. Entra cada persona con SU cuenta de la escuela (admin o adulto), no una común: lo que se hace queda
@@ -121,6 +124,12 @@ function htmlEditor() {
     <label class="gris">Ejercicios de 10 años (uno por renglón)<textarea data-ef="q10" rows="6">${esc(lineas(f.q10))}</textarea></label>
     <label class="gris">Clave de respuestas (sólo la ven los adultos)<textarea data-ef="clave" rows="4">${esc(f.clave)}</textarea></label>
     <label class="gris">Aviso / fuente<input type="text" data-ef="aviso" maxlength="200" value="${esc(f.aviso || "")}"></label>
+    <b>🎓 Fundamentos para el adulto</b> <small class="gris">(no lo ven los chicos; ligados al programa y a los objetivos de la ficha)</small>
+    <textarea data-ep="enfoque" rows="4" maxlength="${(S.api.limitesFundamentos || {}).enfoque || 1500}" placeholder="Por qué se propone esta ficha: el argumento pedagógico">${esc(e.fund.enfoque)}</textarea>
+    <textarea data-ep="programa" rows="3" maxlength="${(S.api.limitesFundamentos || {}).programa || 1000}" placeholder="Cómo se liga al programa general (secciones, regla 70/30, educación democrática…)">${esc(e.fund.programa)}</textarea>
+    ${e.objetivos.map((o) => `<label class="gris"><b>${esc(o.codigo)}</b> · ${esc(o.texto)}<textarea data-ep="como" data-c="${esc(o.codigo)}" rows="2" maxlength="${(S.api.limitesFundamentos || {}).como || 400}" placeholder="Cómo trabaja la ficha este objetivo">${esc((e.fund.objetivos.find((x) => x.codigo === o.codigo) || {}).como || "")}</textarea></label>`).join("")}
+    <label class="gris">Orientaciones para acompañar (una por renglón)<textarea data-ep="orientaciones" rows="5">${esc(lineas(e.fund.orientaciones))}</textarea></label>
+    <label class="gris">Qué mirar para saber si se logró (uno por renglón)<textarea data-ep="observar" rows="3">${esc(lineas(e.fund.observar))}</textarea></label>
     <b>La guía para el adulto</b>
     <textarea data-eg="intro" rows="3" maxlength="${L.intro || 800}" placeholder="Presentación: de qué se trata y cómo acompañar">${esc(g.intro)}</textarea>
     <label class="gris">Materiales (uno por renglón)<textarea data-eg="materiales" rows="3">${esc(lineas(g.materiales))}</textarea></label>
@@ -133,6 +142,11 @@ function htmlEditor() {
 function leerEditor(card) {
   const e = S.ed; if (!e || e.cargando) return;
   for (const n of card.querySelectorAll(".es-editor [data-ef]")) { const k = n.dataset.ef; e.ficha[k] = k === "q7" || k === "q10" ? deLineas(n.value) : n.value; }
+  for (const n of card.querySelectorAll(".es-editor [data-ep]")) {
+    const k = n.dataset.ep;
+    if (k === "enfoque" || k === "programa") e.fund[k] = n.value; else if (k === "orientaciones" || k === "observar") e.fund[k] = deLineas(n.value);
+    else { const c = n.dataset.c, v = n.value, ex = e.fund.objetivos.find((x) => x.codigo === c); if (ex) ex.como = v; else e.fund.objetivos.push({ codigo: c, como: v }); }
+  }
   for (const n of card.querySelectorAll(".es-editor [data-eg]")) {
     const k = n.dataset.eg, i = Number(n.dataset.i), j = Number(n.dataset.j);
     if (k === "intro") e.guia.intro = n.value; else if (k === "materiales" || k === "seguridad") e.guia[k] = deLineas(n.value);
@@ -142,12 +156,13 @@ function leerEditor(card) {
   }
 }
 async function abrirEditor(id) {
-  S.ed = { id, cargando: true, fotos: {}, ficha: null, guia: null };
+  S.ed = { id, cargando: true, fotos: {}, ficha: null, guia: null, fund: null, objetivos: [] };
   pintar();
   try {
     const r = await S.api.abrirFicha(id), g = r.guia || {};
     S.ed = { id, cargando: false, guardando: false, ficha: { titulo: r.ficha.titulo, q7: [...r.ficha.q7], q10: [...r.ficha.q10], clave: r.ficha.clave || "", aviso: r.ficha.aviso || "" },
       guia: { intro: g.intro || "", materiales: [...(g.materiales || [])], seguridad: [...(g.seguridad || [])], etapas: (g.etapas || []).map((t) => ({ titulo: t.titulo, texto: t.texto || "", pasos: [...(t.pasos || [])], aviso: t.aviso || "", imagenes: (t.imagenes || []).map((m) => ({ id: m.id, pie: m.pie || "" })) })) },
+      objetivos: r.objetivos || [], fund: { enfoque: (r.fundamentos || {}).enfoque || "", programa: (r.fundamentos || {}).programa || "", objetivos: ((r.fundamentos || {}).objetivos || []).map((x) => ({ ...x })), orientaciones: [...((r.fundamentos || {}).orientaciones || [])], observar: [...((r.fundamentos || {}).observar || [])] },
       fotos: Object.fromEntries(r.imagenes.map((m) => [m.id, m.datos])) };
   } catch (e) { S.ed = null; falla(e); }
   pintar();
@@ -156,9 +171,11 @@ async function guardarEditor() {
   const e = S.ed; e.guardando = true; pintar();
   try {
     const hayGuia = e.guia.etapas.length || e.guia.intro.trim() || e.guia.materiales.length || e.guia.seguridad.length;
+    const hayFund = e.fund.enfoque.trim() || e.fund.orientaciones.length || e.fund.programa.trim() || e.fund.observar.length;
     const v = await S.api.guardarFicha(e.id, e.ficha);
+    if (hayFund) await S.api.guardarFundamentos(e.id, { ...e.fund, objetivos: e.fund.objetivos.filter((x) => x.como.trim() || e.objetivos.some((o) => o.codigo === x.codigo)) });
     if (hayGuia) await S.api.guardarGuia(e.id, e.guia);
-    aviso("Guardado" + (hayGuia ? " (ficha y guía)" : "") + " · versión " + v + ".");
+    aviso("Guardado" + (hayGuia || hayFund ? " (" + ["ficha", hayFund ? "fundamentos" : "", hayGuia ? "guía" : ""].filter(Boolean).join(", ") + ")" : "") + " · versión " + v + ".");
   } catch (er) { aviso("No se guardó: " + (((er && er.message) || (er && er.code)) || "error"), true); }
   if (S.ed) S.ed.guardando = false; pintar();
 }
