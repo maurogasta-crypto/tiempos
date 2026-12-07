@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-6
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -32,7 +32,7 @@ import { E, repintar, aviso, ganchos } from "./estado.js";
 
 const S = { estado: "nada", api: null, sesion: null, r: null, error: "", dejarEstado: null, dejarDatos: null, form: { tema: "", area: "mat", para: "todos", fecha: "" }, adj: [], mandando: false, ed: null };
 const ESCUELA_GUIA = ESCUELA + "guia.html?ficha=";
-const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria" };
+const AREAS = { mat: "Matemática", cie: "Ciencias", len: "Lengua", vid: "Vida diaria", art: "Música y arte" };   // sólo si el contrato es anterior a la 1.7: las áreas salen de `api.areas`
 const fmtDia = (iso) => new Date(iso + "T12:00").toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
 const escribiendo = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".escuela-card") && /INPUT|SELECT|TEXTAREA/.test(a.tagName)); };
 let pendiente = false;
@@ -101,7 +101,7 @@ function formPedido(r) {
   const f = S.form, lim = S.api && S.api.limites ? S.api.limites : { adjuntosMax: 4 };
   return `<details class="pc-nueva" data-recordar="es-pedir"${S.abierto ? " open" : ""}><summary>＋ Pedir una ficha nueva (con un contenido o material)</summary><div class="pc-form" style="flex-direction:column;align-items:stretch">
     <textarea id="es-tema" rows="4" maxlength="600" placeholder="¿Sobre qué es? Pegá el contenido, el tema o lo que quieren trabajar (ej.: fracciones con la receta de la torta; el ciclo del agua)">${esc(f.tema)}</textarea>
-    <div class="pc-form"><select id="es-area">${Object.entries(AREAS).map(([k, v]) => `<option value="${k}"${f.area === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>
+    <div class="pc-form"><select id="es-area">${Object.entries((S.api && S.api.areas) || AREAS).map(([k, v]) => `<option value="${k}"${f.area === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>
       <select id="es-para"><option value="todos"${f.para === "todos" ? " selected" : ""}>Para los dos</option>${r.ninos.map((n) => `<option value="${esc(n.id)}"${f.para === n.id ? " selected" : ""}>Para ${esc(n.alias)}</option>`).join("")}</select>
       <input type="date" id="es-fecha" value="${esc(f.fecha)}" min="${esc(r.hoy)}" title="Día en que querés que aparezca (opcional)"></div>
     <label class="gris">📎 Una imagen o un documento (hasta ${lim.adjuntosMax}; foto de una página, PDF, texto) <input type="file" id="es-arch" multiple accept="image/*,.pdf,.txt,.md,.doc,.docx,.odt"></label>
