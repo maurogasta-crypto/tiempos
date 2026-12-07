@@ -32,6 +32,8 @@ export const CONECTOR = "conector-1.js";   // el contrato de Casa Verde que usa 
 // contrato (`conector-1.js` de maurogasta-crypto/casapuntos), con la cuenta de la casa y este mismo SDK. Diferido: si no baja,
 // la solapa Chicos anda igual y la tarjeta dice por qué.
 export const CASA_PUNTOS = "https://maurogasta-crypto.github.io/casapuntos/";
+// La escuela (repo `roli`, base aparte): los padres aprueban y programan las fichas que los chicos ven en Casa de Puntos. Sólo se enlaza; Timón no toca esa base.
+export const ESCUELA_PADRES = "https://maurogasta-crypto.github.io/roli/padres.html";
 export const CONECTOR_PUNTOS = "conector-1.js";
 let promPuntos = null;
 export function casaDePuntos() {
