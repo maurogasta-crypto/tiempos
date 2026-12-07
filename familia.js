@@ -34,6 +34,7 @@ import { esc, cotidianasDe, idNuevo, progresoDia, chicosDelDia, eventosDelDia, p
 import { E, $, aviso, repintar, nombreDe, personas, ninoPorId, fallo } from "./estado.js";
 import { htmlPosibles, enganchar as engancharDeseos } from "./deseos.js";
 import { htmlPuntos, engancharPuntos } from "./puntos.js";
+import { htmlEscuela, engancharEscuela } from "./escuela.js";
 
 const fmtDia = (iso) => `${DIAS[new Date(iso + "T12:00").getDay()]} ${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`;
 const COLORES = ["#c89bd8", "#7fb4bf", "#e0a47a", "#8fbf7f", "#d8a657"];
@@ -142,6 +143,7 @@ export function pintarChicos() {
     <button data-vc="mes" aria-selected="${vista === "mes"}">Mes</button></nav>`;
   if (!ninos.length) h += `<p class="aviso">No aparecen los chicos: están en la base (<code>familia/config</code>). Pedíselo al agente.</p>`;
   h += htmlPuntos();
+  h += htmlEscuela();
   h += vista === "mes" ? mes() : semana();
   if (diaElegido) h += editorDia(diaElegido);
   h += proximos();
@@ -151,6 +153,7 @@ export function pintarChicos() {
   for (const d of v.querySelectorAll("details[data-recordar]")) d.addEventListener("toggle", () => { d.open ? abiertos.add(d.dataset.recordar) : abiertos.delete(d.dataset.recordar); });
   enganchar(v);
   engancharPuntos(v);
+  engancharEscuela(v);
 }
 const abierto = (clave, porDefecto = false) => (abiertos.has(clave) || (porDefecto && !abiertos.has("!" + clave)) ? " open" : "");
 

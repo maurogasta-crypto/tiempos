@@ -32,8 +32,16 @@ export const CONECTOR = "conector-1.js";   // el contrato de Casa Verde que usa 
 // contrato (`conector-1.js` de maurogasta-crypto/casapuntos), con la cuenta de la casa y este mismo SDK. Diferido: si no baja,
 // la solapa Chicos anda igual y la tarjeta dice por qué.
 export const CASA_PUNTOS = "https://maurogasta-crypto.github.io/casapuntos/";
-// La escuela (repo `roli`, base aparte): los padres aprueban y programan las fichas que los chicos ven en Casa de Puntos. Sólo se enlaza; Timón no toca esa base.
-export const ESCUELA_PADRES = "https://maurogasta-crypto.github.io/roli/padres.html";
+// init-9 (7-dic-2026, Mauro: «las aprobaciones de fichas tienen que ser desde Timón»): la escuela en casa (repo `roli`, base aparte) entra por SU
+// contrato (`conector-1.js` de maurogasta-crypto/roli), con este mismo SDK y la cuenta de CADA persona (admin o adulto). Diferido, como Casa de Puntos.
+export const ESCUELA = "https://maurogasta-crypto.github.io/roli/";
+export const ESCUELA_PADRES = ESCUELA + "padres.html";
+let promEscuela = null;
+export function escuelaApi() {
+  if (!promEscuela) promEscuela = import(ESCUELA + "conector-1.js").then((m) => m.cargar({ sdk: SDK }))
+    .catch(() => { promEscuela = null; throw new Error("No se pudo cargar la escuela. Suele ser falta de señal."); });
+  return promEscuela;
+}
 export const CONECTOR_PUNTOS = "conector-1.js";
 let promPuntos = null;
 export function casaDePuntos() {

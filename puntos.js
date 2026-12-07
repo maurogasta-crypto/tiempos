@@ -1,7 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// puntos.js — Casa de Puntos dentro de Timón (la solapa Chicos). Sello: puntos-2
-//
-// puntos-2 (7-dic-2026, Mauro: «que desde esta interfaz también pueda accederse a los planes de las fichas»): la tarjeta enlaza a la escuela (padres.html: cronograma, fichas, importar).
+// puntos.js — Casa de Puntos dentro de Timón (la solapa Chicos). Sello: puntos-1
 //
 // puntos-1 (1-dic-2026, Mauro: «conectá Timón con Casa de Puntos»). Lo que hacen los chicos HOY en su app de puntos, en vivo:
 // los puntos de cada uno, qué marcaron, la tele, si hoy se juega y qué premio alcanzan; las actividades que PROPUSIERON, para
@@ -12,7 +10,7 @@
 // conoce la forma de su base. Con la cuenta de la casa (Mauro, 1-dic). No se redibuja mientras se escribe adentro de la tarjeta.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { casaDePuntos, CASA_PUNTOS, ESCUELA_PADRES } from "./firebase-init.js";
+import { casaDePuntos, CASA_PUNTOS } from "./firebase-init.js";
 import { esc, agendaParaPuntos } from "./nucleo.js";
 import { E, repintar, aviso } from "./estado.js";
 
@@ -88,8 +86,6 @@ function cuerpo(r) {
     <select id="pc-p">${opciones}</select><input type="text" inputmode="decimal" id="pc-n" placeholder="Puntos (0 = sin puntos)">
     <button class="mini on" data-pc="crear">Mandar a Casa de Puntos</button></div></details>`;
   if (r.proximas.length) h += `<p class="gris">Próximas que ya ven: ${r.proximas.slice(0, 5).map((a) => esc(fmtDia(a.dia)) + " " + esc(a.titulo) + (a.pts ? " (⭐" + sgn(a.pts) + ")" : "")).join(" · ")}</p>`;
-  h += `<p class="gris">📘 Las fichas de la escuela que ven los chicos en Casa de Puntos (se aprueban y se programan allá, con tu cuenta de la escuela):
-    <a href="${esc(ESCUELA_PADRES)}#cronograma" target="_blank" rel="noopener">Programar por día</a> · <a href="${esc(ESCUELA_PADRES)}#fichas" target="_blank" rel="noopener">Fichas</a> · <a href="${esc(ESCUELA_PADRES)}#importar" target="_blank" rel="noopener">Cargar o importar</a></p>`;
   h += `<p class="gris">📅 La agenda de los chicos de Timón pasa sola a su app: ${r.agenda.length} actividad${r.agenda.length === 1 ? "" : "es"} en los próximos 14 días.
     <a href="${esc(CASA_PUNTOS)}" target="_blank" rel="noopener">Abrir Casa de Puntos</a> · <button class="mini" data-pc="salir">Salir de Casa de Puntos</button></p>`;
   return h;

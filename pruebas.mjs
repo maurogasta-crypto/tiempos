@@ -2584,6 +2584,20 @@ prueba("Casa de Puntos entra SÓLO por su contrato: puntos.js usa lo que lista s
   for (const n of usados) assert.ok(base.includes(n), "api." + n + " no está en el OFRECE de Casa de Puntos");
 });
 
+prueba("La escuela entra SÓLO por su contrato: escuela.js usa lo que lista su OFRECE, y la dirección está una vez", () => {
+  const es = fs.readFileSync("escuela.js", "utf8");
+  const usados = new Set([...es.matchAll(/S\.api\.(\w+)/g)].map((m) => m[1]));
+  assert.ok(usados.size >= 5, "escuela.js no usa el contrato");
+  assert.ok(!/firebasejs|getFirestore|collection\(/.test(es), "escuela.js toca la base por su cuenta");
+  for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js") && x !== "firebase-init.js" && x !== "pruebas.mjs"))
+    assert.ok(!/github\.io\/roli/.test(fs.readFileSync(f, "utf8")), f + " tiene escrita la dirección de la escuela");
+  const cr = path.join("..", "roli", "conector-1.js");
+  if (!fs.existsSync(cr)) { console.log("      (no está roli al lado: no se compara con su OFRECE)"); return; }
+  const base = JSON.parse(fs.readFileSync(cr, "utf8").match(/base: Object\.freeze\((\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  for (const n of usados) assert.ok(base.includes(n), "api." + n + " no está en el OFRECE de la escuela");
+  assert.ok(/escuela\.js/.test(fs.readFileSync("sw.js", "utf8")), "escuela.js no está en el SHELL");
+});
+
 titulo("nucleo-53 · explorar-1: deseos que propone Claude y las exploraciones (6-dic-2026)");
 const PX = { id: "p1", clase: "deseo", estado: "pendiente", datos: { titulo: "Instituto Çarakura", lugar: "Ratones", grupo: "comunidades-canasvieiras",
   grupoNombre: "Comunidades cerca", orden: 2, paraQuien: "familia", detalle: "Permacultura", para: ["a", "b"],
