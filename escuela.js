@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-4
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-5
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -15,6 +15,8 @@
 //
 // escuela-4 (7-dic-2026, Mauro: «la misma ficha tendrá dos contenidos: el que se muestra a los niños y los fundamentos pedagógicos y orientaciones para el padre, ligados al programa y a los
 // objetivos de cada ficha»): el editor suma «🎓 Fundamentos para el adulto» (enfoque, cómo se liga al programa, cómo trabaja cada objetivo de la ficha, orientaciones, qué mirar). Sólo adultos.
+//
+// escuela-5 (7-dic-2026, Mauro: guía en tiempo real para el chico y el padre; cuántas veces se registró): el editor muestra el USO de la ficha (`usoDeFicha`: programada y registrada, por chico).
 //
 // Todo va por el CONTRATO de la escuela (`escuelaApi()` de firebase-init.js → su `conector-1.js`, repo `roli`): esta pantalla no
 // conoce la forma de esa base. Entra cada persona con SU cuenta de la escuela (admin o adulto), no una común: lo que se hace queda
@@ -117,7 +119,8 @@ function htmlEditor() {
     <span class="pc-form">${t.imagenes.length < (L.imagenesPorEtapa || 4) ? `<label class="mini">＋ Foto <input type="file" accept="image/*" data-es-foto="${i}" hidden></label>` : ""}
       <button class="mini" data-es="ed-arriba" data-i="${i}"${i ? "" : " disabled"} aria-label="Subir">↑</button><button class="mini" data-es="ed-abajo" data-i="${i}"${i < g.etapas.length - 1 ? "" : " disabled"} aria-label="Bajar">↓</button><button class="mini" data-es="ed-quitaretapa" data-i="${i}">Quitar etapa</button></span></fieldset>`;
   return `<div class="pc-prop es-editor" style="display:block"><h4>✏️ Editando: ${esc(f.titulo)}</h4>
-    <p class="gris"><a href="${esc(ESCUELA_GUIA + encodeURIComponent(e.id))}" target="_blank" rel="noopener">📖 Abrir la guía completa</a> (el documento para acompañar a los chicos; se arma con lo que guardes acá)</p>
+    ${e.uso ? `<p class="gris">📊 Programada ${e.uso.programadas} vez/veces · registrada ${e.uso.registros}${Object.entries(e.uso.porChico).map(([k, v]) => ` · ${esc(k)}: ${v.programadas} prog. / ${v.registros} reg.${v.ultima ? " (última " + esc(v.ultima) + ")" : ""}`).join("")}</p>` : ""}
+    <p class="gris"><a href="${esc(ESCUELA_GUIA + encodeURIComponent(e.id))}" target="_blank" rel="noopener">📖 Abrir la guía completa</a> (el mismo documento que ven los chicos en su app, más los fundamentos que sólo ves vos; se actualiza en vivo con lo que guardes acá)</p>
     <b>La ficha</b>
     <input type="text" data-ef="titulo" maxlength="120" value="${esc(f.titulo)}" placeholder="Título">
     <label class="gris">Ejercicios de 7 años (uno por renglón)<textarea data-ef="q7" rows="6">${esc(lineas(f.q7))}</textarea></label>
@@ -159,10 +162,10 @@ async function abrirEditor(id) {
   S.ed = { id, cargando: true, fotos: {}, ficha: null, guia: null, fund: null, objetivos: [] };
   pintar();
   try {
-    const r = await S.api.abrirFicha(id), g = r.guia || {};
+    const r = await S.api.abrirFicha(id), g = r.guia || {}, uso = await S.api.usoDeFicha(id).catch(() => null);
     S.ed = { id, cargando: false, guardando: false, ficha: { titulo: r.ficha.titulo, q7: [...r.ficha.q7], q10: [...r.ficha.q10], clave: r.ficha.clave || "", aviso: r.ficha.aviso || "" },
       guia: { intro: g.intro || "", materiales: [...(g.materiales || [])], seguridad: [...(g.seguridad || [])], etapas: (g.etapas || []).map((t) => ({ titulo: t.titulo, texto: t.texto || "", pasos: [...(t.pasos || [])], aviso: t.aviso || "", imagenes: (t.imagenes || []).map((m) => ({ id: m.id, pie: m.pie || "" })) })) },
-      objetivos: r.objetivos || [], fund: { enfoque: (r.fundamentos || {}).enfoque || "", programa: (r.fundamentos || {}).programa || "", objetivos: ((r.fundamentos || {}).objetivos || []).map((x) => ({ ...x })), orientaciones: [...((r.fundamentos || {}).orientaciones || [])], observar: [...((r.fundamentos || {}).observar || [])] },
+      uso, objetivos: r.objetivos || [], fund: { enfoque: (r.fundamentos || {}).enfoque || "", programa: (r.fundamentos || {}).programa || "", objetivos: ((r.fundamentos || {}).objetivos || []).map((x) => ({ ...x })), orientaciones: [...((r.fundamentos || {}).orientaciones || [])], observar: [...((r.fundamentos || {}).observar || [])] },
       fotos: Object.fromEntries(r.imagenes.map((m) => [m.id, m.datos])) };
   } catch (e) { S.ed = null; falla(e); }
   pintar();
