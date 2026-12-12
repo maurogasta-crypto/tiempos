@@ -27,7 +27,7 @@ import { TIPOS, horasDe, sumarPorTipo, cargaDe, repartir, tipoHeredado, arbol,
          CADAS, validarConcepto, vence, anualDe, presupuestoAnual, fijosDeMeses, repartoDelMes, sumarMeses, diasDelMes,
          totalesFijos, comoVence, TIPO_CASA_VERDE, nombreDeReserva, nombreDeCabana, movimientosDelDia, pasaFiltroQuien, clavesVisibles, FILTROS_QUIEN,
          TIPOS_ITEM, IMPORTANCIAS, espacioPersonal, esEspacioMio, nombreEspacio, urgenciaItem, PESO_ITEM, puntosItem, ordenarItems, cuandoItem, validarItem, materializarHoy,
-         diasDeEvento, textoDiasEvento, leerRepite, proximaVez, textoRepite, cuerpoHecha, cuerpoPendiente, hechaPorAhora, avisoHecha, tareasComoItems } from "./nucleo.js";
+         diasDeEvento, textoDiasEvento, leerRepite, proximaVez, textoRepite, cuerpoHecha, cuerpoPendiente, hechaPorAhora, avisoHecha, tareasComoItems, paisDeGasto, serieMensual, globalPorPais, PAISES } from "./nucleo.js";
 
 let pasadas = 0, fallidas = 0;
 // Una prueba asíncrona se ESPERA (init-4): hasta ahí devolvía una promesa, se
@@ -2721,6 +2721,45 @@ prueba("CLASES_PROPONE es la misma que la de la Pizarra (si está al lado)", () 
   const deKt = /val CLASES_PROPONE = listOf\(([^)]*)\)/.exec(fs.readFileSync(kt, "utf8"))[1].match(/"(\w+)"/g).map((q) => q.slice(1, -1));
   const deJs = /CLASES_PROPONE = \[([^\]]*)\]/.exec(fs.readFileSync("propone.js", "utf8"))[1].match(/"(\w+)"/g).map((q) => q.slice(1, -1));
   assert.deepEqual(deKt, deJs);
+});
+
+/* nucleo-56 (12-dic-2026): el país de un gasto y el global. Mauro: las transferencias a
+   Prex o «Prex a Prex ARG» son gastos; lo de Argentina se gastó allá; Brasil cuenta aunque
+   sea en otra moneda; cada moneda aparte. */
+prueba("paisDeGasto: lo dice el movimiento, el banco, el medio o la moneda; «CARGA» no es Argentina; el dólar suelto no se adivina", () => {
+  assert.equal(paisDeGasto({ pais: "BR", moneda: "UYU" }), "BR");
+  assert.equal(paisDeGasto({ comercio: "Envío Prex a Prex ARG", medio: "prex-mauro", moneda: "USD" }), "AR");
+  assert.equal(paisDeGasto({ comercio: "Hotel en Argentina", moneda: "UYU" }), "AR");
+  assert.equal(paisDeGasto({ comercio: "CARGA TRANSFERENCIA BANCARIA", medio: "prex-mauro", moneda: "USD" }), "UY");
+  assert.equal(paisDeGasto({ medio: "btg-flor", moneda: "BRL" }), "BR");
+  assert.equal(paisDeGasto({ medio: "sistema-viejo", moneda: "BRL" }), "BR");
+  assert.equal(paisDeGasto({ moneda: "BRL" }), "BR");
+  assert.equal(paisDeGasto({ moneda: "UYU" }), "UY");
+  assert.equal(paisDeGasto({ moneda: "USD" }), "");
+  assert.deepEqual(Object.keys(PAISES), ["UY", "BR", "AR"]);
+});
+const GL = [
+  ...["2026-08", "2026-09", "2026-10"].flatMap((mes) => [1, 2, 3].map((d) => ({ tipo: "salio", categoria: "comida", monto: 100, moneda: "UYU", fecha: `${mes}-0${d}`, medio: "prex-mauro", comercio: "Super" }))),
+  ...["2026-08", "2026-09", "2026-10"].flatMap((mes) => [1, 2, 3].map((d) => ({ tipo: "salio", categoria: "casa", monto: 50, moneda: "BRL", fecha: `${mes}-1${d}`, medio: "btg-flor", comercio: "Mercado" }))),
+  { tipo: "salio", categoria: "otros", monto: 300, moneda: "USD", fecha: "2026-09-15", medio: "prex-mauro", comercio: "Envío Prex a Prex ARG" },
+  { tipo: "salio", categoria: "otros", monto: 40, moneda: "UYU", fecha: "2026-09-16", medio: "prex-mauro", comercio: "Envío Prex a Prex ARG" },
+];
+prueba("globalPorPais: cada país y moneda aparte, Argentina cuenta, y los países suman lo que dice el Año", () => {
+  const g = globalPorPais(GL, { hasta: "2026-10-31" });
+  assert.deepEqual(g.paises.map((p) => p.pais), ["UY", "BR", "AR"]);
+  const uy = g.paises[0].monedas, br = g.paises[1].monedas, ar = g.paises[2].monedas;
+  assert.equal(uy.UYU.ultimos12, 900); assert.equal(br.BRL.ultimos12, 450); assert.equal(ar.USD.ultimos12, 300); assert.equal(ar.UYU.ultimos12, 40);
+  assert.ok(!uy.BRL && !br.UYU, "no se mezclan las monedas");
+  // el Año de siempre dice lo mismo que la suma de los países, por moneda
+  const base = baseAnual(GL, { hasta: "2026-10-31" });
+  for (const mon of Object.keys(base)) assert.equal(Math.round(g.total[mon].anual * 100), Math.round(base[mon].anual * 100), mon);
+});
+prueba("serieMensual: 12 meses con ceros, por moneda y por país", () => {
+  const s = serieMensual(GL, { hasta: "2026-10-31" });
+  assert.equal(s.UYU.length, 12); assert.equal(s.UYU[11].mes, "2026-10"); assert.equal(s.UYU[11].salio, 300);
+  assert.equal(s.UYU[0].salio, 0);
+  assert.equal(serieMensual(GL, { hasta: "2026-10-31", pais: "AR" }).UYU[10].salio, 40);
+  assert.deepEqual(serieMensual(GL, {}), {});
 });
 
 await Promise.all(esperando);

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// finanzas.js — Fijos, el año y el reparto, adentro de Plata. Sello: finanzas-6
+// finanzas.js — Fijos, el año y el reparto, adentro de Plata. Sello: finanzas-7 (12-dic-2026: el «Mes por mes» arriba del Año) · finanzas-6
 //
 // app-19 (8-oct-2026, tiempos:V9). Mauro, con la captura de su planilla
 // «Gastos Uruguay»: «la misma idea que en Casa Verde pero para las finanzas
@@ -27,6 +27,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { db, F, CV } from "./firebase-init.js";
+import { htmlMesPorMes } from "./global.js";
 import { esc, MONEDAS, CATEGORIAS, CADAS, PAISES, MESES, validarConcepto, presupuestoAnual,
          fijosDeMeses, repartoDelMes, sumarMeses, idNuevo, esISO, ajusteTrimestral, posiblesFijos, firmaTrimestre, mesesDelTrimestre , baseAnual, pendientesComoMovs , anualDe, cuentasDe,
          totalesFijos, comoVence, montoDelMes } from "./nucleo.js";
@@ -175,7 +176,8 @@ export function pintarAnio(v) {
   // categoría. Mauro: «sirven para cifrar nuestro presupuesto anual… no
   // quiero hacer un trabajo manual». Las cuentas, en baseAnual de nucleo.js.
   const base = baseAnual([...(E.movs || []), ...pendientesComoMovs(E.extractos)], { hasta: E.hoy });
-  let h = Object.keys(base).length ? `<div class="tarjeta disp"><h3>Lo que costó vivir un año</h3>
+  let h = htmlMesPorMes(E.hoy);
+  h += Object.keys(base).length ? `<div class="tarjeta disp"><h3>Lo que costó vivir un año</h3>
     <p class="gris chica">De todo lo cargado —lo registrado y las líneas de los extractos de Prex y BTG—, llevado a 12 meses con los meses que cada moneda tiene medidos. Cada moneda aparte.</p>
     ${Object.entries(base).filter(([, o]) => o.meses).map(([mon, o]) => `<div class="barra-fila"><span>${esc(mon)}</span>
       <b class="num">${fmt(o.anual)}</b><small class="gris">al año · ${fmt(o.porMes)} por mes · medido en ${o.meses} mes${o.meses === 1 ? "" : "es"}${o.desde ? ` (${esc(o.desde)} a ${esc(o.hasta)})` : ""}</small></div>

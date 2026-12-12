@@ -1,4 +1,4 @@
-/* estilos.css — Tiempos. Sello: estilos-37 (23-nov-2026: los días de una actividad de los chicos se ven sólo si «Se repite»); estilos-36 (22-nov-2026: colores leves para agrupar: el color de cada proyecto, las categorías en bloques, la tarjeta del foco; un solo botón redondo; «Hecha» fijo en la ficha); estilos-35 (20-nov-2026: Tareas simple, la ficha aparte, el botón redondo; estilos-34: el tono de las ramas abiertas; estilos-33: «Hoy» simplificado y el pie dentro de «Más»; estilos-32: la barra de abajo)
+/* estilos.css — Tiempos. Sello: estilos-38 (12-dic-2026: los países de un gasto y el mes por mes, solapa Global de Plata); estilos-37 (23-nov-2026: los días de una actividad de los chicos se ven sólo si «Se repite»); estilos-36 (22-nov-2026: colores leves para agrupar: el color de cada proyecto, las categorías en bloques, la tarjeta del foco; un solo botón redondo; «Hecha» fijo en la ficha); estilos-35 (20-nov-2026: Tareas simple, la ficha aparte, el botón redondo; estilos-34: el tono de las ramas abiertas; estilos-33: «Hoy» simplificado y el pie dentro de «Más»; estilos-32: la barra de abajo)
    Teléfono primero. Los respiros de sistema son variables (--techo, --piso),
    como en el panel: nunca números a mano. */
 :root {
@@ -544,3 +544,19 @@ select option { font-weight:400; color:var(--texto); }
 .es-editor input[type=text], .es-editor textarea { width:100%; box-sizing:border-box; margin:.25rem 0; }
 .es-etapa { border:1px solid var(--linea); border-radius:8px; margin:.5rem 0; padding:.4rem; }
 .es-foto { display:flex; gap:.4rem; align-items:center; margin:.25rem 0; }
+
+/* estilos-38 (12-dic-2026, Plata → Global): los países de un gasto —Uruguay, Brasil, Argentina— y el mes por mes.
+   Siempre relleno, nunca un borde de color. */
+:root { --ar: #6f9fd8; }
+.gl-uy { background: var(--acento); } .gl-br { background: var(--ok); } .gl-ar { background: var(--ar); } .gl-sp { background: var(--gris); }
+.gl-reparto { display:flex; height:10px; border-radius:99px; overflow:hidden; background:var(--tinta3); margin:6px 0 8px; }
+.gl-reparto i { display:block; height:100%; }
+.gl-punto { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:baseline; }
+.gl-pais { margin:4px 0; } .gl-pais summary { cursor:pointer; padding:4px 0; }
+.gl-pais summary small { display:block; margin-left:16px; }
+.gl-meses { display:grid; grid-template-columns:repeat(12, 1fr); gap:3px; align-items:end; margin:10px 0 2px; }
+.gl-mes { display:flex; flex-direction:column; align-items:center; min-width:0; }
+.gl-col { display:flex; flex-direction:column-reverse; width:100%; height:64px; justify-content:flex-start; }
+.gl-col i { display:block; width:100%; min-height:2px; }
+.gl-mes small { font-size:.62rem; margin-top:2px; }
+.gl-ref { margin-top:6px; }

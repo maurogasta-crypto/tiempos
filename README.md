@@ -569,6 +569,20 @@ salir y la ubicación del teléfono es historia. Ahora:
   —capturas, archivos de bancos, boletas, lo que se dicta o se dice en un
   chat— se evalúa y se incorpora sin repetir, completando lo que había, y cada
   estimación queda marcada hasta que un dato real la reemplace.
+- **Global: lo que cuesta la familia en todos los países** (global-1, nucleo-56, `tiempos:V24`, 12-dic-2026,
+  Mauro: «una pestaña que haga un global de gastos y de costos contemplando los costos de Uruguay y los
+  costos de Brasil y los costos de los gastos realizados también en Argentina para el caso de los viajes»).
+  Plata → **Global** muestra, por moneda (reales, pesos uruguayos, dólares: nunca se suman ni se convierten),
+  lo gastado en los últimos 12 meses por país, a qué ritmo anual equivale (los meses medidos de cada moneda,
+  igual que el Año: los países suman lo que dice el Año), las categorías y el mes por mes. **El país no es
+  un dato nuevo ni toca las reglas**: se deduce (`paisDeGasto`: el campo `pais` si lo trae; «ARG»/«Argentina»
+  en lo que dijo el banco; el medio —Prex es Uruguay, BTG y el sistema viejo son Brasil—; la moneda; un
+  dólar suelto queda «sin país»). **Las transferencias dentro de Prex —a otra cuenta, a otra persona y las
+  «Envío Prex a Prex ARG»— son GASTOS**, no movimientos propios: lo que se manda a Argentina se gastó allá y
+  no volvió (Mauro, 12-dic). Lo que sigue siendo movimiento propio: las cargas, el cambio de moneda y las
+  transferencias entre cuentas de uno. Los estados de cuenta de Brasil que se vayan cargando
+  (`extractos.mjs`) entran solos. El **«Mes por mes»** (`htmlMesPorMes`) abre el Año. Las solapas de Plata
+  ahora van Día a día · Año · Global · Proyectos…
 - **Lo estimado contra lo real** (cifras-1, nucleo-31, `tiempos:V14`, Mauro:
   «ir depurando estos gastos estimativos anuales y corregir el costo anual
   total y particular por cada proyecto… una visualización que permita el
@@ -796,7 +810,7 @@ Florencia la acuerden.
 
 | Archivo | Qué hace | Sello |
 |---|---|---|
-| `nucleo.js` | todas las cuentas, sin Firebase ni pantalla | `nucleo-54` |
+| `nucleo.js` | todas las cuentas, sin Firebase ni pantalla | `nucleo-56` |
 | `estado.js` | lo que comparten las vistas; «Hoy» es la pantalla de arranque | `estado-6` |
 | `app.js` | entrar, los relojes, Tareas (＋ Tarea que se despliega, y el árbol por categoría que cada uno ordena arrastrando; el reloj sólo en lo que se cobra), la barra de abajo y «Más»; la ficha de una tarea, aparte (con «Se repite»); `?explorar=`; el salto a los deseos desde Hoy | `app-50` |
 | `pizarra.js` | la solapa Pizarra: preguntarle a la IA, Mi pizarra con su ventana por categorías, propuestas, recordatorios y deseos | `pizarra-web-4` |
@@ -814,12 +828,13 @@ Florencia la acuerden.
 | `proyecto.js` | la pantalla de UN proyecto: lo que falta, lo de Hoy, lo que viene, la plata, documentos y bitácora | `proyecto-2` |
 | `proyectos.js` | Plata → Proyectos: la economía centralizada, cada destino con lo que se le dedica y su neto, y el libro propio de Casa Verde | `proyectos-2` |
 | `cifras.js` | Plata → Análisis: lo estimado en el Año contra lo real, por categoría, de la familia o de un proyecto | `cifras-1` |
-| `finanzas.js` | Fijos (la planilla mes a mes), Año (los gastos del año) y Reparto (el libre del mes y su cierre) | `finanzas-6` |
+| `finanzas.js` | Fijos (la planilla mes a mes), Año (los gastos del año, con su «Mes por mes») y Reparto (el libre del mes y su cierre) | `finanzas-7` |
+| `global.js` | Plata → Global: el costo de Uruguay, Brasil y Argentina por moneda, y el mes por mes | `global-1` |
 | `balance.js` | el balance del tiempo (los chicos, del calendario), las salidas, los acuerdos, la auditoría | `balance-5` |
 | `agenda.js` | mi semana, arrastrando, las actividades propias con su clase, y el mes | `agenda-24` |
 | `familia.js` | Hoy y Chicos (una actividad semanal elige sus días) | `familia-7` |
 | `firebase-init.js` | el único contacto con las dos bases; desde init-4 despierta a las Pizarras al guardar; desde init-5 Casa Verde entra por su conector; desde init-6 el servidor va por `servidor-1.js` de datos | `init-6` |
-| `estilos.css` | | `estilos-37` |
+| `estilos.css` | | `estilos-38` |
 | `sw.js` | el cascarón sin señal | `tiempos-92` |
 | `firestore.rules` | las reglas; se publican desde el panel, que pone el UID del agente | v26 |
 | `CONTEXTO.md` | **para una sesión nueva sin conocimiento del ecosistema**: qué es, cómo funciona, mapa de archivos, flujos, datos, reglas con su porqué, cómo se verifica y despliega, estado y glosario | — |

@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -1584,7 +1584,7 @@ export function parecidas(titulo, candidatas) {
        (días de diferencia × valor del día), nunca más que su mitad
      y lo que cada uno gastó en lo PERSONAL ya lo retiró: se descuenta de su parte. */
 export const CADAS = { 1: "todos los meses", 2: "cada dos meses", 3: "cada tres meses", 6: "cada seis meses", 12: "una vez al año" };
-export const PAISES = { UY: "Uruguay", BR: "Brasil" };
+export const PAISES = { UY: "Uruguay", BR: "Brasil", AR: "Argentina" };
 const mesNum = (mes) => Number(String(mes).slice(0, 4)) * 12 + Number(String(mes).slice(5, 7)) - 1;
 export const esMes = (x) => typeof x === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(x);
 export const sumarMeses = (mes, n) => { const t = mesNum(mes) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; };
@@ -2047,6 +2047,85 @@ export function baseAnual(movs, { hasta = "", meses = 12, minLineas = 3, medidos
     if (!o.meses && !o.entro) delete out[mon];
   }
   return out;
+}
+
+/* ── GLOBAL por país (nucleo-56, 12-dic-2026, tiempos:V24) ────────────────────
+   Mauro: «tiene que haber una pestaña que haga un global de gastos y de costos
+   contemplando los costos de Uruguay y los costos de Brasil y los costos de los
+   gastos realizados también en Argentina para el caso de los viajes… por más
+   que sea en otra moneda». Y: «las transferencias dentro de Prex, a Prex y a
+   Prexar, son gastos… lo de Prexar se gastó en Argentina: esa plata no volvió».
+
+   El país de un gasto NO es un dato nuevo (así no hace falta tocar las reglas):
+   se deduce, en este orden, de
+     1. `pais` si el movimiento lo trae (UY, BR o AR);
+     2. lo que dijo el banco: «… ARG» / «Argentina» → Argentina;
+     3. el medio: Prex → Uruguay, BTG y el sistema viejo → Brasil;
+     4. la moneda: reales → Brasil, pesos uruguayos → Uruguay;
+     5. dólares sin medio: no se adivina («sin país»).
+   Cada moneda es un sistema aparte: nada se convierte ni se suma entre monedas. */
+const ES_ARG = /(^|[^a-z])arg([^a-z]|$)|argentin/i;
+export function paisDeGasto(m) {
+  if (!m) return "";
+  if (PAISES[m.pais]) return m.pais;
+  if (ES_ARG.test(String(m.comercio || m.desc || ""))) return "AR";
+  const medio = String(m.medio || "").toLowerCase();
+  if (medio.startsWith("prex")) return "UY";
+  if (medio.startsWith("btg") || medio.startsWith("sistema")) return "BR";
+  if (m.moneda === "BRL") return "BR";
+  if (m.moneda === "UYU") return "UY";
+  return "";
+}
+
+/** El gasto de cada mes (los últimos `meses` hasta `hasta`), por moneda, sin convertir.
+    `pais` acota a uno ("" = todos). */
+export function serieMensual(movs, { hasta = "", meses = 12, pais = "" } = {}) {
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const fin = esISO(hasta) ? hasta.slice(0, 7) : "";
+  if (!fin) return {};
+  const lista = Array.from({ length: meses }, (_, i) => sumarMeses(fin, i - (meses - 1)));
+  const out = {};
+  for (const m of movs || []) {
+    if (!m || !CATEGORIAS[m.categoria] || !(Number(m.monto) > 0) || !MONEDAS.includes(m.moneda) || !esISO(m.fecha)) continue;
+    if (pais && paisDeGasto(m) !== pais) continue;
+    const mes = m.fecha.slice(0, 7);
+    if (mes < lista[0] || mes > fin) continue;
+    const o = (out[m.moneda] = out[m.moneda] || Object.fromEntries(lista.map((x) => [x, { mes: x, entro: 0, salio: 0 }])));
+    const lado = CATEGORIAS[m.categoria].tipo === "entro" ? "entro" : "salio";
+    o[mes][lado] = r2(o[mes][lado] + Number(m.monto));
+  }
+  return Object.fromEntries(Object.entries(out).map(([mon, o]) => [mon, lista.map((x) => o[x])]));
+}
+
+/** El costo por país y moneda: lo que cuesta al año (con los meses medidos de
+    CADA moneda, igual que `baseAnual`, así los países suman el total del Año),
+    lo gastado en los últimos 12 meses y sus categorías. Un país sin gastos no sale. */
+export function globalPorPais(movs, { hasta = "" } = {}) {
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const todos = (movs || []).filter((m) => m && CATEGORIAS[m.categoria] && Number(m.monto) > 0 && MONEDAS.includes(m.moneda) && esISO(m.fecha));
+  const medidos = medidosDe(todos, hasta);
+  const porPais = {};
+  for (const m of todos) (porPais[paisDeGasto(m) || "?"] = porPais[paisDeGasto(m) || "?"] || []).push(m);
+  const paises = Object.entries(porPais).map(([pais, ms]) => {
+    const base = baseAnual(ms, { hasta, medidos });
+    const serie = serieMensual(ms, { hasta });
+    const monedas = {};
+    // Una moneda con gasto real en los 12 meses sale aunque no tenga meses «medidos»
+    // (un viaje con dos compras): el costo real nunca se pierde; sólo el ritmo anual queda en cero.
+    for (const mon of new Set([...Object.keys(base), ...Object.keys(serie)])) {
+      const b = base[mon] || { anual: 0, porMes: 0, meses: 0, desde: "", hasta: "", categorias: [] }, meses = serie[mon] || [];
+      monedas[mon] = { anual: b.anual, porMes: b.porMes, meses: b.meses, desde: b.desde, hasta: b.hasta,
+        ultimos12: r2(meses.reduce((t, x) => t + x.salio, 0)), categorias: b.categorias, serie: meses };
+    }
+    return { pais, nombre: PAISES[pais] || "Sin país", monedas };
+  }).filter((p) => Object.values(p.monedas).some((o) => o.anual || o.ultimos12))
+    .sort((a, b) => (a.pais === "?") - (b.pais === "?") || Object.keys(PAISES).indexOf(a.pais) - Object.keys(PAISES).indexOf(b.pais));
+  const total = {};
+  for (const p of paises) for (const [mon, o] of Object.entries(p.monedas)) {
+    const t = (total[mon] = total[mon] || { anual: 0, ultimos12: 0 });
+    t.anual = r2(t.anual + o.anual); t.ultimos12 = r2(t.ultimos12 + o.ultimos12);
+  }
+  return { paises, total };
 }
 
 /* ── ESTIMADO contra REAL (nucleo-31, 11-oct-2026, tiempos:V14) ──────────────
