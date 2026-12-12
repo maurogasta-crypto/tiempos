@@ -841,7 +841,7 @@ Florencia la acuerden.
 | `propone.js` | lo que Claude propone y te pregunta, tus recordatorios y tus deseos, en Pizarra; los deseos que propone, en una tarjeta por exploración | `propone-9` |
 | `deseos.js` | los deseos y actividades que les gustan: «hoy se puede», la lista y su edición (días, horas, flyer); el deseo que salió de una exploración la abre | `deseos-5` |
 | `sugerir.js` | el globo ❓: preguntarle a la IA (sólo contesta), sugerencias y fallas, a `reportes/` | `sugerir-22` |
-| `plata.js` | lo disponible, los gastos, las boletas, lo que propone el agente, y sus solapas | `plata-17` |
+| `plata.js` | lo disponible, los gastos, las boletas, lo que propone el agente, y sus solapas | `plata-23` |
 | `extractos.js` | Plata → Extractos: las líneas de cada banco, para clasificarlas y registrarlas de a muchas, con cuenta y para quién | `extractos-2` |
 | `hoy.js` | la solapa «Hoy»: los ítems y las tareas de siempre, el foco, los colores de cada proyecto, el acceso a los deseos | `hoy-9` |
 | `explorar.js` | la pantalla de una EXPLORACIÓN (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces, para pasar a los deseos; qué piden, qué tiene cerca y los comentarios | `explorar-3` |
