@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-8 (12-dic-2026: fichasPorRevisar, sesionEscuela y entrarEscuela). escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -43,6 +43,8 @@ function pintar() { if (escribiendo()) { pendiente = true; return; } pendiente =
 export const resumenEscuela = () => (S.estado === "listo" ? S.r : null);
 export function arrancarEscuela() { arrancar(); }
 /* conexiones-1: ¿hay sesión de la escuela?, y entrar con el mail y la contraseña de siempre (sin guardarla). */
+/* hoy-9: las fichas que esperan revisión, para «Para decidir» de Hoy. */
+export const fichasPorRevisar = () => { arrancar(); return (S.estado === "listo" && S.r && S.r.enRevision) || []; };
 export const sesionEscuela = () => { arrancar(); return !!S.sesion; };
 export async function entrarEscuela(mail, clave) { arrancar(); const api = S.api || await escuelaApi(); await api.entrar(mail, clave); }
 function arrancar() {

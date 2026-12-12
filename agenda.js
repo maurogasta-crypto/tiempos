@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
+// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
 //
 // La tomamos de la agenda de Casa Verde (`interno/agenda.html`), con sus
 // mismas decisiones:
@@ -37,6 +37,7 @@
 
 import { db, F, CV, CASA_VERDE, ESCUELA } from "./firebase-init.js";
 import { resumenEscuela, arrancarEscuela } from "./escuela.js";
+import { propuestasPuntos, decidirPuntos } from "./puntos.js";
 import { esc, lunesDe, sumarDias, semanaISO, ubicarEnSemana, chicosDelDia, eventosDelDia, escuelaComoItems,
          grillaDelMes, MESES, cuentaDelDia, parecidas, DIAS, FRANJAS, esISO, TIPOS, tipoHeredado, arbol, colorHeredado,
          CLASES_ACTIVIDAD, validarMarca, marcasQueSePisan, idNuevo, HORA_NOCHE, franjaDe, horaEnFranja, correrFin, HORA_DE_FRANJA, AVISO_ANTES, horaDelAviso, movimientosDelDia, diasDeEvento, textoDiasEvento } from "./nucleo.js";
@@ -54,6 +55,13 @@ let editando = null;
 let vistaAg = "semana";         // "semana" | "mes"
 let mesAg = null;               // [año, mes0]
 let formActividad = false;
+/* agenda-26 (12-dic-2026, reforma de Timón): las CAPAS. Cada pieza ya tiene su clase; una capa sólo decide qué se ve
+   (no cambia nada guardado). «Mías» = lo propio (tareas y actividades), «Negocios» = las reservas de Casa Verde. */
+const CAPAS = { "": "Todo", mias: "Mías", chicos: "Chicos", escuela: "Escuela", negocios: "Negocios" };
+const CLASES_DE_CAPA = { mias: ["tarea", "act"], chicos: ["chicos"], escuela: ["escuela"], negocios: ["reserva"] };
+let capa = "";
+try { capa = localStorage.getItem("tiempos:capa") || ""; if (!(capa in CAPAS)) capa = ""; } catch { capa = ""; }
+const enCapa = (p) => !capa || CLASES_DE_CAPA[capa].includes(p.clase);
 let borrador = {};              // agenda-11: { [id | "nueva"]: { campo: valor } } lo escrito y no guardado
 const valorDe = (id, campo, porDefecto) => (borrador[id] && borrador[id][campo] !== undefined ? borrador[id][campo] : porDefecto);
 function seguirBorrador(f, id) {
@@ -543,6 +551,11 @@ export function pintarAgenda() {
     <div class="nav-semana"><button class="mini" data-s="-7">‹</button>
     <b>${fmt(dias[0])} — ${fmt(dias[6])}</b><button class="mini" data-s="7">›</button>
     <button class="mini" data-s="0">hoy</button></div>`;
+  h += `<nav class="chips" aria-label="Qué ver">${Object.entries(CAPAS).map(([k, n]) => `<button data-capa="${k}" aria-selected="${capa === k}">${n}</button>`).join("")}</nav>`;
+  // agenda-26: lo que los chicos proponen en Casa de Puntos se aprueba acá (con los puntos que quieras), sin ir a Chicos.
+  const porAprobar = propuestasPuntos();
+  if (porAprobar.length) h += `<div class="tarjeta chica por-aprobar"><h3>Para aprobar <span class="pend">${porAprobar.length}</span> <small class="gris">propuestas de los chicos</small></h3>${porAprobar.map((a) => `<div class="pc-prop"><span><b>${esc(a.titulo)}</b> <small class="gris">· ${esc(fmt(a.dia))}${a.hora ? " " + esc(a.hora) : ""}</small></span>
+    <span class="botones"><input type="text" inputmode="decimal" class="pc-pts" id="pa-pts-${esc(a.id)}" placeholder="pts" aria-label="Puntos si la hacen"><button class="mini on" data-pa="si" data-id="${esc(a.id)}">Aprobar</button><button class="mini" data-pa="no" data-id="${esc(a.id)}">No</button></span></div>`).join("")}</div>`;
   h += formActividad ? formActividadHTML() : `<button class="mini" data-nueva-act>＋ Actividad (trabajo, tarea, personal o con los chicos)</button>`;
   const porClave = {};          // agenda-13: cada pieza a mano, para editarla y arrastrarla
   const ver = (p) => { porClave[p.clave] = p; return pieza(p); };
@@ -558,7 +571,7 @@ export function pintarAgenda() {
     h += bloquesDelDia(d).map((b) => `<div class="evento bloque-dia">⏱ <b>${esc(nombreDe(b.uid))}</b> ${esc(b.titulo || ({ productivo: "trabaja", chicos: "con los chicos", libre: "tiempo personal" })[b.clase] || "")} <small class="gris">· acuerdo, se cambia en Balance</small></div>`).join("");
     const piezas = piezasDelDia(d, ub[d], agenda);
     for (const f of FRANJAS) {
-      const items = piezas[f];
+      const items = piezas[f].filter(enCapa);
       h += `<div class="franja" data-zona="${d}|${f}"><div class="rot">${NOMBRE_FRANJA[f]}</div>
         ${items.length ? items.map(ver).join("") : `<div class="nada">—</div>`}</div>`;
     }
@@ -577,6 +590,14 @@ export function pintarAgenda() {
     const n = Number(b.dataset.s); lunes = n ? sumarDias(lunes, n) : lunesDe(E.hoy); repintar();
   };
   for (const b of v.querySelectorAll("[data-va]")) b.onclick = () => { vistaAg = b.dataset.va; if (vistaAg === "mes") { const d = new Date(lunes + "T12:00"); mesAg = [d.getFullYear(), d.getMonth()]; } repintar(); };
+  for (const b of v.querySelectorAll("[data-capa]")) b.onclick = () => { capa = b.dataset.capa; try { localStorage.setItem("tiempos:capa", capa); } catch { /* sin memoria: igual anda */ } repintar(); };
+  for (const b of v.querySelectorAll("[data-pa]")) b.onclick = () => {
+    const pts = parseFloat(String((v.querySelector("#pa-pts-" + b.dataset.id) || {}).value || "").replace(",", "."));
+    b.disabled = true;
+    decidirPuntos(b.dataset.id, b.dataset.pa === "si", Number.isFinite(pts) ? Math.max(-5, Math.min(10, Math.round(pts * 10) / 10)) : 0)
+      .then(() => aviso(b.dataset.pa === "si" ? "Aprobada: ya la ven en su app." : "Listo: queda como «no»."))
+      .catch((e) => { b.disabled = false; aviso("No se pudo (" + ((e && e.code) || (e && e.message) || "error") + ").", true); });
+  };
   for (const b of v.querySelectorAll("[data-nueva-act]")) b.onclick = () => { formActividad = true; repintar(); };
   for (const b of v.querySelectorAll("[data-cerrar-act]")) b.onclick = () => { formActividad = false; delete borrador.nueva; repintar(); };
   // agenda-13: un toque sobre cualquier pieza abre su editor; el ⠿ arrastra.

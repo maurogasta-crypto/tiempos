@@ -569,6 +569,18 @@ salir y la ubicación del teléfono es historia. Ahora:
   —capturas, archivos de bancos, boletas, lo que se dicta o se dice en un
   chat— se evalúa y se incorpora sin repetir, completando lo que había, y cada
   estimación queda marcada hasta que un dato real la reemplace.
+- **La reforma de Timón, etapa 2** (12-dic-2026, `tiempos:V24`, Mauro: «haz todo»): **la barra de abajo** trae Hoy,
+  Tareas, Agenda, Plata, Chicos y Más (los ids de solapa no cambian, así que los widgets de Android siguen
+  entrando igual); Balance se llama «Horas». **«Para decidir»** (hoy-9) arriba de Hoy: las propuestas de los chicos,
+  las fichas de la escuela por revisar y lo que Claude propone, cada una con un toque al lugar donde se decide;
+  sólo aparece si hay algo. **Agenda con capas** (agenda-26): Todo · Mías · Chicos · Escuela · Negocios (sólo
+  cambia lo que se ve) y «Para aprobar»: las propuestas de Casa de Puntos se aprueban ahí, con los puntos, por el
+  mismo conector. **Chicos en tres partes** (familia-9): Hoy (puntos y escuela), Calendario y Acuerdos. **Plata**
+  (plata-23): Día a día · Año · Mes · Global · Cuentas y el resto detrás de «Más…»; la solapa **Mes** (global-2)
+  separa lo que salió y entró de lo «aparte» (movimiento propio, ya en Casa Verde, compra devuelta) y lista lo
+  «a revisar». Categoría nueva «Suscripciones y herramientas» (nucleo-57). Sin reglas nuevas ni lecturas nuevas
+  (se usa lo que cada lugar ya escucha). Pendiente: el seguimiento por ficha con enlace directo a `padres.html`
+  (toca el conector de `roli`) y decidir si Tareas pasa a ser un filtro de Hoy.
 - **Conexiones: un solo ingreso** (conexiones-1, app-52, `tiempos:V24`, 12-dic-2026, Mauro: Florencia usa el mismo
   mail y contraseña en todo y «la interfaz tiene que ser clara y brindar transparencia y simplicidad en el acceso
   a cada una de las partes»). Al entrar a Timón, la misma contraseña se prueba también en la escuela y Casa de
@@ -818,9 +830,9 @@ Florencia la acuerden.
 
 | Archivo | Qué hace | Sello |
 |---|---|---|
-| `nucleo.js` | todas las cuentas, sin Firebase ni pantalla | `nucleo-56` |
+| `nucleo.js` | todas las cuentas, sin Firebase ni pantalla | `nucleo-57` |
 | `estado.js` | lo que comparten las vistas; «Hoy» es la pantalla de arranque | `estado-6` |
-| `app.js` | entrar, los relojes, Tareas (＋ Tarea que se despliega, y el árbol por categoría que cada uno ordena arrastrando; el reloj sólo en lo que se cobra), la barra de abajo y «Más»; la ficha de una tarea, aparte (con «Se repite»); `?explorar=`; el salto a los deseos desde Hoy | `app-52` |
+| `app.js` | entrar, los relojes, Tareas (＋ Tarea que se despliega, y el árbol por categoría que cada uno ordena arrastrando; el reloj sólo en lo que se cobra), la barra de abajo y «Más»; la ficha de una tarea, aparte (con «Se repite»); `?explorar=`; el salto a los deseos desde Hoy | `app-53` |
 | `pizarra.js` | la solapa Pizarra: preguntarle a la IA, Mi pizarra con su ventana por categorías, propuestas, recordatorios y deseos | `pizarra-web-4` |
 | `lugares.js` | mis lugares (casa por país y los lugares de las actividades, con dirección) y el interruptor «Claude organiza mi agenda» | `lugares-3` |
 | `compras.js` | la lista de compras, en `familia/compras`, y las de Casa Verde por su conector | `compras-7` |
@@ -831,19 +843,19 @@ Florencia la acuerden.
 | `sugerir.js` | el globo ❓: preguntarle a la IA (sólo contesta), sugerencias y fallas, a `reportes/` | `sugerir-22` |
 | `plata.js` | lo disponible, los gastos, las boletas, lo que propone el agente, y sus solapas | `plata-17` |
 | `extractos.js` | Plata → Extractos: las líneas de cada banco, para clasificarlas y registrarlas de a muchas, con cuenta y para quién | `extractos-2` |
-| `hoy.js` | la solapa «Hoy»: los ítems y las tareas de siempre, el foco, los colores de cada proyecto, el acceso a los deseos | `hoy-7` |
+| `hoy.js` | la solapa «Hoy»: los ítems y las tareas de siempre, el foco, los colores de cada proyecto, el acceso a los deseos | `hoy-9` |
 | `explorar.js` | la pantalla de una EXPLORACIÓN (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces, para pasar a los deseos; qué piden, qué tiene cerca y los comentarios | `explorar-3` |
 | `proyecto.js` | la pantalla de UN proyecto: lo que falta, lo de Hoy, lo que viene, la plata, documentos y bitácora | `proyecto-2` |
 | `proyectos.js` | Plata → Proyectos: la economía centralizada, cada destino con lo que se le dedica y su neto, y el libro propio de Casa Verde | `proyectos-2` |
 | `cifras.js` | Plata → Análisis: lo estimado en el Año contra lo real, por categoría, de la familia o de un proyecto | `cifras-1` |
 | `finanzas.js` | Fijos (la planilla mes a mes), Año (los gastos del año, con su «Mes por mes») y Reparto (el libre del mes y su cierre) | `finanzas-7` |
 | `conexiones.js` | Más → Conexiones: el estado de cada parte y el ingreso único (sin guardar la contraseña) | `conexiones-1` |
-| `global.js` | Plata → Global: el costo de Uruguay, Brasil y Argentina por moneda, y el mes por mes | `global-1` |
+| `global.js` | Plata → Global: el costo de Uruguay, Brasil y Argentina por moneda, y el mes por mes | `global-2` |
 | `balance.js` | el balance del tiempo (los chicos, del calendario), las salidas, los acuerdos, la auditoría | `balance-5` |
-| `agenda.js` | mi semana, arrastrando, las actividades propias con su clase, y el mes | `agenda-24` |
-| `familia.js` | Hoy y Chicos (una actividad semanal elige sus días) | `familia-7` |
+| `agenda.js` | mi semana, arrastrando, las actividades propias con su clase, y el mes | `agenda-26` |
+| `familia.js` | Hoy y Chicos (una actividad semanal elige sus días) | `familia-9` |
 | `firebase-init.js` | el único contacto con las dos bases; desde init-4 despierta a las Pizarras al guardar; desde init-5 Casa Verde entra por su conector; desde init-6 el servidor va por `servidor-1.js` de datos | `init-6` |
-| `estilos.css` | | `estilos-38` |
+| `estilos.css` | | `estilos-39` |
 | `sw.js` | el cascarón sin señal | `tiempos-92` |
 | `firestore.rules` | las reglas; se publican desde el panel, que pone el UID del agente | v26 |
 | `CONTEXTO.md` | **para una sesión nueva sin conocimiento del ecosistema**: qué es, cómo funciona, mapa de archivos, flujos, datos, reglas con su porqué, cómo se verifica y despliega, estado y glosario | — |

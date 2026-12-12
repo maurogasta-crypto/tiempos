@@ -1,4 +1,4 @@
-/* estilos.css — Tiempos. Sello: estilos-38 (12-dic-2026: los países de un gasto y el mes por mes, solapa Global de Plata); estilos-37 (23-nov-2026: los días de una actividad de los chicos se ven sólo si «Se repite»); estilos-36 (22-nov-2026: colores leves para agrupar: el color de cada proyecto, las categorías en bloques, la tarjeta del foco; un solo botón redondo; «Hecha» fijo en la ficha); estilos-35 (20-nov-2026: Tareas simple, la ficha aparte, el botón redondo; estilos-34: el tono de las ramas abiertas; estilos-33: «Hoy» simplificado y el pie dentro de «Más»; estilos-32: la barra de abajo)
+/* estilos.css — Tiempos. Sello: estilos-39 (12-dic-2026: la barra de abajo con seis botones, «Para decidir» y «Para aprobar»); estilos-38 (12-dic-2026: los países de un gasto y el mes por mes, solapa Global de Plata); estilos-37 (23-nov-2026: los días de una actividad de los chicos se ven sólo si «Se repite»); estilos-36 (22-nov-2026: colores leves para agrupar: el color de cada proyecto, las categorías en bloques, la tarjeta del foco; un solo botón redondo; «Hecha» fijo en la ficha); estilos-35 (20-nov-2026: Tareas simple, la ficha aparte, el botón redondo; estilos-34: el tono de las ramas abiertas; estilos-33: «Hoy» simplificado y el pie dentro de «Más»; estilos-32: la barra de abajo)
    Teléfono primero. Los respiros de sistema son variables (--techo, --piso),
    como en el panel: nunca números a mano. */
 :root {
@@ -560,3 +560,9 @@ select option { font-weight:400; color:var(--texto); }
 .gl-col i { display:block; width:100%; min-height:2px; }
 .gl-mes small { font-size:.62rem; margin-top:2px; }
 .gl-ref { margin-top:6px; }
+
+/* estilos-39 (12-dic-2026): la barra de abajo trae Hoy, Tareas, Agenda, Plata, Chicos y Más; «Para decidir» (Hoy) y «Para aprobar» (Agenda). */
+.barra-baja button { font-size:.8rem; padding-left:2px; padding-right:2px; }
+.para-decidir h3, .por-aprobar h3 { margin:0 0 6px; }
+.pend { background:#b07a00; color:#fff; border-radius:999px; padding:0 .45rem; font-size:.8rem; }
+.fila-decidir { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; background:var(--tinta3); border:0; border-radius:10px; padding:10px 12px; margin:4px 0; color:var(--texto); font:inherit; min-height:44px; }

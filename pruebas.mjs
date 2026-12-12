@@ -2762,6 +2762,13 @@ prueba("serieMensual: 12 meses con ceros, por moneda y por país", () => {
   assert.deepEqual(serieMensual(GL, {}), {});
 });
 
+prueba("nucleo-57: «Suscripciones y herramientas» es un gasto como cualquiera y cuenta en el Año y en el Global", () => {
+  assert.equal(CATEGORIAS.suscripciones.tipo, "salio");
+  const ms = [1, 2, 3].map((d) => ({ tipo: "salio", categoria: "suscripciones", monto: 20, moneda: "USD", fecha: `2026-10-0${d}`, medio: "prex-mauro", comercio: "Claude" }));
+  assert.equal(baseAnual(ms, { hasta: "2026-10-31" }).USD.gastado, 60);
+  assert.equal(globalPorPais(ms, { hasta: "2026-10-31" }).total.USD.ultimos12, 60);
+});
+
 await Promise.all(esperando);
 console.log(`\n  ${pasadas} pasadas, ${fallidas} fallidas\n`);
 process.exit(fallidas ? 1 : 0);

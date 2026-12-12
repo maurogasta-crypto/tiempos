@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -605,6 +605,8 @@ ganchos.irATarea = (clave) => { irA("tareas"); irATarea(clave); };
 ganchos.irAItem = (clave) => { irA("inicio"); irAItem(clave); };   // app-44: desde la pantalla de un proyecto
 ganchos.abrirGasto = abrirGasto;
 // app-50: desde «Hoy», a la lista de deseos (Más → Pizarra), con el título a la vista.
+ganchos.irAAgenda = () => irA("agenda");
+ganchos.irAPizarra = () => irA("pizarra");
 ganchos.irAChicos = () => irA("chicos");   // app-51: desde lo de la escuela en «Hoy»
 ganchos.irADeseos = () => { irA("pizarra"); setTimeout(() => { const h = document.querySelector("[data-lista-deseos]"); if (h) h.scrollIntoView({ block: "start" }); }, 60); };
 

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// familia.js — Lo de la casa que ven los dos. Sello: familia-8
+// familia.js — Lo de la casa que ven los dos. Sello: familia-9 (12-dic-2026: Chicos en tres partes —Hoy, Calendario, Acuerdos—) · familia-8
 //
 // familia-8 (1-dic-2026): arriba de Chicos, la tarjeta de Casa de Puntos (`puntos.js`): lo que hacen los chicos hoy en su app.
 //
@@ -134,26 +134,34 @@ let diaElegido = null;
 let editandoEvento = null;         // id, "nuevo" o null
 const abiertos = new Set();        // familia-5: los desplegables abiertos sobreviven al redibujado
 
+const PARTES_CHICOS = { hoy: "Hoy", calendario: "Calendario", acuerdos: "Acuerdos" };
+let parteC = "hoy";
+try { parteC = localStorage.getItem("tiempos:chicos") || "hoy"; if (!(parteC in PARTES_CHICOS)) parteC = "hoy"; } catch { parteC = "hoy"; }
+
 export function pintarChicos() {
   const v = $("v-chicos");
   const ninos = E.familia.ninos || [];
   if (!mesVisto) { const d = new Date(); mesVisto = [d.getFullYear(), d.getMonth()]; }
   if (!lunesVisto) lunesVisto = lunesDe(E.hoy);
-  let h = `<nav class="solapas chicas"><button data-vc="semana" aria-selected="${vista === "semana"}">Semana</button>
-    <button data-vc="mes" aria-selected="${vista === "mes"}">Mes</button></nav>`;
+  // familia-N (12-dic-2026, reforma de Timón): seis bloques apilados eran mucho. Ahora, tres partes:
+  // «Hoy» (los puntos y la escuela: lo que hay que mirar y decidir), «Calendario» (quién los tiene) y «Acuerdos» (lo acordado y ellos).
+  let h = `<nav class="solapas chicas" aria-label="Chicos">${Object.entries(PARTES_CHICOS).map(([k, n]) => `<button data-pc-parte="${k}" aria-selected="${parteC === k}">${n}</button>`).join("")}</nav>`;
   if (!ninos.length) h += `<p class="aviso">No aparecen los chicos: están en la base (<code>familia/config</code>). Pedíselo al agente.</p>`;
-  h += htmlPuntos();
-  h += htmlEscuela();
-  h += vista === "mes" ? mes() : semana();
-  if (diaElegido) h += editorDia(diaElegido);
-  h += proximos();
-  h += acordado();
-  h += listaNinos();
+  if (parteC === "hoy") { h += htmlPuntos(); h += htmlEscuela(); }
+  if (parteC === "calendario") {
+    h += `<nav class="solapas chicas"><button data-vc="semana" aria-selected="${vista === "semana"}">Semana</button>
+      <button data-vc="mes" aria-selected="${vista === "mes"}">Mes</button></nav>`;
+    h += vista === "mes" ? mes() : semana();
+    if (diaElegido) h += editorDia(diaElegido);
+    h += proximos();
+  }
+  if (parteC === "acuerdos") { h += acordado(); h += listaNinos(); }
   v.innerHTML = h;
   for (const d of v.querySelectorAll("details[data-recordar]")) d.addEventListener("toggle", () => { d.open ? abiertos.add(d.dataset.recordar) : abiertos.delete(d.dataset.recordar); });
   enganchar(v);
   engancharPuntos(v);
   engancharEscuela(v);
+  for (const b of v.querySelectorAll("[data-pc-parte]")) b.onclick = () => { parteC = b.dataset.pcParte; try { localStorage.setItem("tiempos:chicos", parteC); } catch { /* sin memoria: igual anda */ } repintar(); };
 }
 const abierto = (clave, porDefecto = false) => (abiertos.has(clave) || (porDefecto && !abiertos.has("!" + clave)) ? " open" : "");
 

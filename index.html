@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Timón</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="estilos.css?v=46">
+<link rel="stylesheet" href="estilos.css?v=47">
 </head>
 <body>
 <header id="barra"><span class="marca">Timón</span><span id="quien" class="gris"></span></header>
@@ -47,14 +47,14 @@
       <button data-solapa="inicio" role="tab" aria-selected="true">Hoy</button>
       <button data-solapa="tareas" role="tab" aria-selected="false">Tareas</button>
       <button data-solapa="agenda" role="tab" aria-selected="false">Agenda</button>
+      <button data-solapa="plata" role="tab" aria-selected="false">Plata</button>
+      <button data-solapa="chicos" role="tab" aria-selected="false">Chicos</button>
       <button id="btn-mas" type="button" aria-expanded="false" aria-controls="mas-panel" aria-selected="false">Más</button>
     </nav>
     <div id="mas-panel" class="mas-panel" role="tablist" aria-label="Más pantallas" hidden>
       <button data-solapa="pizarra" role="tab" aria-selected="false">Pizarra</button>
       <button data-solapa="hoy" role="tab" aria-selected="false">Cotidianas</button>
-      <button data-solapa="chicos" role="tab" aria-selected="false">Chicos</button>
-      <button data-solapa="plata" role="tab" aria-selected="false">Plata</button>
-      <button data-solapa="balance" role="tab" aria-selected="false">Balance</button>
+      <button data-solapa="balance" role="tab" aria-selected="false">Horas</button>
       <button data-solapa="conexiones" role="tab" aria-selected="false">Conexiones</button>
       <!-- Sólo dentro de la app de Android (user agent «PizarraApp/…»): pide ?app=ajustes y la app lo atrapa. -->
       <!-- sugerir-25 (22-nov-2026): el ❓ vive acá; ya no flota sobre la pantalla. -->
@@ -127,7 +127,7 @@
          dos lugares. Ver protocolos/PROTOCOLO-AVISOS.md de datos. -->
 </section>
 </main>
-<script type="module" src="app.js?v=52"></script>
+<script type="module" src="app.js?v=53"></script>
 <script>
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

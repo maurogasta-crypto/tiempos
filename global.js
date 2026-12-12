@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// global.js — Plata → Global: lo que cuesta la familia en TODOS los países. Sello: global-1
+// global.js — Plata → Global: lo que cuesta la familia en TODOS los países. Sello: global-2 (12-dic-2026: Plata → Mes) · global-1
 //
 // Mauro, 12-dic-2026 (tiempos:V24): «tiene que haber una pestaña que haga un
 // global de gastos y de costos contemplando los costos de Uruguay y los costos
@@ -17,7 +17,7 @@
 // Las cuentas: `globalPorPais` y `serieMensual` de nucleo.js.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { esc, CATEGORIAS, MESES, PAISES, globalPorPais, serieMensual, pendientesComoMovs } from "./nucleo.js";
+import { esc, CATEGORIAS, CLASES_EXTRACTO, MESES, PAISES, globalPorPais, serieMensual, pendientesComoMovs, resumenExtractos, paisDeGasto } from "./nucleo.js";
 import { E } from "./estado.js";
 
 const fmt = (n) => Math.round(n).toLocaleString("es");
@@ -70,5 +70,40 @@ export function pintarGlobal(v) {
     </div>`;
   }
   h += `<p class="gris chica">Lo que va a Argentina (las «Envío Prex a Prex ARG») cuenta como gasto hecho allá: esa plata no volvió. Brasil crece a medida que se cargan los estados de cuenta de BTG.</p>`;
+  v.insertAdjacentHTML("beforeend", h);
+}
+
+/* ── Plata → Mes (global-2, 12-dic-2026): lo que salió y entró en un mes, por moneda y categoría. ──────────
+   «Aparte» (movimiento propio, ya en Casa Verde, compra devuelta) NO suma ni resta, y «A revisar» se
+   pregunta: así una carga de Prex o un cambio de moneda no inflan los gastos del mes. */
+export function pintarMes(v, mes) {
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const del = todosLosGastos().filter((m) => m && CATEGORIAS[m.categoria] && Number(m.monto) > 0 && String(m.fecha || "").slice(0, 7) === mes);
+  const porMon = {};
+  for (const m of del) {
+    const o = (porMon[m.moneda] = porMon[m.moneda] || { entro: 0, salio: 0, cats: {} });
+    const lado = CATEGORIAS[m.categoria].tipo === "entro" ? "entro" : "salio";
+    o[lado] = r2(o[lado] + Number(m.monto));
+    if (lado === "salio") o.cats[m.categoria] = r2((o.cats[m.categoria] || 0) + Number(m.monto));
+  }
+  const ex = resumenExtractos(E.extractos, { desde: mes + "-01", hasta: mes + "-31" });
+  let h = "";
+  const monedas = Object.keys(porMon).sort();
+  if (!monedas.length) h += `<p class="gris">No hay gastos ni entradas con categoría en este mes.</p>`;
+  for (const mon of monedas) {
+    const o = porMon[mon], q = r2(o.entro - o.salio), pc = o.salio ? Math.min(100, Math.round(o.entro / o.salio * 100)) : 100;
+    const cats = Object.entries(o.cats).sort((a, b) => b[1] - a[1]);
+    h += `<div class="tarjeta disp"><h3>${esc(mon)}</h3>
+      <div class="barra-fila"><span>Salió</span><b class="num">${fmt(o.salio)}</b><small class="gris">en el mes</small></div>
+      <div class="barra-fila"><span>Entró</span><b class="num">${fmt(o.entro)}</b><small class="gris">${o.salio ? `alcanzó para el ${pc} % de lo que salió` : "—"}</small></div>
+      <div class="barra-fila"><span>Quedó</span><b class="num">${q < 0 ? "−" : ""}${fmt(Math.abs(q))}</b></div>
+      <div class="gl-reparto" aria-hidden="true"><i class="gl-br" style="width:${pc}%"></i></div>
+      ${cats.map(([k, t]) => `<div class="barra-fila"><span class="txt chica">${esc(CATEGORIAS[k].nombre)}</span><b class="num">${fmt(t)}</b><small class="gris">${o.salio ? Math.round(t / o.salio * 100) : 0} %</small></div>`).join("")}
+    </div>`;
+  }
+  // Aparte: lo que no suma ni resta, por clase y moneda.
+  const aparte = ["interno", "negocio", "devuelto"].filter((c) => ex.porClase[c]);
+  if (aparte.length) h += `<div class="tarjeta chica"><h3>Aparte <small class="gris">no suma ni resta</small></h3>${aparte.map((c) => `<div class="barra-fila"><span class="txt chica">${esc(CLASES_EXTRACTO[c].nombre)}</span><small class="gris">${Object.entries(ex.porClase[c]).map(([mon, t]) => fmt(t) + " " + esc(mon)).join(" · ")}</small></div>`).join("")}</div>`;
+  if (ex.revisar.length) h += `<div class="tarjeta chica"><h3>A revisar <small class="gris">${ex.revisar.length} sin clasificar</small></h3>${ex.revisar.slice(0, 12).map((x) => `<div class="barra-fila"><span class="txt chica">${esc(x.desc)}</span><small class="gris">${esc(x.fecha)} · ${fmt(x.monto)} ${esc(x.moneda)}${x.duda ? " · " + esc(x.duda) : ""}</small></div>`).join("")}</div>`;
   v.insertAdjacentHTML("beforeend", h);
 }

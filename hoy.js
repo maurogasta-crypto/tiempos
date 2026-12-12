@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
+// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
 //
 // Plan «Timón», etapa 4 (16-nov-2026; prototipo aprobado por Mauro ese día):
 // «Hoy» junta lo de todos los espacios de la persona en UNA lista —tildás,
@@ -25,7 +25,9 @@ import { esc, idNuevo, isoDe, TIPOS_ITEM, IMPORTANCIAS, espacioPersonal, esEspac
          ordenarItems, cuandoItem, urgenciaItem, validarItem, materializarHoy, cuentasDe, idsDeCuenta, tareasComoItems, escuelaComoItems, lunesDe, colorDeProyecto, cuerpoHecha, avisoHecha, textoRepite, paraMi } from "./nucleo.js";
 import { E, $, aviso, nombreDe, fallo, repintar, ganchos } from "./estado.js";
 import { abrirExploracion } from "./explorar.js";
-import { resumenEscuela, arrancarEscuela } from "./escuela.js";
+import { resumenEscuela, arrancarEscuela, fichasPorRevisar } from "./escuela.js";
+import { propuestasPuntos } from "./puntos.js";
+import { mias as propuestasDeClaude } from "./propone.js";
 
 let abierto = null;
 /* hoy-5: lo que se agrega es «Mío» o «Familia», a elección (lo recuerda este teléfono). Antes de hoy-5,
@@ -166,6 +168,16 @@ export function irAItem(clave) {
   filtroProy = "";
 }
 
+/** Lo que espera una respuesta tuya, de a un renglón por lugar (hoy-9). Cada uno lleva a donde se decide. */
+function paraDecidir() {
+  const out = [], plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const pts = propuestasPuntos().length, fic = fichasPorRevisar().length, cl = propuestasDeClaude().length;
+  if (pts) out.push({ n: pts, ir: "irAAgenda", icono: "⭐", texto: plural(pts, "propuesta de los chicos", "propuestas de los chicos") });
+  if (fic) out.push({ n: fic, ir: "irAChicos", icono: "📘", texto: plural(fic, "ficha de la escuela para revisar", "fichas de la escuela para revisar") });
+  if (cl) out.push({ n: cl, ir: "irAPizarra", icono: "✨", texto: plural(cl, "cosa que Claude propone", "cosas que Claude propone") });
+  return out;
+}
+
 export function pintarInicio() {
   const v = $("v-inicio"); v.replaceChildren();
 
@@ -194,6 +206,16 @@ export function pintarInicio() {
       repintar();
     };
     v.append(np);
+  }
+
+  // hoy-9 (12-dic-2026, reforma de Timón): «Para decidir» arriba de todo —lo que espera una respuesta tuya—,
+  // con un toque a donde se decide. Sólo aparece si hay algo; nada se copia, se cuenta lo que ya está en cada lugar.
+  const dec = paraDecidir();
+  if (dec.length) {
+    const c = document.createElement("div"); c.className = "tarjeta chica para-decidir";
+    c.innerHTML = `<h3>Para decidir <span class="pend">${dec.reduce((t, x) => t + x.n, 0)}</span></h3>` + dec.map((x) => `<button class="fila-decidir" data-ir="${x.ir}"><span>${x.icono} ${esc(x.texto)}</span><span class="gris">›</span></button>`).join("");
+    for (const b of c.querySelectorAll("[data-ir]")) b.onclick = () => { const g = ganchos[b.dataset.ir]; if (g) g(); };
+    v.append(c);
   }
 
   // La lista, en el orden de nucleo.js: el foco primero; el resto, plegado.
