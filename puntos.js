@@ -50,6 +50,10 @@ function sincronizarAgenda() {
     .finally(() => { P.publicando = false; });
 }
 
+/* conexiones-1: ¿hay sesión de Casa de Puntos?, y entrar con el mail y la contraseña dados (sin guardarla). */
+export const sesionPuntos = () => { arrancar(); return !!P.sesion; };
+export async function entrarPuntos(mail, clave) { arrancar(); const api = P.api || await casaDePuntos(); await api.entrar(mail, clave); }
+
 export function htmlPuntos() {
   arrancar();
   if (P.r) sincronizarAgenda();   // la agenda de Timón pudo cambiar desde la última vez

@@ -569,6 +569,14 @@ salir y la ubicación del teléfono es historia. Ahora:
   —capturas, archivos de bancos, boletas, lo que se dicta o se dice en un
   chat— se evalúa y se incorpora sin repetir, completando lo que había, y cada
   estimación queda marcada hasta que un dato real la reemplace.
+- **Conexiones: un solo ingreso** (conexiones-1, app-52, `tiempos:V24`, 12-dic-2026, Mauro: Florencia usa el mismo
+  mail y contraseña en todo y «la interfaz tiene que ser clara y brindar transparencia y simplicidad en el acceso
+  a cada una de las partes»). Al entrar a Timón, la misma contraseña se prueba también en la escuela y Casa de
+  Puntos (Casa Verde ya entraba así); **más → Conexiones** muestra qué está conectado y un formulario para lo que
+  falte. **La contraseña no se guarda**: vive una variable un instante y queda la sesión de cada parte, que se
+  renueva sola (la regla de `pizarra`: «la contraseña no se guarda»). Cada parte sigue siendo su base y su
+  cuenta; una que no acepte la contraseña (la cuenta de la casa de Casa de Puntos suele ser otra) lo dice y se
+  entra desde su tarjeta. Sin lecturas ni escrituras nuevas en las bases: sólo el inicio de sesión de cada una.
 - **Global: lo que cuesta la familia en todos los países** (global-1, nucleo-56, `tiempos:V24`, 12-dic-2026,
   Mauro: «una pestaña que haga un global de gastos y de costos contemplando los costos de Uruguay y los
   costos de Brasil y los costos de los gastos realizados también en Argentina para el caso de los viajes»).
@@ -812,7 +820,7 @@ Florencia la acuerden.
 |---|---|---|
 | `nucleo.js` | todas las cuentas, sin Firebase ni pantalla | `nucleo-56` |
 | `estado.js` | lo que comparten las vistas; «Hoy» es la pantalla de arranque | `estado-6` |
-| `app.js` | entrar, los relojes, Tareas (＋ Tarea que se despliega, y el árbol por categoría que cada uno ordena arrastrando; el reloj sólo en lo que se cobra), la barra de abajo y «Más»; la ficha de una tarea, aparte (con «Se repite»); `?explorar=`; el salto a los deseos desde Hoy | `app-50` |
+| `app.js` | entrar, los relojes, Tareas (＋ Tarea que se despliega, y el árbol por categoría que cada uno ordena arrastrando; el reloj sólo en lo que se cobra), la barra de abajo y «Más»; la ficha de una tarea, aparte (con «Se repite»); `?explorar=`; el salto a los deseos desde Hoy | `app-52` |
 | `pizarra.js` | la solapa Pizarra: preguntarle a la IA, Mi pizarra con su ventana por categorías, propuestas, recordatorios y deseos | `pizarra-web-4` |
 | `lugares.js` | mis lugares (casa por país y los lugares de las actividades, con dirección) y el interruptor «Claude organiza mi agenda» | `lugares-3` |
 | `compras.js` | la lista de compras, en `familia/compras`, y las de Casa Verde por su conector | `compras-7` |
@@ -829,6 +837,7 @@ Florencia la acuerden.
 | `proyectos.js` | Plata → Proyectos: la economía centralizada, cada destino con lo que se le dedica y su neto, y el libro propio de Casa Verde | `proyectos-2` |
 | `cifras.js` | Plata → Análisis: lo estimado en el Año contra lo real, por categoría, de la familia o de un proyecto | `cifras-1` |
 | `finanzas.js` | Fijos (la planilla mes a mes), Año (los gastos del año, con su «Mes por mes») y Reparto (el libre del mes y su cierre) | `finanzas-7` |
+| `conexiones.js` | Más → Conexiones: el estado de cada parte y el ingreso único (sin guardar la contraseña) | `conexiones-1` |
 | `global.js` | Plata → Global: el costo de Uruguay, Brasil y Argentina por moneda, y el mes por mes | `global-1` |
 | `balance.js` | el balance del tiempo (los chicos, del calendario), las salidas, los acuerdos, la auditoría | `balance-5` |
 | `agenda.js` | mi semana, arrastrando, las actividades propias con su clase, y el mes | `agenda-24` |

@@ -42,6 +42,9 @@ function pintar() { if (escribiendo()) { pendiente = true; return; } pendiente =
    Sin sesión de la escuela en este dispositivo no trae nada y no molesta: la tarjeta de Chicos es la que pide entrar. */
 export const resumenEscuela = () => (S.estado === "listo" ? S.r : null);
 export function arrancarEscuela() { arrancar(); }
+/* conexiones-1: ¿hay sesión de la escuela?, y entrar con el mail y la contraseña de siempre (sin guardarla). */
+export const sesionEscuela = () => { arrancar(); return !!S.sesion; };
+export async function entrarEscuela(mail, clave) { arrancar(); const api = S.api || await escuelaApi(); await api.entrar(mail, clave); }
 function arrancar() {
   if (S.estado !== "nada") return;
   S.estado = "cargando";

@@ -18,7 +18,7 @@
 
   <section id="entrar" hidden>
     <h1>Entrar</h1>
-    <p class="gris">Con la misma cuenta de Casa Verde: entra a las dos.</p>
+    <p class="gris">Con tu mail de siempre: entra a Timón, Casa Verde, la escuela y Casa de Puntos (si usan la misma contraseña).</p>
     <form id="form-entrar">
       <label>Mail <input id="mail" type="email" autocomplete="username" required></label>
       <label>Contraseña <input id="clave" type="password" autocomplete="current-password" required></label>
@@ -55,6 +55,7 @@
       <button data-solapa="chicos" role="tab" aria-selected="false">Chicos</button>
       <button data-solapa="plata" role="tab" aria-selected="false">Plata</button>
       <button data-solapa="balance" role="tab" aria-selected="false">Balance</button>
+      <button data-solapa="conexiones" role="tab" aria-selected="false">Conexiones</button>
       <!-- Sólo dentro de la app de Android (user agent «PizarraApp/…»): pide ?app=ajustes y la app lo atrapa. -->
       <!-- sugerir-25 (22-nov-2026): el ❓ vive acá; ya no flota sobre la pantalla. -->
       <button id="mas-ayuda" type="button">❓ Preguntar, sugerir o avisar una falla</button>
@@ -118,6 +119,7 @@
     <div id="v-chicos" hidden></div>
     <div id="v-plata" hidden></div>
     <div id="v-balance" hidden></div>
+    <div id="v-conexiones" hidden></div>
 
     <!-- Los avisos de Claude por WhatsApp (30-sep-2026): el número y el
          consentimiento viven en «Mis avisos» de Casa Verde, porque la gente
@@ -125,7 +127,7 @@
          dos lugares. Ver protocolos/PROTOCOLO-AVISOS.md de datos. -->
 </section>
 </main>
-<script type="module" src="app.js?v=51"></script>
+<script type="module" src="app.js?v=52"></script>
 <script>
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

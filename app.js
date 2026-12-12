@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -118,12 +118,13 @@ import { pintarPlata, abrirGasto } from "./plata.js";
 import { pintarProyecto, abrirProyecto, esCuentaValida } from "./proyecto.js";
 import { pintarExploracion, abrirExploracion } from "./explorar.js";
 import { pintarBalance } from "./balance.js";
+import { pintarConexiones, conectarResto } from "./conexiones.js";
 import { pintarCompras, abrirSuper, escucharCompartidas } from "./compras.js";
 import { montarGlobo, abrirConsulta } from "./sugerir.js";
 import { pintarPizarra } from "./pizarra.js";
 import { pintarInicio, publicarHoy, irAItem } from "./hoy.js";
 
-const SOLAPAS = ["inicio", "pizarra", "tareas", "hoy", "agenda", "chicos", "plata", "balance"];
+const SOLAPAS = ["inicio", "pizarra", "tareas", "hoy", "agenda", "chicos", "plata", "balance", "conexiones"];
 const mostrar = (id) => { for (const s of ["cargando", "entrar", "acceso", "app"]) $(s).hidden = s !== id; };
 
 /* ── Arranque ─────────────────────────────────────────────────────────────── */
@@ -147,6 +148,8 @@ $("form-entrar").onsubmit = async (ev) => {
       catch { cvMal = true; }
     }
     await F.signInWithEmailAndPassword(auth, mail, clave);
+    // conexiones-1: el mismo mail y contraseña en la escuela y Casa de Puntos (sin guardarla); lo que no entre, se ve en Más → Conexiones.
+    conectarResto(mail, clave).catch(() => {});
     if (cvMal) aviso("Entraste, pero Casa Verde no aceptó esa contraseña: abajo podés probar con la de Casa Verde.", true);
   } catch (e) {
     aviso(e.code === "auth/invalid-credential" ? "Mail o contraseña incorrectos." : "No se pudo entrar: " + e.message, true);
@@ -589,6 +592,7 @@ function pintar() {
   if (E.solapa === "chicos") pintarChicos();
   if (E.solapa === "plata") pintarPlata();
   if (E.solapa === "balance") pintarBalance();
+  if (E.solapa === "conexiones") pintarConexiones();
   pintarExploracion();                          // app-49: una exploración, si está abierta
   pintarProyecto();                             // app-38: la pantalla de un proyecto, si está abierta
   pintarFichaTarea();                           // app-46: la ficha de una tarea, aparte de la lista
