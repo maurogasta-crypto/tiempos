@@ -1,0 +1,1622 @@
+<title>Costo de vida familiar</title>
+<style>
+/* Concepto: tablero de trabajo en dos columnas. A la izquierda lo que se incluye, a la derecha lo que resulta. Paleta sobria de verdes grisáceos, el color lo ponen los datos. */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --surface2:#eef1ed; --ink:#1b231f; --ink2:#55625b; --line:#dbe1dc;
+  --accent:#1b66c4; --on-accent:#ffffff; --good:#12794a; --warn:#a15c00;
+  --neutral:#9aa59e;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121614; --surface:#1a1f1c; --surface2:#222823; --ink:#edf1ee; --ink2:#a0ada5; --line:#2e3631;
+    --accent:#4a9bf0; --on-accent:#0b1a2c; --good:#3ecf8e; --warn:#e6a23c; --neutral:#6f7b74;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121614; --surface:#1a1f1c; --surface2:#222823; --ink:#edf1ee; --ink2:#a0ada5; --line:#2e3631;
+  --accent:#4a9bf0; --on-accent:#0b1a2c; --good:#3ecf8e; --warn:#e6a23c; --neutral:#6f7b74;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.45;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:26px;letter-spacing:-.01em}
+h2{font-size:16px}
+h3{font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+header p{margin:4px 0 0;color:var(--ink2);max-width:60ch}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--ink2);font:inherit;font-weight:500;padding:8px 14px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column;gap:16px}
+@media (max-width:900px){.side{position:static;max-height:none}}
+.lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:600;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink2);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.link{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;padding:4px 2px;text-decoration:underline;text-underline-offset:2px}
+.grp{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.grp:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.grow,.crow{display:flex;align-items:center;gap:8px;min-height:30px}
+.grow{font-weight:600}
+.grow .amt,.crow .amt{margin-left:auto;color:var(--ink2);font-weight:500}
+.crow{padding-left:22px;font-weight:400}
+.crow.zero .nm{color:var(--ink2)}
+.crow label,.grow label{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);flex:none}
+.nd{border:1px solid var(--line);background:var(--surface2);color:var(--ink2);border-radius:5px;font:inherit;font-size:11px;font-weight:600;width:24px;height:22px;cursor:pointer;padding:0;flex:none}
+.nd[data-v="N"]{color:var(--accent)}
+.main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.kpis{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:12px}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.kpis .hero{grid-column:1/-1}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.kpi .v{font-family:var(--font-head);font-size:22px;font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+.kpi.hero .v{font-size:34px;letter-spacing:-.02em}
+.kpi .s{color:var(--ink2);font-size:12px;margin-top:2px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:-4px 0 14px}
+.tabs button{border:0;background:none;color:var(--ink2);font:inherit;font-weight:500;padding:9px 12px;cursor:pointer;border-bottom:2px solid transparent;min-height:40px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.row label{display:flex;align-items:center;gap:8px;color:var(--ink2)}
+select,input[type=number]{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 9px;min-height:34px}
+input[type=number]{width:130px}
+.pie-wrap{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:20px;align-items:center}
+@media (max-width:620px){.pie-wrap{grid-template-columns:minmax(0,1fr)}.pie-wrap svg{max-width:240px;margin:0 auto}}
+.pie-wrap svg{width:100%;height:auto;display:block}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.legend li{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.legend li:last-child{border-bottom:0}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.legend .v{margin-left:auto;text-align:right;white-space:nowrap}
+.legend .p{width:44px;text-align:right;color:var(--ink2)}
+.note{color:var(--ink2);font-size:12px;margin:10px 0 0}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--ink2);font-family:var(--font-body);font-size:11px}
+.tbl{overflow-x:auto}
+.ctlt td:last-child{min-width:230px;font-size:12px}.ctlt td:first-child{white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+th{font-weight:600;color:var(--ink2);font-size:12px}
+td.h{color:var(--ink)}
+tr.tot td,tr.tot th{font-weight:600;border-top:1px solid var(--ink2)}
+.par{display:flex;flex-direction:column;gap:2px}
+.par .r{display:grid;grid-template-columns:minmax(110px,190px) 1fr 80px 52px;gap:10px;align-items:center;padding:4px 0}
+@media (max-width:560px){.par .r{grid-template-columns:minmax(90px,1fr) 1fr 64px 44px}}
+.par .bar{height:12px;border-radius:3px;background:var(--surface2);position:relative}
+.par .bar i{display:block;height:100%;border-radius:3px}
+.par .r.cut{border-top:2px dashed var(--ink2);margin-top:6px;padding-top:10px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tool p{margin:0;color:var(--ink2);font-size:13px}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fld>span:first-child{color:var(--ink2)}
+.fld.sl{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1.4fr) 54px;gap:10px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.out{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+.out b{font-weight:600}
+.mini{height:10px;border-radius:3px;background:var(--surface2);position:relative;margin:4px 0 2px}
+.mini i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.mini u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:2px 7px;background:var(--surface2);color:var(--ink2)}
+.msg{color:var(--ink2);padding:18px 0;text-align:center}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:7px;padding:7px 10px;font-size:12px;white-space:pre-line;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600;font-family:var(--font-head)}
+details ul{color:var(--ink2);padding-left:18px;max-width:80ch}
+details li{margin:6px 0}
+
+.banner{border-radius:10px;padding:12px 16px;font-size:13px;border:1px solid var(--line);background:var(--surface)}
+.banner.proj{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--surface))}
+.banner.real{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--surface))}
+.banner b.k{font-family:var(--font-head)}
+.cal summary{cursor:pointer;font-weight:600;font-family:var(--font-head)}
+.cal table th,.cal table td{text-align:center;padding:5px 6px}
+.cal table th:first-child,.cal table td:first-child{text-align:left}
+.cal table td.alta{background:color-mix(in srgb,var(--s4) 22%,var(--surface))}
+details.cat{border-top:1px solid var(--line);margin:0}
+.supbar{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin:0 0 12px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--warn) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 30%,var(--line));font-size:13px}
+.supbar label{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+.supc{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--warn) 22%,transparent) 0 3px,transparent 3px 7px);font-style:italic}
+.mx th,.mx td{padding:4px 6px;white-space:nowrap}
+.mx th button{border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0}
+.mx .selm{outline:2px solid var(--accent);outline-offset:-2px}
+.ctlrow{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.ctlrow label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%}
+.ctlrow select{max-width:100%;min-width:0}
+#view{min-width:0}
+details.metodo{margin-top:14px;border-top:1px dashed var(--line);padding-top:8px}
+details.metodo>summary{cursor:pointer;font-size:12.5px;color:var(--ink2);font-weight:500}
+details.metodo .mbody{font-size:12.5px;color:var(--ink2);max-width:84ch;padding:6px 0 2px}
+details.metodo .mbody p{margin:6px 0}
+details.metodo .mbody ul{margin:6px 0;padding-left:18px}
+details.metodo .mbody li{margin:5px 0}
+details.cat>summary{list-style:none;display:grid;grid-template-columns:minmax(120px,1.4fr) minmax(80px,1fr) minmax(80px,1fr) minmax(90px,.9fr);gap:10px;align-items:center;padding:9px 2px;cursor:pointer;font-weight:500;font-family:var(--font-body)}
+details.cat>summary::-webkit-details-marker{display:none}
+details.cat>summary::before{content:"▸";position:absolute;margin-left:-14px;color:var(--ink2)}
+details.cat[open]>summary::before{content:"▾"}
+details.cat>summary{position:relative;padding-left:14px}
+@media (max-width:640px){details.cat>summary{grid-template-columns:1fr 1fr}}
+.dh{display:grid;grid-template-columns:minmax(120px,1.4fr) minmax(80px,1fr) minmax(80px,1fr) minmax(90px,.9fr);gap:10px;color:var(--ink2);font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;padding:0 2px 6px 14px}
+@media (max-width:640px){.dh{display:none}}
+.dsec{font-family:var(--font-head);font-size:15px;font-weight:600;margin:16px 0 4px}
+.dsec:first-child{margin-top:0}
+.dbody{padding:4px 2px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.strip{display:grid;grid-template-columns:repeat(12,minmax(36px,1fr));gap:4px;min-width:460px}
+.mc{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--ink2)}
+.bars{height:64px;display:flex;align-items:flex-end;width:100%}
+.bb{width:100%;border-radius:3px 3px 0 0;min-height:0}
+.bb.r{background:var(--s1)}
+.bb.p{border:1px dashed var(--s1);border-bottom:0;background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--s1) 40%,transparent) 0 3px,transparent 3px 7px)}
+.bb.i{background:color-mix(in srgb,var(--s1) 45%,var(--surface))}
+.mc .pr{font-size:10px;letter-spacing:.03em}
+.why{margin:0;padding-left:18px;color:var(--ink);font-size:13px}
+.why li{margin:3px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;color:var(--ink2);font-size:13px}
+.ctl label{display:flex;gap:8px;align-items:center}
+.badge{display:inline-block;border-radius:5px;padding:2px 7px;font-size:11px;font-weight:600;background:var(--surface2);color:var(--ink2);white-space:nowrap}
+.badge.pj{background:color-mix(in srgb,var(--warn) 18%,var(--surface));color:var(--warn)}
+.badge.ok{background:color-mix(in srgb,var(--good) 16%,var(--surface));color:var(--good)}
+.dim{color:var(--ink2)}
+.legend2{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink2);font-size:12px;margin:6px 0 10px;align-items:center}
+.legend2 i{display:inline-block;width:14px;height:10px;vertical-align:middle;margin-right:5px;border-radius:2px}
+
+/* ---- Proyección anual (pestaña aparte) ---- */
+[hidden]{display:none!important}
+.pgtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 16px;flex-wrap:wrap}
+.pgtabs button{border:0;background:none;color:var(--ink2);font-family:var(--font-head);font-size:16px;font-weight:600;padding:10px 16px;cursor:pointer;border-bottom:3px solid transparent;min-height:44px}
+.pgtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.app.solo{grid-template-columns:minmax(0,1fr)}
+.app.solo .side{display:none}
+.kpis.proy{grid-template-columns:1.25fr 1.25fr 1fr 1fr}
+@media (max-width:760px){.kpis.proy{grid-template-columns:1fr 1fr}}
+.kpi.k-real{border-color:var(--good)}
+.kpi.k-proj{border-color:var(--warn)}
+.pstack{display:flex;flex-direction:column;gap:18px;min-width:0}
+.phead,.prow{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(95px,1fr) minmax(95px,1fr) minmax(170px,1.5fr) 84px;gap:8px 12px;align-items:center}
+.phead{color:var(--ink2);font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;padding:0 2px 6px}
+.prow{padding:9px 2px;border-top:1px solid var(--line)}
+.prow.off{opacity:.62}
+.prow small{display:block;color:var(--ink2);font-size:11px}
+.pc-name{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500;min-width:0}
+.pbadges{display:flex;gap:4px;flex-wrap:wrap}
+@media (max-width:760px){.phead{display:none}.prow{grid-template-columns:1fr 1fr}.pc-name,.pbadges,.prow>.link{grid-column:1/-1}.prow>.link{justify-self:start}}
+.pdet{border-top:1px dashed var(--line);padding:12px 6px 18px 14px;display:flex;flex-direction:column;gap:14px;background:color-mix(in srgb,var(--surface2) 45%,var(--surface));border-radius:0 0 8px 8px}
+.mtbl th,.mtbl td{padding:4px 6px}
+.tin{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 9px;min-height:34px;width:110px;text-align:right}
+.tin.wide{width:100%;text-align:left}
+.tin.s{width:68px}
+textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-height:84px;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:0;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;cursor:pointer;min-height:40px}
+.btn.sec{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.fjrow,.fhead{display:grid;grid-template-columns:minmax(140px,2fr) 120px 72px 36px minmax(90px,1fr) auto;gap:8px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.fhead{color:var(--ink2);font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;border-top:0}
+@media (max-width:760px){.fjrow{grid-template-columns:1fr 1fr}.fjrow .tin.wide{grid-column:1/-1}.fhead{display:none}}
+.ans{white-space:pre-wrap;line-height:1.5;margin-top:10px}
+.pedlist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pedlist li{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface);overflow-wrap:anywhere}
+.badge.c-alta{background:color-mix(in srgb,var(--good) 16%,var(--surface));color:var(--good)}
+.badge.c-media{background:var(--surface2);color:var(--ink)}
+.badge.c-baja,.badge.c-est{background:color-mix(in srgb,var(--warn) 18%,var(--surface));color:var(--warn)}
+.badge.c-tu{background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent)}
+.badge.c-sin,.badge.c-pun{background:var(--surface2);color:var(--ink2)}
+.cmp td,.cmp th{padding:7px 8px}
+.err{color:var(--warn);font-size:13px;margin:6px 0 0}
+.obs{border-top:1px solid var(--line);padding:10px 2px}
+/* dentro de Timón: sin pedido ni IA; el alto lo mide el marco */
+.side{position:static!important;max-height:none!important}
+body{padding-block:8px 16px}
+body.espera .wrap{visibility:hidden}
+#espera{margin:24px 0;color:var(--ink2)}
+</style>
+
+<p id="espera">Trayendo los datos…</p>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Costo de vida familiar</h1>
+    <p id="sub"></p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <div class="seg" role="group" aria-label="Moneda y lugar" id="monseg">
+      <button data-m="UYU" aria-pressed="true">Uruguay · pesos</button>
+      <button data-m="BRL" aria-pressed="false">Brasil · reales</button>
+      <button data-m="USD" aria-pressed="false">Dólares</button>
+    </div>
+    <button class="link" id="reset">Restablecer todo</button>
+  </div>
+</header>
+
+<nav class="pgtabs" role="tablist" id="pgtabs" aria-label="Sección">
+  <button role="tab" data-p="real" aria-selected="true">Gastado de verdad</button>
+  <button role="tab" data-p="proy" aria-selected="false">Proyección anual</button>
+  <button role="tab" data-p="cmp" aria-selected="false">Comparativo Uruguay · Brasil</button>
+</nav>
+
+<div class="app" id="app">
+  <aside class="side panel" aria-label="Qué incluir">
+    <div>
+      <p class="lab">Bloques</p>
+      <div class="chips" id="blk"></div>
+    </div>
+    <div>
+      <p class="lab">Categorías</p>
+      <div class="quick" style="margin:0 0 6px">
+        <button class="link" data-q="all">Todas</button>
+        <button class="link" data-q="none">Ninguna</button>
+        <button class="link" data-q="needs">Sólo necesidades</button>
+      </div>
+      <div id="cats"></div>
+      <p class="note"><b>N</b> necesidad, <b>D</b> deseo. Tocá la letra para cambiarla; se usa en 50/30/20 y en el fondo de emergencia. Mensual en la moneda elegida.</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="kpis" id="kpis" aria-live="polite"></section>
+    <section class="banner" id="banner" aria-live="polite"></section>
+    <div id="m-kpis"></div>
+    <details class="panel cal" id="cal">
+      <summary>Calendario: dónde estuvieron cada mes y cuándo es temporada</summary>
+      <p class="note" style="margin:8px 0 10px">Marcalo como fue. Esto sólo afecta los promedios «estando en cada país» de esta pantalla. La proyección anual supone un año entero en el lugar elegido; de este calendario sólo usa la temporada alta de Brasil. Arranca con un supuesto sacado de dónde aparecen los pagos: corregilo.</p>
+      <div class="tbl"><table id="caltbl"></table></div>
+      <details class="metodo"><summary>Cómo se hizo esta planilla</summary><div class="mbody"><p>Son tildes tuyos, no datos de los bancos: cada casilla dice si estuvieron ese mes en Uruguay, en Brasil o si fue temporada alta en Brasil. Se usan en dos lugares: (1) el promedio «Por mes, estando en cada país» de la pantalla «Gastado de verdad», que suma lo gastado en los meses tildados de ese país y lo divide por la cantidad de meses tildados; (2) la temporada alta de Brasil, que la proyección anual usa para separar el mes típico de temporada del de fuera de temporada. La proyección anual no usa dónde estuvieron: supone un año entero en el lugar elegido.</p></div></details>
+    </details>
+
+    <section class="panel" id="realpanel">
+      <div class="tabs" role="tablist" id="tabs">
+        <button role="tab" data-t="detalle">Detalle por gasto</button>
+        <button role="tab" data-t="torta">Torta</button>
+        <button role="tab" data-t="meses">Mes a mes</button>
+        <button role="tab" data-t="cruce">Cruce de variables</button>
+        <button role="tab" data-t="pareto">Pareto 80/20</button>
+        <button role="tab" data-t="tabla">Tabla</button>
+        <button role="tab" data-t="control">Control mes a mes</button>
+      </div>
+      <div id="view"></div>
+    </section>
+
+    <div id="proy" class="pstack" hidden>
+      <section class="kpis proy" id="p-kpis" aria-live="polite"></section>
+      <section class="banner proj" id="p-banner"></section>
+      <div id="m-pkpis"></div>
+      <section class="panel" id="p-temp" hidden></section>
+      <section class="panel" id="p-lista"></section>
+      <section class="panel" id="p-fijos"></section>
+      <section class="panel" id="p-comp"></section>
+
+      <section class="tool" id="p-esc">
+        <h3>Escenarios sobre la proyección</h3>
+        <p>Mové los deslizadores para ver qué pasa si un bloque sube o baja y cuánto costaría con inflación. Sólo cambian la proyección, nunca lo gastado de verdad. Los gastos fijos que agregás se toman tal cual.</p>
+        <div class="fld sl"><span>Fijos</span><input type="range" id="adjFijos" min="-50" max="50" step="5"><span class="num" id="adjFijosV"></span></div>
+        <div class="fld sl"><span>Alimentación</span><input type="range" id="adjAlimentación" min="-50" max="50" step="5"><span class="num" id="adjAlimentaciónV"></span></div>
+        <div class="fld sl"><span>Variables</span><input type="range" id="adjVariables" min="-50" max="50" step="5"><span class="num" id="adjVariablesV"></span></div>
+        <div class="fld sl"><span>Obras</span><input type="range" id="adjObras" min="-50" max="50" step="5"><span class="num" id="adjObrasV"></span></div>
+        <div class="fld sl"><span>Inflación anual</span><input type="range" id="infl" min="0" max="30" step="1"><span class="num" id="inflV"></span></div>
+        <div id="o-esc"></div>
+      </section>
+
+      
+
+      
+    </div>
+    <div id="cmp" class="pstack" hidden>
+      <section class="panel" id="c-ctl">
+        <h2>Con qué datos se compara</h2>
+        <p class="note" style="margin:6px 0 10px">Usa la proyección tal como la dejaste en «Proyección anual»: lo que tildaste, lo que corregiste, los ajustes del escenario y los gastos fijos que agregaste. Todo cambio lo hacés allá y se refleja acá. En todos los casos entran los gastos fijos de los dos países. La comparación se hace en dólares, con el cambio oficial.</p>
+        <label class="fld"><span>Los fijos del país donde no vivís cuentan como</span><select id="c-base"><option value="real">Lo pagado de verdad (con tus correcciones)</option><option value="proy">La proyección de un año entero</option></select></label>
+        <label class="fld"><span>Pesos uruguayos por 1 dólar</span><input type="number" id="c-uyu" min="0" step="0.001" inputmode="decimal"></label>
+        <label class="fld"><span>Reales por 1 dólar</span><input type="number" id="c-brl" min="0" step="0.0001" inputmode="decimal"></label>
+        <p class="note" id="c-cambio" style="margin:2px 0 6px"></p>
+        <button class="link" id="c-oficial" style="align-self:flex-start">Volver al cambio oficial</button>
+        <label class="fld"><span>Ingreso mensual del hogar, en dólares (opcional)</span><input type="number" id="c-ing" min="0" step="10" inputmode="decimal" placeholder="Ej. 3000"></label>
+      </section>
+      <section class="panel" id="c-out"></section>
+    </div>
+  </main>
+</div>
+
+<h2 style="margin:26px 0 6px" id="toolh">Herramientas</h2>
+<p class="note" id="toolbase" style="margin:0 0 12px"></p>
+<div class="tools" id="tools">
+  <section class="tool">
+    <h3>Regla 50/30/20</h3>
+    <p>Referencia clásica: 50% del ingreso a necesidades, 30% a deseos y 20% a ahorro. Cargá el ingreso mensual del hogar en la moneda elegida.</p>
+    <label class="fld"><span>Ingreso mensual</span><input type="number" id="ingreso" min="0" step="100" inputmode="decimal" placeholder="Ej. 80000"></label>
+    <div id="o-rule"></div>
+    <details class="metodo"><summary>Cómo se hizo esta planilla</summary><div class="mbody"><p>Parte del gasto mensual de la base elegida arriba: en «Gastado de verdad», lo pagado ÷ 12 de las categorías encendidas; en «Proyección anual», la proyección ÷ 12 de lo tildado más los gastos fijos que agregaste. Cada gasto es necesidad (N) o deseo (D) según la letra que tiene a la izquierda (se puede cambiar). Necesidades = suma de los N; deseos = suma de los D; ahorro = ingreso − todo el gasto. Se compara con la regla 50/30/20.</p></div></details>
+  </section>
+
+  <section class="tool">
+    <h3>Fondo de emergencia</h3>
+    <p>Cuántos meses de gastos necesarios cubre lo que tienen ahorrado.</p>
+    <div class="fld sl"><span>Meses objetivo</span><input type="range" id="meses" min="3" max="12" step="1"><span class="num" id="mesesV"></span></div>
+    <label class="fld"><span>Ahorro actual</span><input type="number" id="ahorro" min="0" step="100" inputmode="decimal" placeholder="Ej. 150000"></label>
+    <div id="o-fund"></div>
+    <details class="metodo"><summary>Cómo se hizo esta planilla</summary><div class="mbody"><p>Gasto necesario por mes = suma de los gastos marcados N, con la misma base que la regla 50/30/20 (pagado ÷ 12 o proyección ÷ 12). Fondo = ese gasto × los meses objetivo. Con el ahorro que cargás se calcula cuántos meses cubre (ahorro ÷ gasto necesario) y cuánto sobra o falta contra el fondo. Si la base es lo gastado de verdad, el gasto mensual queda por debajo del real porque faltan meses sin cargar.</p></div></details>
+  </section>
+
+  <section class="tool">
+    <h3>Por día, semana y persona</h3>
+    <label class="fld"><span>Personas en la casa</span><input type="number" id="personas" min="1" step="1" inputmode="numeric"></label>
+    <div id="o-per"></div>
+    <details class="metodo"><summary>Cómo se hizo esta planilla</summary><div class="mbody"><p>Toma el gasto mensual total de la base elegida (todo lo encendido o tildado, necesidades y deseos). Por día = mensual ÷ 30,4; por semana = mensual × 12 ÷ 52; por persona = lo anterior ÷ la cantidad de personas que cargues.</p></div></details>
+  </section>
+
+  <section class="tool">
+    <h3>Equivalente en pesos</h3>
+    <p>Opcional. Las monedas no se suman ni se convierten solas. Si cargás los dos tipos de cambio, muestra un total aproximado en pesos uruguayos con la misma base de arriba y agrega esa columna a la comparación entre lugares.</p>
+    <label class="fld"><span>1 real vale (pesos)</span><input type="number" id="tcBRL" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="fld"><span>1 dólar vale (pesos)</span><input type="number" id="tcUSD" min="0" step="0.01" inputmode="decimal"></label>
+    <div id="o-fx"></div>
+    <details class="metodo"><summary>Cómo se hizo esta planilla</summary><div class="mbody"><p>Sólo existe si cargás los dos tipos de cambio, que son tuyos: no hay ninguno por defecto. Calcula el gasto mensual de cada lugar en su moneda (con la misma base que las otras herramientas) y lo multiplica por el tipo de cambio que escribiste para llevarlo a pesos uruguayos. Es una cuenta aproximada: no usa cotizaciones de ninguna fuente.</p></div></details>
+  </section>
+</div>
+
+<details>
+  <summary>Lo que falta o hay que mirar con cuidado</summary>
+  <ul id="faltan"></ul>
+</details>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+window.__arrancar=function(D,AJ){
+'use strict';
+var T=D.textos||{};
+var MESES=D.meses;
+var MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+var MESN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var MABR=MESES.map(function(m){return MES3[+m.slice(5)-1];});
+var PER=MABR[0]+' '+MESES[0].slice(0,4)+' a '+MABR[11]+' '+MESES[11].slice(0,4);
+var PER2=MABR[0]+' '+MESES[0].slice(0,4)+' y '+MABR[11]+' '+MESES[11].slice(0,4);
+var PERL=MESN[+MESES[0].slice(5)-1]+' '+MESES[0].slice(0,4)+' a '+MESN[+MESES[11].slice(5)-1]+' '+MESES[11].slice(0,4);
+function tx(k){return esc(T[k]||'');}
+var GRUPOS=['Vivienda y servicios','Impuestos y seguros','Alimentación','Vehículos','Salud','Personal y otros','Obras'];
+var BLOQUES=['Fijos','Alimentación','Variables','Obras'];
+// categoría: [grupo, bloque, necesidad(N)/deseo(D)]
+var CAT={
+ 'Luz':['Vivienda y servicios','Fijos','N'],'Agua':['Vivienda y servicios','Fijos','N'],'Gas':['Vivienda y servicios','Fijos','N'],
+ 'Internet y teléfono fijo':['Vivienda y servicios','Fijos','N'],'Celulares':['Vivienda y servicios','Fijos','N'],'Suscripciones':['Vivienda y servicios','Fijos','D'],
+ 'Patentes':['Impuestos y seguros','Fijos','N'],'Seguros':['Impuestos y seguros','Fijos','N'],'Impuestos y tasas':['Impuestos y seguros','Fijos','N'],'Seguro del hogar':['Impuestos y seguros','Fijos','N'],
+ 'Salud mutualista':['Salud','Fijos','N'],'Salud (consultas y farmacia)':['Salud','Variables','N'],
+ 'Alimentación':['Alimentación','Alimentación','N'],
+ 'Combustible':['Vehículos','Variables','N'],'Peajes':['Vehículos','Variables','N'],'Mantenimiento vehículos':['Vehículos','Variables','N'],
+ 'Salidas y ocio':['Personal y otros','Variables','D'],'Transferencias a personas':['Personal y otros','Variables','D'],'Otros sin clasificar':['Personal y otros','Variables','D'],
+ 'Argentina (viajes)':['Personal y otros','Variables','D'],'Débitos a Brasil':['Personal y otros','Variables','D'],
+ 'Obras y materiales':['Obras','Obras','D']
+};
+/* Cómo se proyecta cada gasto (se puede cambiar en el detalle):
+   S servicio recurrente (cada mes que estuvieron hay una factura), C consumo variable (tarjeta, mercado: sólo cuentan los meses bien cargados),
+   A anual (se toma lo pagado en el año, o el presupuesto), P puntual (no se proyecta: sólo lo realmente gastado). */
+var MODO={'Luz':'S','Agua':'S','Gas':'S','Internet y teléfono fijo':'S','Celulares':'S','Suscripciones':'S','Salud mutualista':'S',
+ 'Patentes':'A','Seguros':'A','Impuestos y tasas':'A','Seguro del hogar':'A',
+ 'Alimentación':'M','Combustible':'C','Peajes':'C','Salud (consultas y farmacia)':'C','Salidas y ocio':'C','Transferencias a personas':'C','Otros sin clasificar':'C',
+ 'Mantenimiento vehículos':'P','Argentina (viajes)':'P','Débitos a Brasil':'P','Obras y materiales':'P'};
+var MODO_CUR={'BRL|Celulares':'P','BRL|Suscripciones':'P'};
+var MODOLAB={S:'Servicio recurrente',C:'Consumo variable',M:'Mes patrón (el de mayor gasto)',A:'Anual',P:'Puntual (no se promedia)'};
+// moneda, categoría, presupuesto anual de referencia (0 si no hay)
+var COSTOS=D.costos||[];
+var NOTAS=D.notas||{};
+var DATOS_TXT=D.datos||'';
+var COV=D.cobertura||{UYU:null,BRL:null,USD:null};
+var PAIS={UYU:'Uruguay',BRL:'Brasil',USD:null};
+var SYM={UYU:'$',BRL:'R$',USD:'U$S'};
+var DATOS=DATOS_TXT.split(';').filter(Boolean).map(function(s){var p=s.split('|');return {t:p[0],m:p[1],c:p[2],v:parseFloat(p[3])};});
+var ZERO=[0,0,0,0,0,0,0,0,0,0,0,0];
+var REAL={};
+DATOS.forEach(function(d){var k=d.m+'|'+d.c;if(!REAL[k])REAL[k]=ZERO.slice();REAL[k][MESES.indexOf(d.t)]+=d.v;});
+var FACT=D.facturas||{};
+var FACTPAGO=D.facturasPago||{};
+var RFC={};
+var CATSBY={UYU:[],BRL:[],USD:[]};var EST={};
+COSTOS.forEach(function(r){CATSBY[r[0]].push(r[1]);EST[r[0]+'|'+r[1]]=r[2];});
+
+var CAMBIO=D.cambio||{fecha:'',txt:'',uyu:0,brl:0};
+var PROY_KEYS=['pr','ref','ed','ov','fijos','modo','temp','adj','infl','nd','pres','cmpBase','cmpIng','cmpUYU','cmpBRL','conFact','tempV'];
+function defaults(){return {mon:'UYU',page:'real',blk:{Fijos:1,'Alimentación':1,Variables:1,Obras:0},catOff:{},
+ pres:{UY:[1,0,0,0,1,1,1,1,1,1,1,0],BR:[0,1,1,1,0,0,0,0,0,0,0,1]},temp:[1,1,1,1,1,0,0,0,0,0,0,0],modo:{},open:{},
+ pr:{},ref:{},ed:{},ov:{},fijos:[],popen:{},nuevo:{nombre:'',monto:'',meses:'12'},
+ adj:{Fijos:0,'Alimentación':0,Variables:0,Obras:0},infl:0,ingreso:'',personas:1,meses:6,ahorro:'',tcBRL:'',tcUSD:'',cmpBase:'real',cmpIng:'',cmpUYU:String(CAMBIO.uyu),cmpBRL:String(CAMBIO.brl),conSup:true,conFact:true,ctlMes:0,ctlMet:'auto',ctlBajos:false,nd:{},tab:'detalle',dim:'grupo',fa:'categoria',fb:'mes'};}
+var S=defaults();
+var KEY='costo-vida-v2';
+try{var raw=localStorage.getItem(KEY);if(raw){S=Object.assign(defaults(),JSON.parse(raw));}}catch(e){}
+if(S.page!=='proy'&&S.page!=='cmp')S.page='real';
+if(S.cmpBase!=='proy')S.cmpBase='real';
+if(!(S.ctlMes>=0&&S.ctlMes<12))S.ctlMes=0;
+if(['auto','med','prom','max'].indexOf(S.ctlMet)<0)S.ctlMet='auto';
+function migTemp(){
+  /* v10: el calendario de fábrica sólo se corrige si seguía siendo el de fábrica; uno tocado a mano no se mueve. */
+  if(S.tempV>=2)return;S.tempV=2;
+  var od=[1,1,1,1,0,0,0,0,0,0,0,0];
+  if(Array.isArray(S.temp)&&S.temp.length===12&&S.temp.every(function(v,i){return (v?1:0)===od[i];}))S.temp[4]=1;
+}
+if(!(S.tempV>=2)){S.tempV=0;migTemp();}
+S.conSup=S.conSup!==false;S.conFact=S.conFact!==false;S.ctlBajos=!!S.ctlBajos;
+if(typeof S.cmpIng!=='string')S.cmpIng='';
+if(typeof S.cmpUYU!=='string'||!(parseFloat(S.cmpUYU)>0))S.cmpUYU=String(CAMBIO.uyu);
+if(typeof S.cmpBRL!=='string'||!(parseFloat(S.cmpBRL)>0))S.cmpBRL=String(CAMBIO.brl);
+if(!S.tcOficial){S.tcOficial=1;if(S.tcBRL===''&&S.tcUSD===''){S.tcUSD=String(CAMBIO.uyu);S.tcBRL=(CAMBIO.uyu/CAMBIO.brl).toFixed(4);}}
+if(!S.nuevo||typeof S.nuevo!=='object')S.nuevo={nombre:'',monto:'',meses:'12'};
+if(!Array.isArray(S.fijos))S.fijos=[];
+var dirty=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fmt(n){return Math.round(n).toLocaleString('es-UY');}
+function money(v,m){return SYM[m||S.mon]+' '+fmt(v);}
+function kfmt(v){var a=Math.abs(v);return a>=1e6?(v/1e6).toFixed(1)+'M':a>=1000?(v/1000).toFixed(a>=10000?0:1)+'k':String(Math.round(v));}
+function pct(x){return (x*100).toFixed(x>=0.095||x===0?0:1)+'%';}
+function sum(a,f){var s=0;for(var i=0;i<a.length;i++)s+=f?f(a[i],i):a[i];return s;}
+function nd(c){return S.nd[c]||CAT[c][2];}
+function modoOf(cur,c){return S.modo[cur+'|'+c]||MODO_CUR[cur+'|'+c]||MODO[c];}
+var isProj=function(){return false;};
+
+/* ---------- lo gastado de verdad ---------- */
+function factOn(k){return !!(S.conFact&&FACT[k]);}
+function rawArr(cur,c){return REAL[cur+'|'+c]||ZERO;}
+function realArr(cur,c){var k=cur+'|'+c,b=REAL[k]||ZERO;if(!factOn(k))return b;if(!RFC[k]){var f=FACT[k];RFC[k]=b.map(function(v,i){return f[i]==null?v:f[i];});}return RFC[k];}
+function isFact(cur,c,i){var k=cur+'|'+c;return factOn(k)&&FACT[k][i]!=null;}
+function factDelta(cur,c){var k=cur+'|'+c;return factOn(k)?sum(realArr(cur,c))-sum(rawArr(cur,c)):0;}
+function factTotal(cur,sel){return sum(sel?selCats(cur):CATSBY[cur],function(c){return factDelta(cur,c);});}
+function season(cur,i){return cur==='BRL'&&S.temp[i]?'alta':'baja';}
+function rv(cur,c){var r=realArr(cur,c);if(!S.conSup)return r;var q=supOf(cur,c).sup,h=false;for(var i=0;i<12;i++)if(q[i]>0){h=true;break;}return h?r.map(function(v,i){return v+q[i];}):r;}
+function amt(cur,c){return sum(rv(cur,c));}
+function amtV(cur,c){return sum(rv(cur,c));}
+function amtReal(cur,c){return sum(realArr(cur,c));}
+function selCats(cur){return CATSBY[cur].filter(function(c){return S.blk[CAT[c][1]]&&!S.catOff[c];});}
+function totFor(cur){return sum(selCats(cur),function(c){return amt(cur,c);});}
+function mArr(cur,c){return rv(cur,c).map(function(v){return {r:v,p:0};});}
+function dimVal(cur,c,d){return d==='categoria'?c:d==='grupo'?CAT[c][0]:d==='bloque'?CAT[c][1]:MODOLAB[modoOf(cur,c)];}
+var DIMS={categoria:'Categoría',grupo:'Grupo',bloque:'Bloque',modo:'Tipo de gasto'};
+function dimsAvail(){return ['categoria','grupo','bloque','modo'];}
+function dimOrder(d){return d==='grupo'?GRUPOS:d==='bloque'?BLOQUES:d==='modo'?['Servicio recurrente','Consumo variable','Mes patrón (el de mayor gasto)','Anual','Puntual (no se promedia)']:null;}
+function group(cur,d){var m={};selCats(cur).forEach(function(c){var k=dimVal(cur,c,d);m[k]=(m[k]||0)+amt(cur,c);});return m;}
+
+/* ---------- proyección: un año entero viviendo en ese lugar ---------- */
+var LUG={UYU:'Uruguay',BRL:'Brasil',USD:'dólares'};
+function pnum(s){
+  if(s===null||s===undefined)return null;
+  if(typeof s==='number')return isFinite(s)&&s>=0?s:null;
+  var t=String(s).trim().replace(/\s/g,'');if(t==='')return null;
+  if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');
+  else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');
+  var n=parseFloat(t);return isFinite(n)&&n>=0?n:null;
+}
+function pKey(cur,c){return cur+'|'+c;}
+function edVal(cur,c,i){var e=S.ed[pKey(cur,c)],n=e?pnum(e[i]):null;return n!==null?n:realArr(cur,c)[i];}
+function refOn(cur,c,i){
+  var o=S.ref[pKey(cur,c)],v=edVal(cur,c,i);
+  if(o&&o[i]!==undefined)return !!o[i];
+  var mode=modoOf(cur,c),cov=COV[cur];
+  return v>0&&(mode==='S'||mode==='M'||!cov||cov.indexOf(MESES[i])>=0);
+}
+function ovNum(cur,c,f){var o=S.ov[pKey(cur,c)];return o?pnum(o[f]):null;}
+function pDefaultInc(cur,c){return modoOf(cur,c)!=='P'&&(sum(realArr(cur,c))>0||(EST[pKey(cur,c)]||0)>0);}
+var OBS={'Transferencias a personas':1};
+function esObs(c){return !!OBS[c];}
+function pInc(cur,c){if(OBS[c])return false;var v=S.pr[pKey(cur,c)];return v===undefined?pDefaultInc(cur,c):!!v;}
+function nAlta(cur){return cur==='BRL'?sum(S.temp):0;}
+function pCalc(cur,c){
+  var mode=modoOf(cur,c),real=realArr(cur,c),tot=sum(real),bud=EST[pKey(cur,c)]||0;
+  var r={mode:mode,tot:tot,bud:bud,nreal:real.filter(function(v){return v>0;}).length,ref:[],typ:null,annual:0,src:'sin',conf:'sin dato',na:0,nb:12,lo:0,hi:0,mixed:false};
+  if(mode==='P'||mode==='A'){
+    var o=ovNum(cur,c,'anual');
+    if(o!==null){r.annual=o;r.src='edit';}
+    else if(mode==='A'&&tot<=0&&bud>0){r.annual=bud;r.src='pres';}
+    else{r.annual=tot;r.src=tot>0?'real':'sin';}
+    r.conf=r.src==='edit'?'tu valor':r.src==='pres'?'estimado':r.src==='sin'?'sin dato':mode==='A'?'media':'puntual';
+    r.lo=r.hi=r.annual;
+    return r;
+  }
+  var ref=[];for(var i=0;i<12;i++)if(refOn(cur,c,i))ref.push(i);
+  r.ref=ref;
+  var pat=null;if(mode==='M')ref.forEach(function(i){var v=edVal(cur,c,i);if(pat===null||v>pat.v)pat={i:i,v:v};});
+  r.pat=pat;
+  var by={alta:[],baja:[]};ref.forEach(function(i){by[season(cur,i)].push(edVal(cur,c,i));});
+  var av={alta:by.alta.length?sum(by.alta)/by.alta.length:null,baja:by.baja.length?sum(by.baja)/by.baja.length:null};
+  function typ(st){
+    var o2=ovNum(cur,c,st);if(o2!==null)return {v:o2,src:'edit'};
+    if(pat)return {v:pat.v,src:'patron'};
+    if(av[st]!==null)return {v:av[st],src:'prom'};
+    if(bud>0)return {v:bud/12,src:'pres'};
+    if(st==='alta'&&av.baja!==null)return {v:av.baja,src:'otra'};
+    return {v:0,src:'sin'};
+  }
+  r.typ={alta:typ('alta'),baja:typ('baja')};
+  r.na=nAlta(cur);r.nb=12-r.na;
+  var wb=r.nb*r.typ.baja.v,wa=r.na*r.typ.alta.v;
+  r.annual=wb+wa;
+  r.src=r.annual>0?r.typ[wa>wb?'alta':'baja'].src:'sin';
+  r.mixed=r.na>0&&r.nb>0&&r.typ.alta.src!==r.typ.baja.src&&wa>0&&wb>0;
+  var lo=0,hi=0;
+  ['baja','alta'].forEach(function(st){
+    var n=st==='baja'?r.nb:r.na,t=r.typ[st],a=by[st];
+    if(!n)return;
+    if(t.src==='patron'){var allv=by.alta.concat(by.baja);lo+=n*sum(allv)/allv.length;hi+=n*t.v;}
+    else if(t.src==='prom'&&a.length){lo+=n*Math.min.apply(null,a);hi+=n*Math.max.apply(null,a);}
+    else{lo+=n*t.v;hi+=n*t.v;}
+  });
+  r.lo=lo;r.hi=hi;
+  var nr=ref.length;
+  r.conf=r.annual<=0?'sin dato':r.src==='edit'?'tu valor':r.src==='prom'?(nr>=6?'alta':nr>=3?'media':'baja'):r.src==='patron'?(nr>=3?'media':'baja'):'estimado';
+  return r;
+}
+function pf(c){return (1+(S.adj[CAT[c][1]]||0)/100)*(1+(S.infl||0)/100);}
+function pAmt(cur,c){return pInc(cur,c)?pCalc(cur,c).annual*pf(c):0;}
+function fijosOf(cur){return S.fijos.filter(function(f){return f.cur===cur;});}
+function fijoAnual(f){var m=pnum(f.monto),n=pnum(f.meses);return (m||0)*Math.max(0,Math.min(12,n===null?12:n));}
+function pFijos(cur){return sum(fijosOf(cur),fijoAnual);}
+function pTotal(cur){return sum(CATSBY[cur],function(c){return pAmt(cur,c);})+pFijos(cur);}
+function pRealAll(cur){return sum(CATSBY[cur],function(c){return amtReal(cur,c);});}
+function pRealInc(cur){return sum(CATSBY[cur].filter(function(c){return pInc(cur,c);}),function(c){return amtReal(cur,c);});}
+function pMonthTyp(cur){
+  var b=0,a=0;
+  CATSBY[cur].forEach(function(c){
+    if(!pInc(cur,c))return;
+    var r=pCalc(cur,c),f=pf(c);
+    if(r.mode!=='A'&&r.mode!=='P'){b+=r.typ.baja.v*f;a+=r.typ.alta.v*f;}
+    else{b+=r.annual*f/12;a+=r.annual*f/12;}
+  });
+  fijosOf(cur).forEach(function(f){var m=fijoAnual(f)/12;b+=m;a+=m;});
+  return {baja:b,alta:a};
+}
+var CONFTXT={alta:'Datos sólidos',media:'Datos suficientes',baja:'Pocos datos',estimado:'Estimado','tu valor':'Tu valor','sin dato':'Sin dato',puntual:'Lo pagado'};
+var CONFCLS={alta:'c-alta',media:'c-media',baja:'c-baja',estimado:'c-est','tu valor':'c-tu','sin dato':'c-sin',puntual:'c-pun'};
+function srcTxt(s){return {patron:'mes patrón',prom:'promedio',pres:'presupuesto de referencia',edit:'valor que pusiste',otra:'promedio de fuera de temporada',real:'lo pagado',sin:'sin dato'}[s]||s;}
+function basisBadge(r){
+  if(r.src==='sin')return 'Sin dato';
+  if(r.mode!=='A'&&r.mode!=='P'){
+    if(r.mixed)return 'Mixto, ver detalle';
+    if(r.src==='patron'&&r.pat)return 'Mes patrón: '+MABR[r.pat.i];
+    if(r.src==='prom')return 'Promedio de '+r.ref.length+(r.ref.length===1?' mes':' meses');
+    return {pres:'Presupuesto',edit:'Tu valor',otra:'Promedio de otra época'}[r.src]||r.src;
+  }
+  return {real:'Lo pagado',pres:'Presupuesto',edit:'Tu valor'}[r.src]||r.src;
+}
+function mesesDe(cur,st){var a=[];for(var i=0;i<12;i++)if(season(cur,i)===st)a.push(MABR[i]);return a.join(', ');}
+function pLines(cur,c,r){
+  var L=[],k=pKey(cur,c),real=realArr(cur,c),lug=LUG[cur],m=function(v){return money(v,cur);};
+  var plur=function(n,a,b){return n+' '+(n===1?a:b);};
+  L.push('Gastado de verdad el año anterior ('+PER+'): '+(r.tot>0?m(r.tot)+' en '+plur(r.nreal,'mes','meses')+' con pago.':'no hay pagos cargados.'));
+  if(r.mode==='P'){
+    L.push('Es un gasto puntual (obra, materiales de la temporada, viaje o arreglo): ocurre en un momento y promediarlo en los 12 meses lo falsearía. Por eso viene sin tildar. Si lo tildás, la proyección repite lo que se gastó el año anterior'+(r.tot>0?' ('+m(r.tot)+')':'')+'.');
+    if(r.src==='edit')L.push('Pusiste un valor propio para el año: '+m(r.annual)+'.');
+    return L;
+  }
+  if(r.mode==='A'){
+    L.push(r.src==='pres'?'Es un gasto anual y no hay pago cargado: se usa el presupuesto de referencia ('+m(r.bud)+'). Es un estimado, no un gasto verificado.':r.src==='edit'?'Es un gasto anual: usás el valor que pusiste ('+m(r.annual)+').':'Es un gasto anual: se toma lo pagado en el año ('+m(r.tot)+') tal cual, sin promediar.');
+    return L;
+  }
+  L.push(r.mode==='M'?'Mes patrón: son compras de supermercado, el mantenimiento de la casa. Se toma como referencia el mes en que más se gastó, porque en los otros meses es probable que haya compras que no aparecen en los estados del banco.':r.mode==='S'?'Servicio recurrente: llega una factura cada mes, así que cuentan todos los meses con pago.':'Consumo variable: sólo cuentan los meses con buena carga de movimientos; en los demás lo cargado queda incompleto y bajaría el promedio.');
+  var list=function(idx){return idx.map(function(i){return MABR[i]+' '+m(edVal(cur,c,i));}).join(', ');};
+  var seasonLine=function(label,idx,t){
+    return label+': '+(idx.length?'referencia '+list(idx)+'. ':'sin meses de referencia. ')+(t.src==='sin'?'Sin dato: poné un valor en «Mes típico».':'Mes típico '+m(t.v)+' ('+srcTxt(t.src)+(t.src==='prom'?' de '+plur(idx.length,'mes','meses'):'')+').');
+  };
+  if(r.mode==='M'){
+    L.push(seasonLine('Meses con gasto cargado',r.ref,r.typ.baja));
+    if(r.pat){
+      var avgAll=sum(r.ref.map(function(i){return edVal(cur,c,i);}))/r.ref.length;
+      L.push('El mes patrón es '+MABR[r.pat.i]+' ('+m(r.pat.v)+'). El promedio de los '+plur(r.ref.length,'mes','meses')+' cargados daría '+m(avgAll)+'; el patrón es '+(avgAll>0?Math.round((r.pat.v/avgAll-1)*100)+'% más alto':'más alto')+'.');
+      if(cur==='BRL'&&season(cur,r.pat.i)==='alta'&&r.nb>0)L.push('Ojo: el mes patrón cae en temporada alta. Si fuera de temporada se gasta menos, escribí un valor en «Mes típico fuera de temporada».');
+    }
+  }else if(cur==='BRL'&&r.na>0){
+    L.push(seasonLine('Temporada alta ('+mesesDe(cur,'alta')+')',r.ref.filter(function(i){return season(cur,i)==='alta';}),r.typ.alta));
+    if(r.nb>0)L.push(seasonLine('Fuera de temporada ('+mesesDe(cur,'baja')+')',r.ref.filter(function(i){return season(cur,i)==='baja';}),r.typ.baja));
+  }else L.push(seasonLine('Los 12 meses'+(PAIS[cur]?' en '+lug:''),r.ref,r.typ.baja));
+  var fuera=[];
+  for(var i=0;i<12;i++)if(real[i]>0&&r.ref.indexOf(i)<0){var forced=S.ref[k]&&S.ref[k][i]===0;fuera.push(MABR[i]+' '+m(real[i])+' ('+(forced?'lo descartaste':'mes con pocos pagos cargados')+')');}
+  if(fuera.length)L.push('Quedan afuera '+(r.mode==='M'?'del cálculo':'del promedio')+': '+fuera.join(', ')+'.');
+  var ed=S.ed[k]||{},eds=Object.keys(ed).filter(function(i){return pnum(ed[i])!==null;}).map(function(i){return MABR[i]+' de '+m(real[i])+' a '+m(pnum(ed[i]));});
+  if(eds.length)L.push('Corregiste valores (sólo cambian la proyección, no lo gastado): '+eds.join(', ')+'.');
+  L.push(cur==='BRL'&&r.na>0?'Año entero en Brasil: '+plur(r.nb,'mes','meses')+' fuera de temporada × '+m(r.typ.baja.v)+' + '+plur(r.na,'mes','meses')+' de temporada × '+m(r.typ.alta.v)+' = '+m(r.annual)+'.':'Año entero'+(PAIS[cur]?' en '+lug:'')+': 12 meses × '+m(r.typ.baja.v)+' = '+m(r.annual)+'.');
+  if(r.src==='patron'&&r.hi>r.lo+0.5)L.push('Entre el promedio de los meses cargados y el mes patrón, el año quedaría entre '+m(r.lo)+' y '+m(r.hi)+'.');
+  else if(r.src==='prom'&&r.hi>r.lo+0.5)L.push('Según el mes más bajo y el más alto de referencia, el año quedaría entre '+m(r.lo)+' y '+m(r.hi)+'.');
+  var f=pf(c);
+  if(Math.abs(f-1)>0.0005)L.push('Con los ajustes del escenario (×'+f.toFixed(2).replace('.',',')+') queda en '+m(r.annual*f)+'.');
+  if(r.tot>0&&r.annual>0){var d=r.annual/r.tot-1;L.push('Contra lo pagado el año anterior: '+(d>=0?'+':'−')+pct(Math.abs(d))+(r.nreal<12?' (lo pagado cubre '+r.nreal+' de 12 meses; la proyección completa el año).':'.'));}
+  if(NOTAS[k])L.push('Nota: '+NOTAS[k]);
+  return L;
+}
+
+/* ---------- tooltip ---------- */
+var tip=$('#tip');
+document.addEventListener('pointermove',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;
+  if(!t){tip.hidden=true;return;}
+  tip.textContent=t.getAttribute('data-tip');tip.hidden=false;
+  var w=tip.offsetWidth,h=tip.offsetHeight;
+  var x=Math.min(e.clientX+12,window.innerWidth-w-8),y=e.clientY+16;
+  if(y+h>window.innerHeight-8)y=e.clientY-h-12;
+  tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';
+});
+document.addEventListener('pointerleave',function(){tip.hidden=true;});
+
+/* ---------- barra lateral y calendario ---------- */
+function renderSide(){
+  $('#monseg').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.m===S.mon));});
+  $('#blk').innerHTML=BLOQUES.map(function(b){return '<button class="chip" data-b="'+esc(b)+'" aria-pressed="'+(S.blk[b]?'true':'false')+'">'+esc(b)+'</button>';}).join('');
+  var cats=CATSBY[S.mon],html='<p class="note" style="margin:0 0 6px">'+(isProj()?'Proyección de un año':'Gastado de verdad en 12 meses')+' ('+S.mon+')</p>';
+  GRUPOS.forEach(function(g){
+    var cs=Object.keys(CAT).filter(function(c){return CAT[c][0]===g&&cats.indexOf(c)>=0;});
+    if(!cs.length)return;
+    var on=cs.filter(function(c){return !S.catOff[c];}).length;
+    var gt=sum(cs,function(c){return amt(S.mon,c);});
+    html+='<div class="grp"><div class="grow"><label><input type="checkbox" data-g="'+esc(g)+'" '+(on===cs.length?'checked':'')+' data-mix="'+(on>0&&on<cs.length?1:0)+'"><span class="nm">'+esc(g)+'</span></label><span class="amt num">'+(gt?fmt(gt):'—')+'</span></div>';
+    cs.forEach(function(c){
+      var a=amt(S.mon,c);
+      html+='<div class="crow'+(a?'':' zero')+'"><label><input type="checkbox" data-c="'+esc(c)+'" '+(S.catOff[c]?'':'checked')+'><span class="nm" title="'+esc(c)+'">'+esc(c)+'</span></label><span class="amt num">'+(a?fmt(a):'—')+'</span><button class="nd" data-n="'+esc(c)+'" data-v="'+nd(c)+'" title="Necesidad o deseo" aria-label="'+esc(c)+': '+(nd(c)==='N'?'necesidad':'deseo')+'">'+nd(c)+'</button></div>';
+    });
+    html+='</div>';
+  });
+  $('#cats').innerHTML=html;
+  $('#cats').querySelectorAll('input[data-mix="1"]').forEach(function(i){i.indeterminate=true;});
+}
+function renderCal(){
+  var t='<thead><tr><th></th>'+MABR.map(function(m,i){return '<th>'+m+(i===0?' 25':'')+'</th>';}).join('')+'</tr></thead><tbody>';
+  [['UY','En Uruguay'],['BR','En Brasil'],['T','Temporada alta en Brasil']].forEach(function(r){
+    t+='<tr><td>'+r[1]+'</td>';
+    for(var i=0;i<12;i++){
+      var on=r[0]==='T'?S.temp[i]:S.pres[r[0]][i];
+      t+='<td'+(r[0]==='T'&&on?' class="alta"':'')+'><input type="checkbox" data-cal="'+r[0]+'" data-i="'+i+'" '+(on?'checked':'')+' aria-label="'+r[1]+' '+MABR[i]+'"></td>';
+    }
+    t+='</tr>';
+  });
+  $('#caltbl').innerHTML=t+'</tbody>';
+}
+
+/* ---------- indicadores ---------- */
+function monthTotals(cur){
+  var out=ZERO.map(function(){return {r:0,p:0};});
+  selCats(cur).forEach(function(c){mArr(cur,c).forEach(function(m,i){out[i].r+=m.r;out[i].p+=m.p;});});
+  return out;
+}
+function tileH(l,v,s,hero,cls){return '<div class="kpi'+(hero?' hero':'')+(cls?' '+cls:'')+'"><p class="lab" style="margin:0">'+l+'</p><div class="v num">'+v+'</div><div class="s">'+s+'</div></div>';}
+
+
+/* ---------- control mes a mes: supuestos para los meses sin datos ---------- */
+var HABITUAL={'Alimentación':1,'Combustible':1};
+var SUPC={sig:'',m:{}};
+var MESLAB=MESES.map(function(m){return MESN[+m.slice(5)-1]+' '+m.slice(0,4);});
+function supSig(){return [S.conFact?1:0,S.ctlMet,S.ctlBajos?1:0,JSON.stringify(S.pres),JSON.stringify(S.temp),JSON.stringify(S.modo)].join('|');}
+function presOf(cur,i){var m=cur==='UYU'?S.pres.UY:cur==='BRL'?S.pres.BR:null;return m?!!m[i]:null;}
+function mediana(a){var b=a.slice().sort(function(x,y){return x-y;}),n=b.length;return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2;}
+function supOf(cur,c){
+  var sg=supSig();if(SUPC.sig!==sg)SUPC={sig:sg,m:{}};
+  var k=cur+'|'+c;if(!SUPC.m[k])SUPC.m[k]=supCalc(cur,c);
+  return SUPC.m[k];
+}
+function supCalc(cur,c){
+  var raw=realArr(cur,c),mode=modoOf(cur,c),i,j,paid=[];
+  var R={kind:'activo',sup:[],st:[],how:[],est:[],cad:0,nota:''};
+  for(i=0;i<12;i++){R.sup.push(0);R.est.push(0);R.how.push('');R.st.push(raw[i]>0?'ok':'');if(raw[i]>0)paid.push(i);}
+  if(factOn(cur+'|'+c))for(i=0;i<12;i++)if(FACT[cur+'|'+c][i]!=null&&raw[i]>0)R.st[i]='fact';
+  if(esObs(c)){R.kind='obs';R.nota='Es una observación a revisar: no se completa.';return R;}
+  if(mode==='P'||mode==='A'){R.kind='noaplica';R.nota=(mode==='P'?'Gasto puntual':'Gasto anual')+': no se espera todos los meses, así que no se completa.';return R;}
+  if(mode==='C'&&!HABITUAL[c]){R.kind='irregular';R.nota='Gasto irregular: no se espera todos los meses, así que no se completa.';return R;}
+  var usdCov=[];
+  if(cur==='USD'&&mode==='S'&&CATSBY.UYU.indexOf(c)>=0&&modoOf('UYU',c)==='S'){R.kind='otramoneda';R.nota='Es el mismo servicio que en pesos: los meses que se pagaron en dólares cuentan como pagados en Uruguay, y por eso no se completa en dólares.';return R;}
+  if(cur==='UYU'&&mode==='S'&&CATSBY.USD.indexOf(c)>=0&&modoOf('USD',c)==='S'){var ru=realArr('USD',c);for(i=0;i<12;i++)if(ru[i]>0)usdCov[i]=ru[i];}
+  var bud=EST[pKey(cur,c)]||0;
+  if(!paid.length&&!(bud>0&&mode==='S')){R.kind='sindatos';R.nota='No tiene ningún pago cargado: no hay base para estimar nada.';return R;}
+  var exp=[],cad=0;
+  var pr2=function(k){var a=presOf(cur,k);if(a===null)return null;return a||(k>0&&presOf(cur,k-1)===true);};
+  var stOf=function(k){return mode==='S'?pr2(k):presOf(cur,k);};
+  if(mode==='S'){
+    var fuera=paid.filter(function(k){return pr2(k)===false;}).length>0;
+    var siempre=presOf(cur,0)===null||fuera;
+    if(paid.length>=3){var d=paid[1]-paid[0],ok=d>=2;for(j=2;j<paid.length;j++)if(paid[j]-paid[j-1]!==d)ok=false;if(ok)cad=d;}
+    for(i=0;i<12;i++)exp.push(cad?((i-paid[0])%cad+cad)%cad===0:(siempre||pr2(i)===true));
+    R.cad=cad;
+    R.nota=cad?'Se paga cada '+cad+' meses: sólo se completan los meses que tocan.':!siempre?'Sólo tiene pagos en los meses en que estuvieron (o el mes siguiente, cuando llega la factura): se espera sólo en esos meses.':presOf(cur,0)!==null?'Tiene pagos también en meses en que no estuvieron: se espera todos los meses.':'Llega todos los meses.';
+  }else{
+    for(i=0;i<12;i++)exp.push(presOf(cur,i)===true);
+    R.nota='Gasto de consumo: se espera en los meses en que estuvieron en el país.';
+  }
+  var met=S.ctlMet==='auto'?(mode==='M'?'max':'med'):S.ctlMet;
+  var NM={max:'el mes de mayor gasto',prom:'el promedio',med:'la mediana'};
+  function pick(v){return met==='max'?Math.max.apply(null,v):met==='prom'?sum(v)/v.length:mediana(v);}
+  function est(i){
+    var st=stOf(i),pool=paid.filter(function(k){return stOf(k)===st&&(cur!=='BRL'||season(cur,k)===season(cur,i));});
+    var lab=st===false?'meses sin estar allá':st===true?'meses estando allá':'meses con pago';
+    if(pool.length<2)pool=paid.filter(function(k){return stOf(k)===st;});
+    if(pool.length>=2)return {v:pick(pool.map(function(k){return raw[k];})),how:NM[met]+' de '+pool.length+' '+lab};
+    if(st===false&&paid.length>=2)return {v:Math.min.apply(null,paid.map(function(k){return raw[k];})),how:'el pago más bajo del año (faltan meses sin estar allá para comparar)'};
+    if(paid.length>=2)return {v:pick(paid.map(function(k){return raw[k];})),how:NM[met]+' de '+paid.length+' meses con pago'};
+    if(bud>0&&mode==='S')return {v:bud/12,how:'el presupuesto de referencia ÷ 12 (casi no hay pagos cargados)'};
+    return null;
+  }
+  for(i=0;i<12;i++){
+    if(raw[i]>0){
+      if(exp[i]&&mode!=='S'){var e=est(i);if(e&&raw[i]<0.25*e.v){R.st[i]='bajo';R.est[i]=e.v;R.how[i]=e.how;if(S.ctlBajos)R.sup[i]=e.v-raw[i];}}
+      continue;
+    }
+    if(usdCov[i]){R.st[i]='usd';R.how[i]='Se pagó en la cuenta en dólares: U$S '+fmt(usdCov[i])+' (se cuenta como pagado en Uruguay).';continue;}
+    if(exp[i]){var e2=est(i);if(e2){R.st[i]='falta';R.sup[i]=e2.v;R.est[i]=e2.v;R.how[i]=e2.how;}else R.st[i]='sinbase';}
+    else R.st[i]=cad?'cadencia':(presOf(cur,i)===false?'ausente':'noesp');
+  }
+  return R;
+}
+function supTotal(cur,sel){return sum(sel?selCats(cur):CATSBY[cur],function(c){return sum(supOf(cur,c).sup);});}
+function supLines(cur,c){
+  var R=supOf(cur,c),f=[],b=[],how='',i;
+  for(i=0;i<12;i++){
+    if(R.st[i]==='falta'){f.push(MABR[i]+' ≈'+money(R.sup[i],cur));if(!how)how=R.how[i];}
+    else if(R.st[i]==='bajo'){b.push(MABR[i]+' '+money(realArr(cur,c)[i],cur)+(R.sup[i]>0?' (completado a ≈'+money(R.est[i],cur)+')':''));if(!how)how=R.how[i];}
+  }
+  if(!f.length&&!b.length)return '';
+  return '<p class="note" style="margin:0"><b>Supuestos:</b> '+(f.length?'faltaba el pago de '+f.join(', ')+(S.conSup?' (incluido en el total)':'')+'. ':'')+(b.length?'Parecen incompletos: '+b.join(', ')+'. ':'')+'Estimado con '+how+'. Detalle en «Control mes a mes».</p>';
+}
+var ESTLAB={ok:['Cargado','ok'],fact:['Factura del mail','ok'],falta:['Faltaba: completado','pj'],bajo:['Parece incompleto','pj'],sinbase:['Falta, sin base para estimar','c-sin'],usd:['Pagado en dólares','ok'],ausente:['No estuvieron: no se espera','c-sin'],noesp:['No se espera','c-sin'],cadencia:['No toca este mes','c-sin'],'':['—','c-sin']};
+function supBar(){
+  var cur=S.mon,t=supTotal(cur,true);
+  var ft=factTotal(cur,true);
+  return '<div class="supbar"><label><input type="checkbox" id="factchk"'+(S.conFact?' checked':'')+'> '+tx('facturasEtiqueta')+'</label><span class="note" style="margin:0">'+(cur==='BRL'?(S.conFact?'Luz y agua de Brasil salen de las facturas, mes por mes ('+(ft>=0?'+':'−')+money(Math.abs(ft),cur)+' respecto de lo que traían los extractos). Marcadas con ◆.':'Con esto apagado, luz y agua de Brasil vuelven a ser sólo lo que traen los extractos.'):'Sólo cambia Brasil (reales).')+'</span></div><div class="supbar"><label><input type="checkbox" id="supchk"'+(S.conSup?' checked':'')+'> Completar con supuestos los meses sin datos</label><span class="note" style="margin:0">'+(t>0.5?(S.conSup?'Las cifras de esta planilla incluyen ':'Sin incluir, habría ')+money(t,cur)+' de supuestos (≈, con trama).':'No hay meses para completar con las categorías encendidas.')+'</span></div>';
+}
+function viewControl(){
+  var cur=S.mon,i=S.ctlMes,cs=CATSBY[cur];
+  var opts=MESLAB.map(function(m,k){return '<option value="'+k+'"'+(k===i?' selected':'')+'>'+m+'</option>';}).join('');
+  var h='<div class="ctlrow"><button class="link" data-ctlmes="'+((i+11)%12)+'" aria-label="Mes anterior">◀</button><label>Mes <select id="ctl-mes">'+opts+'</select></label><button class="link" data-ctlmes="'+((i+1)%12)+'" aria-label="Mes siguiente">▶</button>'+
+    '<label>Cómo estimar <select id="ctl-met"><option value="auto"'+(S.ctlMet==='auto'?' selected':'')+'>Automático</option><option value="med"'+(S.ctlMet==='med'?' selected':'')+'>Mediana de los meses cargados</option><option value="prom"'+(S.ctlMet==='prom'?' selected':'')+'>Promedio de los meses cargados</option><option value="max"'+(S.ctlMet==='max'?' selected':'')+'>El mes de mayor gasto</option></select></label>'+
+    '<label><input type="checkbox" id="ctl-bajos"'+(S.ctlBajos?' checked':'')+'> Completar también los meses que parecen incompletos</label></div>';
+  var tc=0,ts=0,nsup=0,rows='';
+  BLOQUES.forEach(function(b){
+    var list=cs.filter(function(c){return CAT[c][1]===b;});
+    if(!list.length)return;
+    rows+='<tr><td colspan="7" class="dsec" style="font-weight:600">'+esc(b)+'</td></tr>';
+    list.forEach(function(c){
+      var R=supOf(cur,c),raw=realArr(cur,c)[i],ld=rawArr(cur,c)[i],fa=isFact(cur,c,i),sp=R.sup[i],st=R.st[i];
+      tc+=raw;ts+=sp;if(sp>0)nsup++;
+      var lab=R.kind==='activo'?ESTLAB[st]||ESTLAB['']:R.kind==='sindatos'?['Sin ningún pago cargado','c-sin']:R.kind==='otramoneda'?['Ya cuenta en pesos','c-sin']:['No se completa','c-sin'];
+      rows+='<tr'+(sp>0?' class="supc"':'')+'><td>'+esc(c)+'</td><td class="num">'+(ld>0?money(ld,cur):'—')+'</td><td class="num">'+(fa?'<b>◆ '+money(raw,cur)+'</b><br><span class="dim" style="font-size:11px">'+(FACTPAGO[cur+'|'+c]&&FACTPAGO[cur+'|'+c][i]?'pago ya cargado ✓':'pago no cargado')+'</span>':'—')+'</td><td><span class="badge '+lab[1]+'">'+lab[0]+'</span></td><td class="num">'+(sp>0?'<b>≈'+money(sp,cur)+'</b>':'—')+'</td><td class="num">'+(raw+sp>0?money(raw+sp,cur):'—')+'</td><td style="text-align:left;white-space:normal;font-size:12px;color:var(--ink2)">'+(st==='fact'?'Factura real del mes de consumo'+(ld>0?'; los extractos traían '+money(ld,cur)+(Math.abs(ld-raw)<1?' (la misma)':''):'; no estaba en los extractos'):st==='usd'?esc(R.how[i]):sp>0||st==='bajo'?'Con '+esc(R.how[i])+(st==='bajo'&&!sp?' (valor esperado ≈'+money(R.est[i],cur)+'; no se completó)':''):esc(R.kind==='activo'?'':R.nota))+'</td></tr>';
+    });
+  });
+  h+='<h3 style="margin:6px 0 6px">'+MESLAB[i]+' · '+(PAIS[cur]?(presOf(cur,i)?'estuvieron en '+PAIS[cur]:'no estuvieron en '+PAIS[cur]):'pagos en dólares')+(cur==='BRL'&&S.temp[i]?' · temporada alta':'')+'</h3>';
+  h+='<div class="tbl"><table class="cmp ctlt"><thead><tr><th>Gasto</th><th>Cargado en extractos</th><th>Factura (mail)</th><th>Estado</th><th>Supuesto</th><th>Total del mes</th><th>Cómo se estimó</th></tr></thead><tbody>'+rows+
+    '<tr class="tot"><td>Total del mes</td><td class="num">'+money(sum(cs,function(c){return rawArr(cur,c)[i];}),cur)+'</td><td></td><td></td><td class="num">'+(ts>0?'≈'+money(ts,cur):'—')+'</td><td class="num">'+money(tc+ts,cur)+'</td><td></td></tr></tbody></table></div>';
+  h+='<p class="note">'+(nsup?nsup+(nsup===1?' gasto lleva':' gastos llevan')+' un supuesto este mes ('+money(ts,cur)+', '+pct(tc+ts>0?ts/(tc+ts):0)+' del total del mes). ':'No hay supuestos este mes. ')+'Un supuesto no es un pago verificado: es lo que habría sido razonable que se gastara, ya que ese gasto salió de algún recurso que no está en el sistema.</p>';
+  // matriz del año
+  h+='<h3 style="margin:20px 0 6px">Todo el año de un vistazo</h3><p class="note" style="margin:0 0 6px">Cada celda es lo cargado; con <b>◆</b>, la factura real del mail; con <b>≈</b> y trama, lo completado con un supuesto. «·» es un mes en que no se espera ese gasto y «?» un mes que falta y no tiene base para estimar. Tocá un mes para verlo arriba.</p>';
+  h+='<div class="tbl"><table class="cmp mx"><thead><tr><th>Gasto</th>'+MABR.map(function(m,k){return '<th class="'+(k===i?'selm':'')+'"><button data-ctlmes="'+k+'">'+m+'</button></th>';}).join('')+'<th>Completado</th></tr></thead><tbody>';
+  var findings=[];
+  cs.forEach(function(c){
+    var R=supOf(cur,c),raw=realArr(cur,c),n=0;
+    h+='<tr><td>'+esc(c)+'</td>';
+    for(var k=0;k<12;k++){
+      var cell,cls=k===i?'selm':'';
+      if(R.sup[k]>0){cell='≈'+kfmt(raw[k]+R.sup[k]);cls+=' supc';n++;}
+      else if(raw[k]>0)cell=kfmt(raw[k])+(R.st[k]==='bajo'?'<sup>!</sup>':'')+(R.st[k]==='fact'?'<sup>◆</sup>':'');
+      else if(R.st[k]==='usd')cell='<span class="dim">u$s</span>';
+      else if(R.st[k]==='sinbase')cell='?';
+      else cell='<span class="dim">·</span>';
+      h+='<td class="num '+cls+'">'+cell+'</td>';
+    }
+    h+='<td class="num">'+(R.kind==='activo'?(n?n+(n===1?' mes':' meses'):'—'):'<span class="dim">no aplica</span>')+'</td></tr>';
+    if(R.kind==='activo'&&(n||R.st.indexOf('sinbase')>=0||R.st.indexOf('bajo')>=0))findings.push(c);
+  });
+  h+='</tbody></table></div><p class="note"><sup>!</sup> mes cargado que parece incompleto (menos de un cuarto de lo habitual).</p>';
+  // hallazgos
+  h+='<h3 style="margin:20px 0 6px">Qué se revisó y qué se supuso</h3><ul class="why">';
+  var any=false;
+  cs.forEach(function(c){
+    var R=supOf(cur,c);
+    if(R.kind==='sindatos'){h+='<li><b>'+esc(c)+'</b>: sin ningún pago cargado; no hay base para estimar, queda en cero.</li>';any=true;return;}
+    if(R.kind==='otramoneda'){h+='<li><b>'+esc(c)+'</b>: es el mismo servicio que en pesos; no se completa en dólares.</li>';any=true;return;}
+    if(R.kind!=='activo')return;
+    var f=supLines(cur,c);
+    var sb=[];for(var k=0;k<12;k++)if(R.st[k]==='sinbase')sb.push(MABR[k]);
+    if(f||sb.length){h+='<li><b>'+esc(c)+'</b> — '+esc(R.nota)+' '+f.replace(/<\/?p[^>]*>/g,'')+(sb.length?' Faltan sin base para estimar: '+sb.join(', ')+'.':'')+'</li>';any=true;}
+  });
+  if(!any)h+='<li>No hay meses que completar con las categorías de esta moneda.</li>';
+  h+='</ul>';
+  return h;
+}
+
+/* ---------- explicaciones «cómo se hizo» ---------- */
+var OPENM={};
+function metodo(id,html,titulo){return '<details class="metodo" data-mid="'+id+'"'+(OPENM[id]?' open':'')+'><summary>'+(titulo||'Cómo se hizo esta planilla')+'</summary><div class="mbody">'+html+'</div></details>';}
+document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d.dataset.mid)OPENM[d.dataset.mid]=d.open;},true);
+var FUENTE_TXT=tx('fuente');
+function covTxt(cur){var cv=COV[cur];return cv?cv.map(function(t){return MABR[MESES.indexOf(t)];}).join(', '):null;}
+var VMET={
+  detalle:function(){var cv=covTxt(S.mon);return '<p>'+FUENTE_TXT+'</p><p>Cada fila es un gasto (categoría) y cada barra, un mes de '+PER+'. «Pagado» suma los pagos reales del año; «Meses con pago» cuenta los meses con al menos un pago; «Promedio» es lo pagado dividido los meses con pago (no por 12). '+(cv?'Las barras claras son meses con pocos pagos cargados ('+(S.mon==='BRL'?'en reales sólo están bien cargados '+cv:'en esta moneda están bien cargados '+cv)+'): no significan que no se gastó, sino que faltan datos.':'En esta moneda no hay un criterio de cobertura por mes.')+' Las categorías apagadas a la izquierda no entran en los totales de las demás pantallas.</p>';},
+  torta:function(){return '<p>'+FUENTE_TXT+'</p><p>Suma lo pagado de las categorías encendidas a la izquierda y lo agrupa como elijas (bloque, grupo, tipo de gasto, necesidad o deseo, categoría). Cada porción es el total del grupo ÷ el total general. Por categoría se muestran las 7 mayores y el resto se junta en «Resto». Es siempre lo realmente pagado: no hay proyección en esta pantalla.</p>';},
+  meses:function(){var cv=covTxt(S.mon);return '<p>'+FUENTE_TXT+'</p><p>Para cada mes suma lo pagado de las categorías encendidas y lo apila por bloque. '+(cv?'Los meses con pocos pagos cargados ('+(12-cv.split(', ').length)+' de 12) quedan marcados porque su barra es más baja por falta de datos, no por menos gasto.':'')+' No se completa ni se estima ningún mes: lo que no está cargado figura como cero.</p>';},
+  cruce:function(){return '<p>'+FUENTE_TXT+'</p><p>Cruza dos dimensiones a elección (filas y columnas). Cada celda suma lo pagado de las categorías encendidas que cumplen las dos condiciones a la vez. Cuanto más oscura, más plata; las cifras con k son miles y con M millones. Es lo realmente pagado, sin proyectar.</p>';},
+  pareto:function(){return '<p>'+FUENTE_TXT+'</p><p>Ordena las categorías encendidas de mayor a menor gasto pagado y va acumulando el porcentaje sobre el total. Las que están en azul son las que, juntas, llegan al 80% (regla de Pareto); el corte se hace en la primera categoría que lo supera. Sólo usa lo pagado.</p>';},
+  control:function(){return '<p>'+FUENTE_TXT+'</p><p>Revisa cada gasto mes por mes antes de armar la planilla. <b>Qué se espera cada mes:</b> un servicio (luz, agua, internet, celulares, suscripciones) llega todos los meses si tiene pagos también en meses en que no estuvieron en ese país; si sólo tiene pagos cuando estaban allá, se espera sólo entonces; si se paga a intervalos fijos (por ejemplo cada dos meses), sólo cuentan los meses que tocan. La alimentación y el combustible se esperan en los meses en que estuvieron en el país. Los gastos puntuales, anuales o irregulares y las transferencias a personas nunca se completan. <b>Qué se supone:</b> cuando un mes esperado no tiene pago, se completa con un valor estimado de los meses cargados que más se le parecen (estando o no estando allá y, en Brasil, de la misma temporada). Por defecto la alimentación usa el mes de mayor gasto, como en la proyección, porque en los otros meses es probable que haya compras fuera de los estados del banco; el resto usa la mediana. Si hay menos de dos meses de comparación se usa el pago más bajo, el presupuesto de referencia ÷ 12 o, si no hay nada, se deja el mes marcado con «?». Un mes cargado con menos de un cuarto de lo habitual se señala como incompleto y sólo se completa si lo pedís. <b>Facturas reales:</b> la luz y el agua de Brasil usan la factura de cada mes (el del vencimiento que figura en el mail), cruzada con los pagos de los extractos por monto y fecha: si el pago ya está cargado no se suma otra vez, y si no está se usa la factura. '+tx('facturasNota')+'<b>Qué no hace:</b> los supuestos no cambian la proyección anual, que sigue usando lo cargado, ni se guardan como pagos: son una capa que se puede sacar con el interruptor de arriba.</p>';},
+  tabla:function(){return '<p>'+FUENTE_TXT+'</p><p>Es la misma base que «Detalle por gasto», en una tabla ordenada por monto: lo pagado en el año, los meses con pago (de 12) y el promedio por mes con pago. «Tipo de gasto» es el método con el que se proyecta esa categoría en la otra pestaña. El total suma sólo las categorías encendidas.</p>';}
+};
+function critTyp(cur,r,t,idx){
+  var m=function(v){return money(v,cur);};
+  var nm=idx.map(function(i){return MABR[i];}).join(', ');
+  if(t.src==='edit')return 'el valor que pusiste ('+m(t.v)+')';
+  if(t.src==='patron')return 'el mes patrón, '+(r.pat?MABR[r.pat.i]:'')+' ('+m(t.v)+')';
+  if(t.src==='prom')return 'el promedio de '+idx.length+(idx.length===1?' mes':' meses')+' ('+nm+') = '+m(t.v);
+  if(t.src==='pres')return 'el presupuesto anual de referencia ÷ 12 = '+m(t.v)+', porque no hay meses de referencia';
+  if(t.src==='otra')return 'el promedio de fuera de temporada ('+m(t.v)+'), porque en temporada no hay datos';
+  return 'sin dato: cuenta cero hasta que pongas un valor';
+}
+function critRubro(cur,c){
+  var r=pCalc(cur,c),m=function(v){return money(v,cur);},s;
+  if(esObs(c))return 'Observación a revisar: no se proyecta nunca; sólo se muestra lo pagado.';
+  var dat=r.tot>0?'Datos: '+m(r.tot)+' pagados en '+r.nreal+(r.nreal===1?' mes':' meses')+'. ':'Datos: no hay pagos cargados. ';
+  if(r.mode==='P'){
+    s='Puntual (no se promedia): ocurre en un momento puntual y promediarlo en 12 meses lo falsearía. '+(r.src==='edit'?'Pusiste un valor propio: '+m(r.annual)+'.':r.tot>0?'Si se tilda, la proyección repite lo pagado el año anterior ('+m(r.tot)+').':'Sin pagos: cuenta cero.');
+  }else if(r.mode==='A'){
+    s='Anual: '+(r.src==='edit'?'usás el valor que pusiste ('+m(r.annual)+')':r.src==='pres'?'no hay pago cargado, se usa el presupuesto de referencia ('+m(r.bud)+'), un estimado no verificado':'se toma lo pagado en el año ('+m(r.tot)+') sin promediar')+'.';
+  }else{
+    var lab={S:'Servicio recurrente (llega todos los meses: cuentan todos los meses con pago)',C:'Consumo variable (cuentan sólo los meses con buena carga de movimientos)',M:'Mes patrón (se toma el mes en que más se gastó, porque en los otros meses puede haber compras fuera de los estados del banco)'}[r.mode];
+    var body;
+    if(r.mode!=='M'&&cur==='BRL'&&r.na>0)body='fuera de temporada, '+critTyp(cur,r,r.typ.baja,r.ref.filter(function(i){return season(cur,i)==='baja';}))+'; en temporada, '+critTyp(cur,r,r.typ.alta,r.ref.filter(function(i){return season(cur,i)==='alta';}));
+    else body='para todo el año, '+critTyp(cur,r,r.typ.baja,r.ref);
+    s=lab+'. Mes típico: '+body+'. Año entero: '+m(r.annual)+'.';
+  }
+  var f=pf(c);
+  if(Math.abs(f-1)>0.0005)s+=' Con los ajustes del escenario: '+m(r.annual*f)+'.';
+  return dat+s;
+}
+function metodoLista(cur){
+  var h='<p>'+FUENTE_TXT+'</p>'+
+   '<p>La proyección parte de lo pagado de '+PER+' y supone un año entero en el lugar elegido. Cada gasto se calcula según su método: <b>servicio recurrente</b> (promedio de todos los meses con pago), <b>consumo variable</b> (promedio de los meses con buena carga), <b>mes patrón</b> (el mes de mayor gasto), <b>anual</b> (lo pagado, sin promediar) y <b>puntual</b> (sin tildar por defecto; si se tilda, repite lo pagado). Si un gasto no tiene pagos pero sí un presupuesto anual de referencia, se usa ese presupuesto ÷ 12 y se marca como estimado. En Brasil se calculan por separado el mes típico de temporada alta y el de fuera de temporada: año = meses fuera de temporada × mes típico + meses de temporada × mes típico de temporada. Los ajustes por bloque y la inflación se aplican después, sobre lo tildado. Las transferencias a personas nunca se proyectan. Cualquier mes o mes típico se puede corregir en el detalle de cada gasto.</p>'+
+   '<p><b>Criterio de cada rubro en '+(PAIS[cur]||'pagos en dólares')+':</b></p><ul>';
+  BLOQUES.forEach(function(b){
+    CATSBY[cur].filter(function(c){return CAT[c][1]===b;}).forEach(function(c){
+      h+='<li><b>'+esc(c)+'</b> <span class="dim">('+b+(esObs(c)?'':pInc(cur,c)?', tildado':', sin tildar')+')</span>: '+esc(critRubro(cur,c))+'</li>';
+    });
+  });
+  return h+'</ul>';
+}
+
+function renderKpis(){
+  var cur=S.mon,pais=PAIS[cur],cats=selCats(cur);
+  var realT=sum(cats,function(c){return amtV(cur,c);});
+  var mt=monthTotals(cur),cv=COV[cur];
+  var okIdx=[];for(var i=0;i<12;i++)if(!cv||cv.indexOf(MESES[i])>=0)okIdx.push(i);
+  var avgOk=okIdx.length?sum(okIdx,function(i){return mt[i].r;})/okIdx.length:0;
+  var pm=pais?(cur==='UYU'?S.pres.UY:S.pres.BR):null,pn=pm?sum(pm):0;
+  var inP=pm&&pn?sum(mt,function(m,i){return pm[i]?m.r:0;})/pn:null;
+  var supT=S.conSup?supTotal(cur,true):0,facT=factTotal(cur,true);
+  var h=tileH(supT>0.5?'Gastado, con supuestos':'Gastado de verdad','<span>'+money(realT)+'</span>','pagos reales de '+PER+', sin proyectar'+(facT>0.5?' · incluye '+money(facT)+' de facturas reales de luz y agua que no estaban en los extractos':'')+(supT>0.5?' · incluye ≈'+money(supT)+' de supuestos ('+pct(realT>0?supT/realT:0)+')':''),true);
+  h+=tileH('Por mes, meses bien cargados',money(avgOk),cv?okIdx.length+' de 12 meses con buena carga':'sin criterio de cobertura en esta moneda');
+  h+=tileH(pais?'Por mes, estando en '+pais:'Por mes estando allá',inP!=null?money(inP):'—',pais?pn+' meses marcados en el calendario':'no tiene calendario');
+  h+=tileH('Meses incompletos',cv?(12-okIdx.length)+' de 12':'—',tx('incompletos'));
+  $('#kpis').innerHTML=h;
+  $('#m-kpis').innerHTML=metodo('kpis','<p>'+FUENTE_TXT+'</p><p><b>Gastado de verdad</b> = suma de los pagos reales de las categorías encendidas'+(S.conSup?', más los supuestos con que se completaron los meses sin datos (ver «Control mes a mes»)':'')+'. <b>Por mes, meses bien cargados</b> = promedio mensual de los meses con buena carga'+(cv?' ('+covTxt(cur)+')':'')+'. <b>Estando en '+(pais||'cada lugar')+'</b> = lo gastado en los meses que tildaste en el calendario, dividido la cantidad de esos meses. <b>Meses incompletos</b> = 12 menos los meses bien cargados. Nada de esto es una proyección.</p>','Cómo se calcularon estas cifras');
+  var b=$('#banner');
+  b.className='banner real';
+  b.innerHTML='<b class="k">Estás viendo lo gastado de verdad.</b> Son los pagos reales cargados de los estados de cuenta, mes por mes, sin ninguna proyección. '+tx('pendienteCarga')+'Para saber cuánto costaría un año entero, mirá «Proyección anual».'+(supT>0.5?' <b>Ojo:</b> los meses sin datos se completaron con un supuesto (marcado con ≈ y con trama): no son pagos verificados. Se pueden sacar con el interruptor de arriba de la planilla.':'');
+}
+
+/* ---------- gráficos ---------- */
+var COLOR_BY_ORDER=function(d,key,rank){var o=dimOrder(d);if(key==='Resto')return 'var(--neutral)';var i=o?o.indexOf(key):rank;return 'var(--s'+(Math.min(Math.max(i,0),6)+1)+')';};
+function pieSvg(items,total){
+  var cx=110,cy=110,r=104,a0=-Math.PI/2,out='<svg viewBox="0 0 220 220" role="img" aria-label="Gráfico de torta">';
+  if(items.length===1){out+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+items[0].color+'" stroke="var(--surface)" stroke-width="2" data-tip="'+esc(items[0].label+': '+money(items[0].v)+' · 100%')+'"/>';}
+  else items.forEach(function(it){
+    var f=it.v/total,a1=a0+f*2*Math.PI;
+    var x1=cx+r*Math.cos(a0),y1=cy+r*Math.sin(a0),x2=cx+r*Math.cos(a1),y2=cy+r*Math.sin(a1);
+    out+='<path d="M'+cx+' '+cy+'L'+x1.toFixed(2)+' '+y1.toFixed(2)+'A'+r+' '+r+' 0 '+(f>0.5?1:0)+' 1 '+x2.toFixed(2)+' '+y2.toFixed(2)+'Z" fill="'+it.color+'" stroke="var(--surface)" stroke-width="2" data-tip="'+esc(it.label+': '+money(it.v)+' · '+pct(f))+'"/>';
+    a0=a1;
+  });
+  return out+'</svg>';
+}
+var UNIT=function(){return isProj()?'Año proyectado':'Gastado de verdad en 12 meses';};
+function viewTorta(){
+  var dims=dimsAvail();if(dims.indexOf(S.dim)<0)S.dim='grupo';
+  var m=group(S.mon,S.dim);
+  var arr=Object.keys(m).map(function(k){return {label:k,v:m[k]};}).filter(function(x){return x.v>0.005;}).sort(function(a,b){return b.v-a.v;});
+  var total=sum(arr,function(x){return x.v;});
+  var head='<div class="row"><label>Agrupar por <select id="dim">'+dims.map(function(k){return '<option value="'+k+'"'+(k===S.dim?' selected':'')+'>'+DIMS[k]+'</option>';}).join('')+'</select></label><span class="badge '+(isProj()?'pj':'ok')+'">'+UNIT()+'</span></div>';
+  if(!arr.length)return head+'<p class="msg">Con estos filtros no hay nada que mostrar en '+S.mon+'. Probá activar más categorías o bloques.</p>';
+  var shown=arr;
+  if(S.dim==='categoria'&&arr.length>7){shown=arr.slice(0,7);shown.push({label:'Resto',v:sum(arr.slice(7),function(x){return x.v;})});}
+  shown.forEach(function(it,i){it.color=COLOR_BY_ORDER(S.dim,it.label,i);});
+  var leg=shown.map(function(it){return '<li><span class="sw" style="background:'+it.color+'"></span><span>'+esc(it.label)+'</span><span class="v num">'+money(it.v)+'</span><span class="p num">'+pct(it.v/total)+'</span></li>';}).join('');
+  return head+'<div class="pie-wrap">'+pieSvg(shown,total)+'<ul class="legend">'+leg+'</ul></div><p class="note">'+(isProj()?'Es una proyección del año, con tu calendario: ':'Es lo realmente pagado: ')+'total '+money(total)+' en '+S.mon+'. '+(S.dim==='categoria'&&arr.length>7?'Se muestran las 7 categorías que más pesan y el resto junto.':'')+'</p>';
+}
+
+function niceMax(v){if(v<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(v))),n=v/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
+function viewMeses(){
+  var cur=S.mon,cv=COV[cur],pais=PAIS[cur];
+  var ser=MESES.map(function(t,i){return {t:t,r:{},p:{},tr:0,tp:0,ok:cv?cv.indexOf(t)>=0:true};});
+  BLOQUES.forEach(function(b){ser.forEach(function(o){o.r[b]=0;o.p[b]=0;});});
+  selCats(cur).forEach(function(c){var b=CAT[c][1];mArr(cur,c).forEach(function(m,i){ser[i].r[b]+=m.r;ser[i].p[b]+=m.p;ser[i].tr+=m.r;ser[i].tp+=m.p;});});
+  var mx=niceMax(Math.max.apply(null,ser.map(function(o){return o.tr+o.tp;}).concat([1])));
+  var W=720,H=318,L=46,R=8,T=14,B=48,pw=W-L-R,ph=H-T-B,step=pw/12,bw=step*0.62;
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gasto por mes">';
+  for(var i=0;i<=4;i++){var y=T+ph-ph*i/4;svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+kfmt(mx*i/4)+'</text>';}
+  var pmask=cur==='UYU'?S.pres.UY:cur==='BRL'?S.pres.BR:null;
+  ser.forEach(function(o,i){
+    var x=L+step*i+(step-bw)/2,acc=0;
+    var tt=MABR[i]+' '+MESES[i].slice(0,4)+(o.ok?'':' · pocos pagos cargados')+(pmask&&pmask[i]?'\nestuvieron en '+pais:'')+'\nPagado: '+money(o.tr)+(isProj()?'\nProyectado: '+money(o.tp):'');
+    svg+='<g data-tip="'+esc(tt)+'" opacity="'+(!isProj()&&!o.ok?0.45:1)+'"><rect x="'+(L+step*i)+'" y="'+T+'" width="'+step+'" height="'+ph+'" fill="transparent"/>';
+    BLOQUES.forEach(function(b,bi){
+      var v=o.r[b];
+      if(v>0){var h=ph*v/mx,y=T+ph-ph*(acc+v)/mx;acc+=v;svg+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(h,0.5).toFixed(1)+'" rx="2" fill="var(--s'+(bi+1)+')" stroke="var(--surface)" stroke-width="2"/>';}
+    });
+    BLOQUES.forEach(function(b,bi){
+      var v=o.p[b];
+      if(v>0){var h=ph*v/mx,y=T+ph-ph*(acc+v)/mx;acc+=v;svg+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(h,0.5).toFixed(1)+'" rx="2" fill="var(--s'+(bi+1)+')" fill-opacity="0.3" stroke="var(--s'+(bi+1)+')" stroke-dasharray="3 2"/>';}
+    });
+    svg+='</g><text x="'+(L+step*i+step/2)+'" y="'+(H-28)+'" text-anchor="middle">'+MABR[i]+(!isProj()&&!o.ok?'·':'')+'</text>';
+    if(pmask)svg+='<text x="'+(L+step*i+step/2)+'" y="'+(H-14)+'" text-anchor="middle" style="font-size:9px;fill:var(--ink2)">'+(pmask[i]?(cur==='UYU'?'UY':'BR'):'')+'</text>';
+    if(cur==='BRL'&&S.temp[i])svg+='<text x="'+(L+step*i+step/2)+'" y="'+(H-3)+'" text-anchor="middle" style="font-size:9px;fill:var(--warn)">alta</text>';
+  });
+  svg+='</svg>';
+  var leg='<ul class="legend" style="flex-direction:row;flex-wrap:wrap;gap:4px 18px;margin-top:8px">'+BLOQUES.map(function(b,i){return '<li style="border:0;padding:2px 0"><span class="sw" style="background:var(--s'+(i+1)+')"></span>'+b+'</li>';}).join('')+(isProj()?'<li style="border:0;padding:2px 0"><span class="sw" style="background:color-mix(in srgb,var(--s1) 30%,transparent);border:1px dashed var(--s1)"></span>Proyectado (rayado)</li>':'')+'</ul>';
+  var okS=ser.filter(function(o){return o.ok;});
+  var avRealAll=sum(ser,function(o){return o.tr;})/12,avOk=okS.length?sum(okS,function(o){return o.tr;})/okS.length:0;
+  var stats='<div class="tools" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div><span class="tag">Pagado, promedio de los 12 meses</span><div class="num" style="font-size:18px;font-family:var(--font-head);margin-top:4px">'+money(avRealAll)+'</div></div>'+
+    (cv?'<div><span class="tag">Pagado, promedio de los '+okS.length+' meses bien cargados</span><div class="num" style="font-size:18px;font-family:var(--font-head);margin-top:4px">'+money(avOk)+'</div></div>':'')+'</div>';
+  return '<div class="chart">'+svg+'</div>'+leg+stats+'<p class="note">'+(isProj()?'Barras sólidas: lo pagado. Barras rayadas: lo proyectado para los meses que estuvieron en el país y no tienen dato. ':'Pagos reales de cada mes. ')+'Debajo de cada mes: '+(pmask?'dónde estaban ('+(cur==='UYU'?'UY':'BR')+') y ':'')+(cur==='BRL'?'la temporada alta. ':'')+(!isProj()?'Los meses más claros y con punto tienen pocos pagos cargados y subestiman el gasto.':'')+'</p>';
+}
+
+function viewCruce(){
+  var dims=dimsAvail();
+  if(dims.indexOf(S.fa)<0)S.fa='categoria';
+  var optsA=dims.map(function(k){return '<option value="'+k+'"'+(k===S.fa?' selected':'')+'>'+DIMS[k]+'</option>';}).join('');
+  var optsB=dims.map(function(k){return '<option value="'+k+'"'+(k===S.fb?' selected':'')+'>'+DIMS[k]+'</option>';}).join('')+'<option value="mes"'+(S.fb==='mes'?' selected':'')+'>Mes</option>';
+  if(S.fb!=='mes'&&dims.indexOf(S.fb)<0)S.fb='mes';
+  var head='<div class="row"><label>Filas <select id="fa">'+optsA+'</select></label><label>Columnas <select id="fb">'+optsB+'</select></label><span class="badge '+(isProj()?'pj':'ok')+'">'+(S.fb==='mes'&&isProj()?'pagado + proyectado':UNIT())+'</span></div>';
+  if(S.fa===S.fb)return head+'<p class="msg">Elegí dos variables distintas para cruzar.</p>';
+  var cur=S.mon,cells={},rt={},ct={},cols,proj_={};
+  if(S.fb==='mes'){
+    cols=MESES.slice();
+    selCats(cur).forEach(function(c){
+      var rk=dimVal(cur,c,S.fa);
+      mArr(cur,c).forEach(function(m,i){var v=m.r+m.p,k=rk+'|'+MESES[i];if(v<=0)return;cells[k]=(cells[k]||0)+v;if(m.p>0)proj_[k]=1;rt[rk]=(rt[rk]||0)+v;ct[MESES[i]]=(ct[MESES[i]]||0)+v;});
+    });
+  }else{
+    selCats(cur).forEach(function(c){var rk=dimVal(cur,c,S.fa),ck=dimVal(cur,c,S.fb),v=amt(cur,c);if(v<=0)return;cells[rk+'|'+ck]=(cells[rk+'|'+ck]||0)+v;rt[rk]=(rt[rk]||0)+v;ct[ck]=(ct[ck]||0)+v;});
+    var oc=dimOrder(S.fb);cols=oc?oc.filter(function(k){return ct[k];}):Object.keys(ct).sort(function(a,b){return ct[b]-ct[a];});
+  }
+  var rowsKeys=Object.keys(rt).filter(function(k){return rt[k]>0.005;}).sort(function(a,b){return rt[b]-rt[a];});
+  if(!rowsKeys.length)return head+'<p class="msg">Con estos filtros no hay datos para cruzar en '+S.mon+'.</p>';
+  var mx=0;Object.keys(cells).forEach(function(k){if(cells[k]>mx)mx=cells[k];});
+  var label=function(c){var i=MESES.indexOf(c);return i>=0?MABR[i]:c;};
+  var t='<div class="tbl"><table><thead><tr><th>'+DIMS[S.fa]+'</th>'+cols.map(function(c){return '<th>'+esc(label(c))+'</th>';}).join('')+'<th>Total</th></tr></thead><tbody>';
+  rowsKeys.forEach(function(rk){
+    t+='<tr><td>'+esc(rk)+'</td>';
+    cols.forEach(function(c){
+      var k=rk+'|'+c,v=cells[k]||0,sh=Math.sqrt(v/mx);
+      t+='<td class="h num" style="background:color-mix(in srgb,var(--s1) '+Math.round(sh*60)+'%,var(--surface));'+(proj_[k]?'font-style:italic':'')+'" '+(v?'data-tip="'+esc(rk+' · '+label(c)+'\n'+money(v)+(proj_[k]?'\nincluye proyección':''))+'"':'')+'>'+(v?kfmt(v):'·')+'</td>';
+    });
+    t+='<td class="num"><b>'+kfmt(rt[rk])+'</b></td></tr>';
+  });
+  t+='<tr class="tot"><td>Total</td>'+cols.map(function(c){return '<td class="num">'+(ct[c]?kfmt(ct[c]):'·')+'</td>';}).join('')+'<td class="num">'+kfmt(sum(Object.keys(ct),function(k){return ct[k];}))+'</td></tr></tbody></table></div>';
+  return head+t+'<p class="note">'+(S.fb==='mes'?(isProj()?'Los números en cursiva incluyen meses proyectados; el resto es pagado. ':'Pagos reales de cada mes. '):(isProj()?'Proyección del año. ':'Lo pagado en el año. '))+'Más oscuro, más plata. k son miles, M millones. Pasá el cursor o tocá una celda para ver el monto.</p>';
+}
+
+function viewPareto(){
+  var cur=S.mon;
+  var arr=selCats(cur).map(function(c){return {k:c,v:amt(cur,c)};}).filter(function(x){return x.v>0.005;}).sort(function(a,b){return b.v-a.v;});
+  if(!arr.length)return '<p class="msg">Con estos filtros no hay datos en '+cur+'.</p>';
+  var total=sum(arr,function(x){return x.v;}),acc=0,mx=arr[0].v,cutDone=false,h='<div class="row"><span class="badge '+(isProj()?'pj':'ok')+'">'+UNIT()+'</span></div><div class="par">';
+  arr.forEach(function(x){
+    var before=acc/total;acc+=x.v;var c=acc/total,inside=before<0.8;
+    h+='<div class="r'+(!inside&&!cutDone?' cut':'')+'" data-tip="'+esc(x.k+'\n'+money(x.v)+'\nAcumulado '+pct(c))+'"><span class="nm" title="'+esc(x.k)+'">'+esc(x.k)+'</span><span class="bar"><i style="width:'+(x.v/mx*100).toFixed(1)+'%;background:'+(inside?'var(--s1)':'var(--neutral)')+'"></i></span><span class="num" style="text-align:right">'+fmt(x.v)+'</span><span class="num" style="text-align:right;color:var(--ink2)">'+pct(c)+'</span></div>';
+    if(!inside)cutDone=true;
+  });
+  var n80=arr.filter(function(x,i){return sum(arr.slice(0,i),function(y){return y.v;})/total<0.8;}).length;
+  return h+'</div><p class="note">Las '+n80+' categorías en azul explican el 80% ('+money(total)+' en total, '+(isProj()?'proyectado':'pagado')+'). La última columna es el acumulado.</p>';
+}
+
+function viewTabla(){
+  var cur=S.mon,cs=selCats(cur).slice().sort(function(a,b){return amt(cur,b)-amt(cur,a);});
+  if(!cs.length)return '<p class="msg">Con estos filtros no hay datos en '+cur+'.</p>';
+  var t='<div class="tbl"><table><thead><tr><th>Categoría</th><th>Bloque</th><th>Tipo de gasto</th><th>Gastado de verdad</th><th>Meses con pago</th><th>Promedio por mes con pago</th><th>De ello, supuesto</th></tr></thead><tbody>';
+  cs.forEach(function(c){var real=rv(cur,c),tot=sum(real),n=real.filter(function(v){return v>0;}).length,su=sum(supOf(cur,c).sup);t+='<tr><td>'+esc(c)+(S.conSup&&su>0.5?' <span class="badge pj">con supuestos</span>':'')+(factOn(cur+'|'+c)?' <span class="badge ok">con facturas</span>':'')+'</td><td style="text-align:left">'+CAT[c][1]+'</td><td style="text-align:left">'+MODOLAB[modoOf(cur,c)]+'</td><td class="num">'+fmt(tot)+'</td><td class="num">'+n+' de 12</td><td class="num">'+(n?fmt(tot/n):'—')+'</td><td class="num">'+(S.conSup&&su>0.5?'≈'+fmt(su):'—')+'</td></tr>';});
+  t+='<tr class="tot"><td>Total</td><td></td><td></td><td class="num">'+fmt(sum(cs,function(c){return amtV(cur,c);}))+'</td><td></td><td></td><td class="num">'+(S.conSup?'≈'+fmt(sum(cs,function(c){return sum(supOf(cur,c).sup);})):'—')+'</td></tr></tbody></table></div>';
+  return t+'<p class="note">Es lo pagado ('+cur+')'+(S.conSup?', más los supuestos que completan los meses sin datos (columna de la derecha, con ≈)':'')+'. Para ver cuánto costaría un año entero, pasá a «Proyección anual».</p>';
+}
+
+/* ---------- detalle por gasto (lo gastado de verdad) ---------- */
+function stripReal(cur,c){
+  var real=realArr(cur,c),sp=S.conSup?supOf(cur,c).sup:ZERO,mx=Math.max.apply(null,real.map(function(x,j){return x+sp[j];}).concat([1])),cv=COV[cur];
+  var pmask=cur==='UYU'?S.pres.UY:cur==='BRL'?S.pres.BR:null;
+  var h='<div class="tbl"><div class="strip">';
+  for(var i=0;i<12;i++){
+    var ok=!cv||cv.indexOf(MESES[i])>=0,v=real[i],q=sp[i],hh=Math.round(64*v/mx),hq=Math.round(64*q/mx);
+    h+='<div class="mc" data-tip="'+esc(MABR[i]+': '+(v>0?money(v,cur)+(ok?'':' · pocos pagos cargados'):'sin pagos')+(q>0?'\nSupuesto completado: ≈'+money(q,cur):'')+(pmask&&pmask[i]?'\nestuvieron en '+PAIS[cur]:'')+(cur==='BRL'&&S.temp[i]?'\ntemporada alta':''))+'"><div class="bars"><div style="width:100%;display:flex;flex-direction:column;justify-content:flex-end">'+(hq>0?'<div class="bb p" style="height:'+hq+'px"></div>':'')+(hh>0?'<div class="bb '+(ok?'r':'i')+'" style="height:'+hh+'px"></div>':'')+'</div></div><span class="num" style="color:var(--ink);font-size:11px">'+(v+q>0?(q>0?'≈':'')+kfmt(v+q):'·')+'</span><span>'+MABR[i]+'</span><span class="pr">'+(pmask?(pmask[i]?(cur==='UYU'?'UY':'BR'):'·'):'')+(cur==='BRL'&&S.temp[i]?' ★':'')+'</span></div>';
+  }
+  return h+'</div></div>';
+}
+function detCat(cur,c){
+  var k=cur+'|'+c,open=S.open[k]?' open':'',real=rv(cur,c),tot=sum(real),n=real.filter(function(v){return v>0;}).length;
+  var h='<details class="cat" data-k="'+esc(k)+'"'+open+'><summary><span>'+esc(c)+(S.catOff[c]?' <span class="badge">apagado</span>':'')+(S.conSup&&sum(supOf(cur,c).sup)>0.5?' <span class="badge pj">con supuestos</span>':'')+(factOn(cur+'|'+c)?' <span class="badge ok">con facturas</span>':'')+'</span><span class="num"><span class="dim" style="font-size:11px">Gastado de verdad</span><br><b>'+(tot?money(tot):'—')+'</b></span><span class="num"><span class="dim" style="font-size:11px">Meses con pago</span><br><b>'+n+' de 12</b></span><span class="num"><span class="dim" style="font-size:11px">Promedio por mes con pago</span><br><b>'+(n?money(tot/n):'—')+'</b></span></summary><div class="dbody">';
+  h+=stripReal(cur,c);
+  h+='<div class="legend2"><span><i style="background:var(--s1)"></i>Pagado</span>'+(S.conSup?'<span><i style="border:1px dashed var(--s1);background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--s1) 40%,transparent) 0 3px,transparent 3px 7px)"></i>Supuesto (completado)</span>':'')+(COV[cur]?'<span><i style="background:color-mix(in srgb,var(--s1) 45%,var(--surface))"></i>Pagado, mes con pocos pagos cargados</span>':'')+(PAIS[cur]?'<span>'+(cur==='UYU'?'UY':'BR')+' = estaban allá'+(cur==='BRL'?' · ★ temporada alta':'')+'</span>':'')+'</div>';
+  if(NOTAS[k])h+='<p class="note" style="margin:0"><b>Nota:</b> '+esc(NOTAS[k])+'</p>';
+  h+=supLines(cur,c);
+  h+='<p class="note" style="margin:0">Cómo se proyecta este gasto a un año entero, en base a qué datos y con qué se puede corregir: pestaña «Proyección anual».</p>';
+  return h+'</div></details>';
+}
+function viewDetalle(){
+  var cur=S.mon,cs=CATSBY[cur];
+  var intro='<p class="note" style="margin:0 0 12px">Cada gasto muestra lo que se pagó de verdad, mes por mes. Tocá un gasto para abrirlo.</p>';
+  var head='<div class="dh"><span>Gasto</span><span>Pagado</span><span>Meses con pago</span><span>Promedio</span></div>';
+  var sec=function(title,blk){
+    var list=cs.filter(function(c){return CAT[c][1]===blk;});
+    if(!list.length)return '';
+    var r=sum(list,function(c){return amtV(cur,c);});
+    return '<div class="dsec">'+title+' <span class="dim" style="font-weight:400;font-size:13px">· pagado '+money(r)+'</span></div>'+list.map(function(c){return detCat(cur,c);}).join('');
+  };
+  return intro+head+sec('Fijos','Fijos')+sec('Alimentación','Alimentación')+sec('Variables','Variables')+sec('Obras','Obras');
+}
+
+function renderView(){
+  $('#tabs').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.t===S.tab));});
+  var v=S.tab==='detalle'?viewDetalle():S.tab==='meses'?viewMeses():S.tab==='cruce'?viewCruce():S.tab==='pareto'?viewPareto():S.tab==='tabla'?viewTabla():S.tab==='control'?viewControl():viewTorta();
+  $('#view').innerHTML=supBar()+v+metodo('v-'+S.tab,VMET[S.tab]());
+}
+
+/* ---------- herramientas ---------- */
+function out(label,val){return '<div class="out"><span>'+label+'</span><b class="num">'+val+'</b></div>';}
+function toolRows(cur){
+  if(S.page!=='proy')return selCats(cur).map(function(c){return {nd:nd(c),m:amtV(cur,c)/12};});
+  var rows=[];
+  CATSBY[cur].forEach(function(c){if(pInc(cur,c))rows.push({nd:nd(c),m:pAmt(cur,c)/12});});
+  fijosOf(cur).forEach(function(f){rows.push({nd:f.nd||'N',m:fijoAnual(f)/12});});
+  return rows;
+}
+function renderTools(){
+  var cur=S.mon,rows=toolRows(cur),curM=sum(rows,function(r){return r.m;});
+  $('#toolbase').textContent=S.page==='proy'?'Las herramientas de abajo usan la proyección del año ÷ 12, con los gastos fijos que agregaste.':'Las herramientas de abajo usan lo gastado de verdad ÷ 12, que subestima porque faltan meses sin cargar. En «Proyección anual» usan un año entero.';
+  var needs=sum(rows.filter(function(r){return r.nd==='N';}),function(r){return r.m;}),wants=curM-needs,ing=parseFloat(S.ingreso),h='';
+  if(!(ing>0)){h='<p class="msg" style="padding:6px 0">Cargá el ingreso para comparar.</p>'+out('Necesidades',money(needs))+out('Deseos',money(wants));}
+  else{
+    var sav=ing-curM,R=[['Necesidades',needs,0.5,'hasta 50%'],['Deseos',wants,0.3,'hasta 30%'],['Ahorro',sav,0.2,'al menos 20%']];
+    R.forEach(function(x,i){var p=x[1]/ing,w=Math.max(0,Math.min(1,p)),ok=i===2?p>=x[2]:p<=x[2];
+      h+='<div><div class="out" style="border:0;padding:0"><span>'+x[0]+' <span class="tag">meta '+x[3]+'</span></span><b class="num" style="color:'+(ok?'var(--good)':'var(--warn)')+'">'+pct(p)+' · '+money(x[1])+'</b></div><div class="mini"><i style="width:'+(w*100).toFixed(1)+'%;background:'+(ok?'var(--good)':'var(--warn)')+'"></i><u style="left:'+(x[2]*100)+'%"></u></div></div>';});
+    h+='<p>'+(sav<0?'Los gastos superan el ingreso por '+money(-sav)+' al mes.':'Quedan '+money(sav)+' al mes para ahorrar.')+' La marca vertical es la meta de cada tramo.</p>';
+  }
+  $('#o-rule').innerHTML=h;
+  $('#mesesV').textContent=S.meses;
+  var fondo=needs*S.meses,ah=parseFloat(S.ahorro);
+  h=out('Gasto necesario por mes',money(needs))+out('Fondo para '+S.meses+' meses',money(fondo));
+  if(ah>=0&&S.ahorro!==''){h+=out('Con el ahorro actual cubren',needs>0?(ah/needs).toFixed(1).replace('.',',')+' meses':'—')+out(ah>=fondo?'Sobra':'Falta',money(Math.abs(fondo-ah)));if(needs>0)h+='<div class="mini"><i style="width:'+Math.min(100,ah/fondo*100).toFixed(1)+'%"></i></div>';}
+  $('#o-fund').innerHTML=h;
+  var pn=Math.max(1,parseFloat(S.personas)||1);
+  $('#o-per').innerHTML=out('Por día',money(curM/30.4))+out('Por semana',money(curM*12/52))+out('Por persona por mes',money(curM/pn))+out('Por persona por día',money(curM/pn/30.4));
+  var bt=parseFloat(S.tcBRL),ut=parseFloat(S.tcUSD);
+  if(bt>0&&ut>0){
+    var mo=function(m){return sum(toolRows(m),function(r){return r.m;});};
+    var a=mo('UYU'),b=mo('BRL'),c2=mo('USD');
+    $('#o-fx').innerHTML=out('Pesos uruguayos',money(a,'UYU'))+out('Reales a pesos',money(b*bt,'UYU')+' <span class="tag">'+money(b,'BRL')+'</span>')+out('Dólares a pesos',money(c2*ut,'UYU')+' <span class="tag">'+money(c2,'USD')+'</span>')+out('Total aproximado por mes',money(a+b*bt+c2*ut,'UYU'))+'<p>Es una referencia con la misma base de arriba ('+(S.page==='proy'?'proyección':'gastado de verdad')+'). Las monedas siguen separadas en el resto del tablero.</p>';
+  }else $('#o-fx').innerHTML='<p>Sin tipos de cambio no se calcula nada.</p>';
+}
+
+/* ---------- proyección anual: pantalla ---------- */
+var fErr='';
+function renderProyKpis(){
+  var cur=S.mon,lug=PAIS[cur]?'en '+LUG[cur]:'pagando en dólares';
+  var realAll=pRealAll(cur),realInc=pRealInc(cur),fj=pFijos(cur),tot=pTotal(cur),mt=pMonthTyp(cur);
+  var nInc=CATSBY[cur].filter(function(c){return pInc(cur,c);}).length,nF=fijosOf(cur).length;
+  var dif=realInc>0?(tot-fj)/realInc-1:null;
+  var h=tileH('Gastado de verdad el año anterior','<span>'+money(realAll)+'</span>',''+PER+', todo lo pagado: lo tildado y lo que no',true,'k-real');
+  h+=tileH('Proyección: un año entero '+lug,'<span>'+money(tot)+'</span>',nInc+(nInc===1?' gasto tildado':' gastos tildados')+(nF?' + '+nF+(nF===1?' fijo agregado':' fijos agregados'):'')+(S.infl?' · con '+S.infl+'% de inflación':'')+(dif===null?'':' · '+(dif>=0?'+':'−')+pct(Math.abs(dif))+' contra lo pagado en esos mismos gastos'),true,'k-proj');
+  h+=tileH(cur==='BRL'?'Mes típico, fuera de temporada':'Mes típico',money(mt.baja),'promedio mensual de la proyección');
+  h+=cur==='BRL'?tileH('Mes típico, en temporada','<span>'+money(mt.alta)+'</span>',nAlta(cur)+' meses de temporada alta'):tileH('Por persona por mes',money(mt.baja/Math.max(1,parseFloat(S.personas)||1)),'con '+(Math.max(1,parseFloat(S.personas)||1))+' persona(s) en la casa');
+  $('#p-kpis').innerHTML=h;
+  $('#m-pkpis').innerHTML=metodo('pkpis','<p><b>Gastado de verdad el año anterior</b> = todo lo pagado de '+PER+' en esta moneda, tildado o no. <b>Proyección</b> = suma, por cada gasto tildado, de su año entero calculado con el criterio de su rubro (ver «¿Qué gastos son promediables?»), con los ajustes por bloque y la inflación del escenario, más los gastos fijos que agregaste tal cual. El porcentaje compara contra lo pagado en esos mismos gastos. <b>Mes típico</b> = cada gasto tildado dividido 12 (en Brasil, por separado en temporada y fuera de ella) más los fijos agregados.'+(cur==='BRL'?'':' <b>Por persona</b> = el mes típico ÷ las personas que cargaste en las herramientas.')+'</p>','Cómo se calcularon estas cifras');
+  $('#p-banner').innerHTML='<b class="k">Estás viendo una proyección, no lo gastado.</b> Supone que vivís los 12 meses '+(PAIS[cur]?'en '+LUG[cur]:'pagando en dólares lo que hoy se paga así')+'. Cada gasto tildado se calcula con el promedio de sus meses de referencia'+(cur==='BRL'?' (por separado en temporada alta y fuera de ella)':'')+'; los puntuales (obras, viajes, arreglos) vienen sin tildar. Lo gastado de verdad del año anterior está siempre al lado y no se toca: lo que edites acá sólo cambia la proyección.';
+}
+function renderTemp(){
+  var el=$('#p-temp');el.hidden=S.mon!=='BRL';
+  if(S.mon!=='BRL')return;
+  var t='<h3>Temporada alta en Brasil</h3><p class="note" style="margin:4px 0 8px">En Brasil la luz, el agua y la comida cuestan mucho más en temporada. Marcá cuáles son los meses de temporada alta: la proyección promedia por separado esos meses y el resto.</p><div class="tbl"><table><thead><tr><th></th>'+MABR.map(function(m){return '<th>'+m+'</th>';}).join('')+'</tr></thead><tbody><tr><td>Temporada alta</td>';
+  for(var i=0;i<12;i++)t+='<td'+(S.temp[i]?' class="alta"':'')+'><input type="checkbox" data-cal="T" data-i="'+i+'" '+(S.temp[i]?'checked':'')+' aria-label="Temporada alta en '+MABR[i]+'"></td>';
+  el.innerHTML=t+'</tr></tbody></table></div>'+metodo('temp','<p>Son tildes tuyos '+tx('tempNota')+'. Cada gasto de Brasil tiene dos meses típicos: uno para los meses de temporada alta y otro para el resto. Los meses de referencia de cada gasto se reparten según este calendario, y el año entero = meses fuera de temporada × mes típico + meses de temporada × mes típico de temporada. Si cambiás un tilde, todas las proyecciones en reales se recalculan.</p>');
+}
+function rowHtml(cur,c){
+  var k=pKey(cur,c),r=pCalc(cur,c),inc=pInc(cur,c),open=!!S.popen[k];
+  var real=amtReal(cur,c),pa=r.annual*pf(c);
+  var h='<div class="prow'+(inc?'':' off')+'">'+
+   '<label class="pc-name"><input type="checkbox" data-pinc="'+esc(k)+'" '+(inc?'checked':'')+'><span>'+esc(c)+'</span></label>'+
+   '<span class="num"><small>Gastado de verdad</small><b>'+(real?money(real,cur):'—')+'</b></span>'+
+   '<span class="num"><small>'+(inc?'Proyección anual':'Si la tildás')+'</small><b style="color:var(--warn)">'+(pa?money(pa,cur):'—')+'</b></span>'+
+   '<span class="pbadges"><span class="badge pj">'+esc(MODOLAB[r.mode])+'</span><span class="badge">'+esc(basisBadge(r))+'</span><span class="badge '+CONFCLS[r.conf]+'">'+esc(CONFTXT[r.conf])+'</span></span>'+
+   '<button class="link" data-popen="'+esc(k)+'" aria-expanded="'+(open?'true':'false')+'">'+(open?'Cerrar ▴':'Detalle ▾')+'</button></div>';
+  if(open)h+=detHtml(cur,c,r);
+  return h;
+}
+function monthsTable(cur,c,r){
+  var k=pKey(cur,c),real=realArr(cur,c),e=S.ed[k]||{};
+  var t='<div class="tbl"><table class="mtbl"><thead><tr><th>Mes</th><th>Gastado de verdad</th><th>Valor a usar (opcional)</th><th>Entra al promedio</th></tr></thead><tbody>';
+  for(var i=0;i<12;i++){
+    var on=r.ref.indexOf(i)>=0,sea=cur==='BRL'&&S.temp[i];
+    t+='<tr><td style="text-align:left">'+MABR[i]+(sea?' <span class="tag">temporada</span>':'')+'</td><td class="num">'+(real[i]>0?fmt(real[i]):'—')+'</td>'+
+      '<td><input class="tin" type="text" inputmode="decimal" autocomplete="off" data-f="ed:'+esc(k)+'|'+i+'" data-ed="'+esc(k)+'" data-i="'+i+'" value="'+esc(e[i]===undefined?'':e[i])+'" placeholder="'+(real[i]>0?fmt(real[i]):'—')+'" aria-label="Valor a usar en '+MABR[i]+'"></td>'+
+      '<td style="text-align:center"><input type="checkbox" data-ref="'+esc(k)+'" data-i="'+i+'" '+(on?'checked':'')+' aria-label="Usar '+MABR[i]+' en el promedio"></td></tr>';
+  }
+  return t+'</tbody></table></div>';
+}
+function detHtml(cur,c,r){
+  var k=pKey(cur,c),ov=S.ov[k]||{},h='<div class="pdet">';
+  h+='<div><p class="lab" style="margin:0 0 4px">En qué se apoya la proyección</p><ul class="why">'+pLines(cur,c,r).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+  if(r.mode!=='A'&&r.mode!=='P'){
+    h+='<div><p class="lab" style="margin:0 0 4px">Mes por mes: corregí un dato o sacalo del promedio</p>'+monthsTable(cur,c,r)+'<p class="note" style="margin:6px 0 0">Si escribís un valor, esa corrección vale sólo para la proyección. Si destildás un mes, no cuenta para el promedio.</p></div>';
+  }
+  h+='<div class="ctl"><label>Cómo se calcula <select data-pmodo="'+esc(k)+'">'+Object.keys(MODOLAB).map(function(m){return '<option value="'+m+'"'+(m===r.mode?' selected':'')+'>'+esc(MODOLAB[m])+'</option>';}).join('')+'</select></label>';
+  if(r.mode!=='A'&&r.mode!=='P'){
+    h+='<label>'+(cur==='BRL'?'Mes típico fuera de temporada':'Mes típico')+' <input class="tin" type="text" inputmode="decimal" autocomplete="off" data-f="ov:'+esc(k)+'|baja" data-ov="'+esc(k)+'" data-fld="baja" value="'+esc(ov.baja===undefined?'':ov.baja)+'" placeholder="'+fmt(r.typ.baja.v)+'"></label>';
+    if(cur==='BRL')h+='<label>Mes típico en temporada <input class="tin" type="text" inputmode="decimal" autocomplete="off" data-f="ov:'+esc(k)+'|alta" data-ov="'+esc(k)+'" data-fld="alta" value="'+esc(ov.alta===undefined?'':ov.alta)+'" placeholder="'+fmt(r.typ.alta.v)+'"></label>';
+  }else{
+    h+='<label>Total del año <input class="tin" type="text" inputmode="decimal" autocomplete="off" data-f="ov:'+esc(k)+'|anual" data-ov="'+esc(k)+'" data-fld="anual" value="'+esc(ov.anual===undefined?'':ov.anual)+'" placeholder="'+fmt(r.annual)+'"></label>';
+  }
+  h+='<button class="link" data-preset="'+esc(k)+'">Volver a lo automático</button></div>';
+  return h+'</div>';
+}
+function htmlLista(){
+  var cur=S.mon;
+  var h='<h2>¿Qué gastos son promediables?</h2><p class="note" style="margin:6px 0 10px">Tildá los gastos que querés que entren en la proyección anual. Un gasto promediable es el que se repite (luz, agua, internet, comida, nafta): su promedio mensual vale para todo el año. Los puntuales (obras, materiales de temporada, viajes, arreglos) vienen sin tildar porque promediarlos los falsea; si tildás uno, la proyección repite lo que se gastó el año anterior. Las transferencias a personas no se proyectan nunca: quedan abajo, como observaciones a revisar. Abrí «Detalle» para ver en base a qué datos está calculado, corregir cualquier mes o poner tu propio valor.</p>';
+  h+='<div class="quick" style="margin:0 0 10px"><button class="link" data-pq="rec">Dejar los recomendados</button><button class="link" data-pq="all">Tildar todos</button><button class="link" data-pq="none">Destildar todos</button></div>';
+  h+='<div class="phead"><span>Gasto</span><span>Gastado de verdad el año anterior</span><span>Proyección anual</span><span>En base a qué datos</span><span></span></div>';
+  BLOQUES.forEach(function(b){
+    var cs=CATSBY[cur].filter(function(c){return CAT[c][1]===b&&!esObs(c);});
+    if(!cs.length)return;
+    var rl=sum(cs,function(c){return amtReal(cur,c);}),pp=sum(cs,function(c){return pAmt(cur,c);});
+    h+='<div class="dsec">'+esc(b)+' <span class="dim" style="font-weight:400;font-size:13px">· gastado '+money(rl,cur)+' · proyectado '+money(pp,cur)+'</span></div>';
+    cs.forEach(function(c){h+=rowHtml(cur,c);});
+  });
+  var obs=CATSBY[cur].filter(esObs);
+  if(obs.length){
+    h+='<div class="dsec">Observaciones a revisar <span class="dim" style="font-weight:400;font-size:13px">· no se proyectan nunca</span></div>';
+    obs.forEach(function(c){
+      var real=realArr(cur,c),tot=sum(real),ms=[];
+      real.forEach(function(v,i){if(v>0)ms.push(MABR[i]+' '+money(v,cur));});
+      h+='<div class="obs"><div><b>'+esc(c)+'</b> · gastado de verdad '+(tot>0?money(tot,cur)+' en '+ms.length+(ms.length===1?' mes':' meses'):'nada cargado')+'</div>'+(ms.length?'<p class="note" style="margin:4px 0 0">'+esc(ms.join(', '))+'.</p>':'')+'<p class="note" style="margin:4px 0 0">No entran en la proyección ni en el total proyectado. Quedan acá para que las revises: si alguna se repite todos los meses (un sueldo, un jornal), pasala a gasto fijo; el resto sigue contando como gasto real en «Gastado de verdad».</p>'+(tot>0?'<button class="link" data-obsfijo="'+esc(c)+'">Pasar una a gasto fijo (completa el formulario de «Gastos fijos» con el promedio de los meses con pago)</button>':'')+'</div>';
+    });
+  }
+  var sin=CATSBY[cur].filter(function(c){return pInc(cur,c)&&pCalc(cur,c).conf==='sin dato';});
+  if(sin.length)h+='<p class="note">Tildados pero sin dato (cuentan cero hasta que pongas un valor): '+sin.map(esc).join(', ')+'.</p>';
+  return h+metodo('lista-'+cur,metodoLista(cur),'Cómo se hizo esta planilla: criterio de cada rubro');
+}
+function htmlFijos(){
+  var cur=S.mon,fs=fijosOf(cur),otros=S.fijos.length-fs.length;
+  var h='<h2>Gastos fijos mensuales que agrego</h2><p class="note" style="margin:6px 0 10px">Sumá lo que no está en los estados de cuenta: un alquiler, una empleada, una cuota, un seguro nuevo. Se suman a la proyección tal cual, en '+(cur==='UYU'?'pesos uruguayos':cur==='BRL'?'reales':'dólares')+', sin ajustes ni inflación. «Meses» es cuántos meses del año se paga (12 si es todos).</p>';
+  if(fs.length){
+    h+='<div class="fhead"><span>Gasto</span><span>Monto por mes</span><span>Meses</span><span></span><span>Por año</span><span></span></div>';
+    fs.forEach(function(f){
+      h+='<div class="fjrow"><input class="tin wide" type="text" autocomplete="off" data-f="fj:'+esc(f.id)+':nombre" data-fj="'+esc(f.id)+'" data-fld="nombre" value="'+esc(f.nombre)+'" aria-label="Nombre del gasto">'+
+        '<input class="tin" type="text" inputmode="decimal" autocomplete="off" data-f="fj:'+esc(f.id)+':monto" data-fj="'+esc(f.id)+'" data-fld="monto" value="'+esc(f.monto)+'" aria-label="Monto por mes">'+
+        '<input class="tin s" type="text" inputmode="numeric" autocomplete="off" data-f="fj:'+esc(f.id)+':meses" data-fj="'+esc(f.id)+'" data-fld="meses" value="'+esc(f.meses)+'" aria-label="Meses al año">'+
+        '<button class="nd" data-fnd="'+esc(f.id)+'" data-v="'+(f.nd==='D'?'D':'N')+'" title="Necesidad o deseo" aria-label="'+(f.nd==='D'?'deseo':'necesidad')+'">'+(f.nd==='D'?'D':'N')+'</button>'+
+        '<span class="num">'+money(fijoAnual(f),cur)+'</span><button class="link" data-fdel="'+esc(f.id)+'">Quitar</button></div>';
+    });
+    h+=out('Suman por año',money(pFijos(cur),cur))+out('Suman por mes (promedio)',money(pFijos(cur)/12,cur));
+  }else h+='<p class="msg" style="padding:6px 0;text-align:left">Todavía no agregaste ninguno en '+(PAIS[cur]||'dólares')+'.</p>';
+  if(otros>0)h+='<p class="note">Tenés '+otros+(otros===1?' gasto agregado':' gastos agregados')+' en otras monedas: cambiá de moneda arriba para verlos.</p>';
+  h+='<div class="fjrow" style="margin-top:6px"><input class="tin wide" type="text" autocomplete="off" data-f="nuevo:nombre" data-nuevo="nombre" value="'+esc(S.nuevo.nombre)+'" placeholder="Nombre (ej. alquiler)" aria-label="Nombre del gasto nuevo">'+
+    '<input class="tin" type="text" inputmode="decimal" autocomplete="off" data-f="nuevo:monto" data-nuevo="monto" value="'+esc(S.nuevo.monto)+'" placeholder="Monto" aria-label="Monto por mes del gasto nuevo">'+
+    '<input class="tin s" type="text" inputmode="numeric" autocomplete="off" data-f="nuevo:meses" data-nuevo="meses" value="'+esc(S.nuevo.meses)+'" placeholder="12" aria-label="Meses al año del gasto nuevo">'+
+    '<span></span><button class="btn" data-fadd="1">Agregar</button><span></span></div>';
+  if(fErr)h+='<p class="err">'+esc(fErr)+'</p>';
+  return h+metodo('fijos','<p>Esta planilla no sale de los estados de cuenta: son gastos que escribís vos. Cada uno vale monto × meses al año (12 si se paga todos los meses) y se suma a la proyección de esa moneda tal cual, sin ajustes de escenario ni inflación. N/D los cuenta como necesidad o deseo en las herramientas. Se guardan en la base de la página, no en Plata de Timón.</p>');
+}
+function htmlComp(){
+  var cur=S.mon,h='<h2>Cómo se compone la proyección</h2>';
+  var items=BLOQUES.map(function(b,i){return {label:b,v:sum(CATSBY[cur].filter(function(c){return CAT[c][1]===b;}),function(c){return pAmt(cur,c);}),color:'var(--s'+(i+1)+')'};});
+  var fj=pFijos(cur);if(fj>0)items.push({label:'Agregados por mí',v:fj,color:'var(--s5)'});
+  items=items.filter(function(x){return x.v>0.005;});
+  var total=sum(items,function(x){return x.v;});
+  if(!items.length)h+='<p class="msg">Tildá algún gasto para ver cómo se compone.</p>';
+  else h+='<div class="pie-wrap">'+pieSvg(items,total)+'<ul class="legend">'+items.map(function(it){return '<li><span class="sw" style="background:'+it.color+'"></span><span>'+esc(it.label)+'</span><span class="v num">'+money(it.v,cur)+'</span><span class="p num">'+pct(it.v/total)+'</span></li>';}).join('')+'</ul></div><p class="note">Total proyectado '+money(total,cur)+' por año ('+money(total/12,cur)+' por mes). Cada gasto, en base a qué datos y con qué se corrige: arriba, en «Detalle».</p>';
+  var bt=parseFloat(S.tcBRL),ut=parseFloat(S.tcUSD),eq=(bt>0||ut>0);
+  var tc={UYU:1,BRL:bt>0?bt:0,USD:ut>0?ut:0};
+  h+='<h3 style="margin:20px 0 6px">Cuánto costaría vivir todo el año en cada lugar</h3><div class="tbl"><table class="cmp"><thead><tr><th>Lugar</th><th>Gastado de verdad</th><th>Proyección, año entero</th><th>Por mes</th><th>Gastos tildados</th>'+(eq?'<th>Proyección en pesos</th>':'')+'</tr></thead><tbody>';
+  ['UYU','BRL','USD'].forEach(function(c2){
+    var p=pTotal(c2),n=CATSBY[c2].filter(function(c){return pInc(c2,c);}).length+fijosOf(c2).length;
+    h+='<tr><td>'+(c2==='UYU'?'Uruguay · pesos':c2==='BRL'?'Brasil · reales':'Pagos en dólares')+'</td><td class="num">'+money(pRealAll(c2),c2)+'</td><td class="num"><b>'+money(p,c2)+'</b></td><td class="num">'+money(p/12,c2)+'</td><td class="num">'+n+'</td>'+(eq?'<td class="num">'+(tc[c2]>0?money(p*tc[c2],'UYU'):'—')+'</td>':'')+'</tr>';
+  });
+  h+='</tbody></table></div><p class="note">Cada fila está en su moneda: no se suman entre sí. «Pagos en dólares» no es un país: son los gastos que se pagan desde la cuenta en dólares (suscripciones, servicios de Uruguay, el viaje a Argentina). Las transferencias a personas no se proyectan, así que no están en estas cifras.'+(eq?' La última columna usa los tipos de cambio de «Equivalente en pesos».':' Si cargás los tipos de cambio en «Equivalente en pesos», se suma una columna con todo en pesos para poder comparar.')+'</p>';
+  return h+metodo('comp','<p>La torta suma, por bloque (fijos, alimentación, variables, obras), la proyección anual de los gastos tildados con los ajustes del escenario, más los gastos fijos que agregaste. La tabla de abajo repite el cálculo para cada lugar con su propia moneda: «Gastado de verdad» es todo lo pagado en la moneda; «Proyección, año entero» es el total de la proyección; «Por mes» = año ÷ 12. Las monedas no se suman; la columna en pesos sólo aparece si cargaste los tipos de cambio y multiplica cada total por el que escribiste.</p>');
+}
+function renderEscOut(){
+  var cur=S.mon,base=sum(CATSBY[cur].filter(function(c){return pInc(cur,c);}),function(c){return pCalc(cur,c).annual;})+pFijos(cur),con=pTotal(cur);
+  BLOQUES.forEach(function(b){$('#adj'+b+'V').textContent=(S.adj[b]>0?'+':'')+S.adj[b]+'%';});
+  $('#inflV').textContent=S.infl+'%';
+  $('#o-esc').innerHTML=out('Sin ajustes, por año',money(base))+out('Con ajustes, por año',money(con))+out('Diferencia por año',(con-base>=0?'+':'−')+money(Math.abs(con-base)))+out('Con ajustes, por mes',money(con/12))+metodo('esc','<p>Toma la proyección sin ajustes (cada gasto tildado con el criterio de su rubro, más los fijos agregados) y la compara con la proyección con ajustes. Cada deslizador sube o baja un bloque (fijos, alimentación, variables, obras) en ese porcentaje, y la inflación se multiplica encima de todos. Los gastos fijos agregados no se ajustan. Sólo cambia la proyección: lo gastado de verdad nunca se toca.</p>')+'<button class="link" id="escReset" style="align-self:flex-start">Volver los deslizadores a cero</button>';
+}
+function renderProy(){
+  var P=$('#proy'),a=document.activeElement,fid=null,pos=null;
+  if(a&&a.dataset&&a.dataset.f&&P.contains(a)){fid=a.dataset.f;try{pos=a.selectionStart;}catch(e){}}
+  renderProyKpis();
+  renderTemp();
+  $('#p-lista').innerHTML=htmlLista();
+  $('#p-fijos').innerHTML=htmlFijos();
+  $('#p-comp').innerHTML=htmlComp();
+  renderEscOut();
+  if(fid){
+    var els=P.querySelectorAll('[data-f]');
+    for(var i=0;i<els.length;i++)if(els[i].dataset.f===fid){els[i].focus({preventScroll:true});try{if(pos!==null)els[i].setSelectionRange(pos,pos);}catch(e){}break;}
+  }
+}
+
+
+/* ---------- comparativo Uruguay · Brasil ---------- */
+function cmpCalc(cur,meses,sinFijos){
+  var o={Fijos:0,'Alimentación':0,Variables:0,Obras:0,agreg:0};
+  CATSBY[cur].forEach(function(c){
+    if(!pInc(cur,c))return;
+    var b=CAT[c][1];if(sinFijos&&b==='Fijos')return;
+    var r=pCalc(cur,c),f=pf(c),v=0;
+    if(r.mode==='A'||r.mode==='P')v=r.annual*f;
+    else for(var i=0;i<12;i++)if(meses[i])v+=(season(cur,i)==='alta'?r.typ.alta.v:r.typ.baja.v)*f;
+    o[b]+=v;
+  });
+  if(!sinFijos)o.agreg=pFijos(cur);
+  return o;
+}
+function cmpFijos(cur){
+  var rows=[],cat=0,catP=0;
+  CATSBY[cur].forEach(function(c){
+    if(CAT[c][1]!=='Fijos'||!pInc(cur,c))return;
+    var r=pCalc(cur,c),real=0;
+    if(r.mode==='A'||r.mode==='P')real=r.annual;else for(var i=0;i<12;i++)real+=edVal(cur,c,i);
+    var proy=r.annual*pf(c);
+    rows.push({c:c,real:real,proy:proy,est:r.mode==='A'&&r.src==='pres'});
+    cat+=real;catP+=proy;
+  });
+  var usaReal=S.cmpBase!=='proy';
+  return {rows:rows,catReal:cat,catProy:catP,agreg:pFijos(cur),fijos:usaReal?cat:catP};
+}
+function cmpEsc(){
+  var ALL=[1,1,1,1,1,1,1,1,1,1,1,1];
+  var cUY=cmpCalc('UYU',ALL,false),cBR=cmpCalc('BRL',ALL,false);
+  var oUY=cmpFijos('UYU'),oBR=cmpFijos('BRL');
+  var mUY=cmpCalc('UYU',S.pres.UY,true),mBR=cmpCalc('BRL',S.pres.BR,true);
+  var tagO=S.cmpBase==='proy'?'proyección de año entero':'lo pagado de verdad';
+  function viv(o){return {fijos:o.Fijos,agreg:o.agreg,alim:o['Alimentación'],vari:o.Variables,obras:o.Obras,tag:'proyección de año entero'};}
+  function otr(f){return {fijos:f.fijos,agreg:f.agreg,alim:0,vari:0,obras:0,tag:tagO};}
+  function mix(f,m){return {fijos:f.fijos,agreg:f.agreg,alim:m['Alimentación'],vari:m.Variables,obras:m.Obras,tag:tagO};}
+  var usd=pTotal('USD');
+  var E=[
+    {id:'uy',nom:'Todo el año en Uruguay',UYU:viv(cUY),BRL:otr(oBR)},
+    {id:'br',nom:'Todo el año en Brasil',UYU:otr(oUY),BRL:viv(cBR)},
+    {id:'mx',nom:'Repartido como tu calendario',UYU:mix(oUY,mUY),BRL:mix(oBR,mBR)}
+  ];
+  E.forEach(function(e){['UYU','BRL'].forEach(function(c){var x=e[c];x.total=x.fijos+x.agreg+x.alim+x.vari+x.obras;});e.USD=usd;});
+  E.fj={UYU:oUY,BRL:oBR};
+  return E;
+}
+function cmpRates(){var u=parseFloat(S.cmpUYU),b=parseFloat(S.cmpBRL);return {uyu:u>0?u:0,brl:b>0?b:0,ok:u>0&&b>0};}
+function cmpUsd(e,R){return e.UYU.total/R.uyu+e.BRL.total/R.brl+e.USD;}
+function cmpNota(){
+  var R=cmpRates(),oficial=Math.abs(R.uyu-CAMBIO.uyu)<1e-9&&Math.abs(R.brl-CAMBIO.brl)<1e-9;
+  $('#c-cambio').textContent=(oficial?'Cambio oficial del '+CAMBIO.txt+': ':'Pusiste tus propios valores. El cambio oficial del '+CAMBIO.txt+' era: ')+'dólar billete del Banco Central del Uruguay '+String(CAMBIO.uyu).replace('.',',')+' pesos; dólar PTAX (venta) del Banco Central do Brasil '+String(CAMBIO.brl).replace('.',',')+' reales. Equivale a '+(CAMBIO.uyu/CAMBIO.brl).toFixed(2).replace('.',',')+' pesos por real. La página no se actualiza sola: para tomar el de otro día, escribilo acá o pedímelo en la próxima corrida.';
+}
+
+var PORQUE={};Object.keys(T).forEach(function(k){if(k.indexOf('porque.')===0)PORQUE[k.slice(7)]=T[k];});
+
+var CV_BR=['Luz','Agua','Impuestos y tasas','Obras y materiales'];
+function altAnual(cur,aliProm,sinCV){
+  var k=cur+'|Alimentación',old=S.modo[k],had=Object.prototype.hasOwnProperty.call(S.modo,k),t=0,quitado=0;
+  if(aliProm)S.modo[k]='C';
+  try{
+    CATSBY[cur].forEach(function(c){
+      var v=pAmt(cur,c);
+      if(sinCV&&cur==='BRL'&&CV_BR.indexOf(c)>=0){quitado+=v;return;}
+      t+=v;
+    });
+    t+=pFijos(cur);
+  }finally{if(had)S.modo[k]=old;else delete S.modo[k];}
+  return {t:t,quitado:quitado};
+}
+function cmpQueSi(R){
+  var V=[['Como está ahora',false,false],['Alimentación por promedio de los meses bien cargados',true,false],['Sin lo de Casa Verde en Brasil',false,true],['Las dos cosas juntas',true,true]];
+  var h='<h3 style="margin:20px 0 6px">Qué pasa si corregimos las dos cosas</h3><p class="note" style="margin:0 0 6px">Vivir todo el año en cada país, en dólares por mes. No toca tu calendario ni tus valores: es una versión paralela para ver cuánto se mueve. «Alimentación por promedio» usa el promedio de los meses bien cargados en lugar del mes de mayor gasto. «Sin Casa Verde» saca de Brasil '+CV_BR.map(esc).join(', ')+' (lo que está en la cuenta Casa Verde).</p>';
+  h+='<div class="tbl"><table class="cmp"><thead><tr><th>Versión</th><th>Uruguay</th><th>Brasil</th><th>Brasil − Uruguay</th><th>Brasil frente a Uruguay</th></tr></thead><tbody>';
+  V.forEach(function(v,i){
+    var u=altAnual('UYU',v[1],v[2]).t/R.uyu/12,b=altAnual('BRL',v[1],v[2]).t/R.brl/12,d=b-u;
+    h+='<tr'+(i===3?' class="tot"':'')+'><td>'+esc(v[0])+'</td><td class="num">'+money(u,'USD')+'</td><td class="num">'+money(b,'USD')+'</td><td class="num"><b>'+(d>=0?'+':'−')+money(Math.abs(d),'USD')+'</b></td><td class="num">'+(u>0?(d<0?pct(-d/u)+' más barato':pct(d/u)+' más caro'):'—')+'</td></tr>';
+  });
+  var q=altAnual('BRL',false,true).quitado/R.brl/12;
+  h+='</tbody></table></div><p class="note" style="margin:6px 0">En la versión sin Casa Verde salen de Brasil unos '+money(q,'USD')+' por mes. '+tx('cmpOjoAlim')+'</p>';
+  return h;
+}
+function cmpPorque(R){
+  var nombres={},m={};
+  ['UYU','BRL'].forEach(function(cur){CATSBY[cur].forEach(function(c){nombres[c]=1;});});
+  Object.keys(nombres).forEach(function(c){
+    var u=pInc('UYU',c)&&CATSBY.UYU.indexOf(c)>=0?pAmt('UYU',c)/R.uyu/12:0,b=pInc('BRL',c)&&CATSBY.BRL.indexOf(c)>=0?pAmt('BRL',c)/R.brl/12:0;
+    if(u>0.5||b>0.5)m[c]={u:u,b:b};
+  });
+  var ks=Object.keys(m).sort(function(x,y){return Math.max(m[y].u,m[y].b)-Math.max(m[x].u,m[x].b);});
+  var tu=0,tb=0,cu=0,cb=0;
+  ks.forEach(function(c){tu+=m[c].u;tb+=m[c].b;if(m[c].u>0.5&&m[c].b>0.5){cu+=m[c].u;cb+=m[c].b;}});
+  var h='<h3 style="margin:24px 0 6px">¿Por qué Uruguay y Brasil salen tan parecidos?</h3>';
+  h+='<p>Tu idea es razonable: los comparadores internacionales ponen a Brasil bastante más barato que Uruguay '+tx('compExterna')+'. Acá salen casi iguales —'+money(tu,'USD')+' por mes en Uruguay y '+money(tb,'USD')+' en Brasil, viviendo todo el año en cada uno— por cómo están armados los datos y no por los precios de cada país:</p>';
+  h+='<ol class="why"><li><b>La alimentación decide el resultado y se calcula con un solo mes.</b> Es el '+pct(m['Alimentación']?m['Alimentación'].u/tu:0)+' del costo de Uruguay y el '+pct(m['Alimentación']?m['Alimentación'].b/tb:0)+' del de Brasil. Se toma el mes de mayor gasto, se multiplica por 12 y se suma la inflación. '+tx('mesPatron')+' Un solo mes muy alto se repite 12 veces.</li>'+
+   '<li>'+tx('liDatos')+'</li>'+
+   '<li>'+tx('liCasaVerde')+'</li>'+
+   '<li><b>La inflación y los ajustes se aplican igual a los dos países,</b> así que no separan nada.</li></ol>';
+  h+='<div class="tbl"><table class="cmp"><thead><tr><th>Rubro</th><th>Uruguay, por mes</th><th>Brasil, por mes</th><th>Diferencia (Brasil − Uruguay)</th><th>Lo que probablemente lo explica</th></tr></thead><tbody>';
+  ks.forEach(function(c){
+    var d=m[c].b-m[c].u;
+    h+='<tr><td>'+esc(c)+'</td><td class="num">'+(m[c].u>0.5?money(m[c].u,'USD'):'—')+'</td><td class="num">'+(m[c].b>0.5?money(m[c].b,'USD'):'—')+'</td><td class="num">'+(Math.abs(d)>0.5?(d>0?'+':'−')+money(Math.abs(d),'USD'):'—')+'</td><td style="font-size:12px;min-width:220px">'+esc(PORQUE[c]||'')+'</td></tr>';
+  });
+  h+='<tr class="tot"><td>Total (rubros tildados)</td><td class="num">'+money(tu,'USD')+'</td><td class="num">'+money(tb,'USD')+'</td><td class="num">'+((tb-tu>=0)?'+':'−')+money(Math.abs(tb-tu),'USD')+'</td><td></td></tr>';
+  h+='<tr><td>Sólo los rubros que tienen los dos países</td><td class="num">'+money(cu,'USD')+'</td><td class="num">'+money(cb,'USD')+'</td><td class="num">'+((cb-cu>=0)?'+':'−')+money(Math.abs(cb-cu),'USD')+'</td><td style="font-size:12px">Sin los rubros que sólo existen en un lado.</td></tr>';
+  h+='</tbody></table></div>';
+  var np=function(a){return a.reduce(function(x,y){return x+y;},0);};
+  var mu=np(S.pres.UY),mb=np(S.pres.BR);
+  if(mu>0&&mb>0){
+    var ru=pRealInc('UYU')/R.uyu/mu,rb=pRealInc('BRL')/R.brl/mb;
+    h+='<p class="note" style="margin:8px 0">Lo pagado de verdad en los rubros tildados, por mes en que estuvieron en cada lugar según tu calendario: <b>'+money(ru,'USD')+'</b> en Uruguay ('+mu+' meses) y <b>'+money(rb,'USD')+'</b> en Brasil ('+mb+' meses, con temporada alta). '+tx('brMasAlto')+'Fijate además que lo pagado de verdad en Uruguay es mucho menor que su proyección ('+money(pRealInc('UYU')/R.uyu/12,'USD')+' por mes en el año, contra '+money(tu,'USD')+' proyectados): la proyección de Uruguay es más de cuatro veces lo cargado, sobre todo por la alimentación y los presupuestos de referencia.</p>';
+  }
+  h+=cmpQueSi(R);
+  h+='<p class="note" style="margin:8px 0">'+tx('faltaReal')+'</p>';
+  h+='<p class="note" style="margin:8px 0">'+tx('refExt')+'</p>';
+  return h;
+}
+function renderCmp(){
+  var E=cmpEsc(),R=cmpRates(),ing=parseFloat(S.cmpIng);cmpNota();
+  var sg=function(v,c){return (v>=0?'+':'−')+money(Math.abs(v),c);};
+  var z=function(v,c){return v>0.5?money(v,c):'—';};
+  var U=function(v){return money(v,'USD');};
+  if(!R.ok){$('#c-out').innerHTML='<p class="msg">Cargá los dos cambios (pesos por dólar y reales por dólar) para comparar en dólares.</p>';return;}
+  var h='<h2>Qué te saldría vivir en cada lugar, en dólares</h2><p class="note" style="margin:6px 0 10px">Cada escenario suma el costo de vivir en el país elegido (proyectado, con lo que corregiste) más los gastos fijos del otro país, que siguen existiendo aunque no estés, y los pagos que ya hacés en dólares. Los pesos y los reales se pasan a dólares con el cambio de arriba; al lado queda cada moneda original.</p>';
+  h+='<div class="tbl"><table class="cmp"><thead><tr><th>Escenario</th><th>Total por mes</th><th>Total por año</th><th>Uruguay · pesos al año</th><th>Brasil · reales al año</th><th>Dólares al año</th></tr></thead><tbody>';
+  E.forEach(function(e){
+    var t=cmpUsd(e,R);
+    h+='<tr><td>'+esc(e.nom)+'</td><td class="num"><b>'+U(t/12)+'</b></td><td class="num">'+U(t)+'</td><td class="num">'+money(e.UYU.total,'UYU')+'</td><td class="num">'+money(e.BRL.total,'BRL')+'</td><td class="num">'+z(e.USD,'USD')+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<h3 style="margin:20px 0 6px">Qué cambia en tu economía mensual</h3><div class="tbl"><table class="cmp"><thead><tr><th>Si elegís…</th><th>Diferencia por mes, en dólares</th><th>Por año</th></tr></thead><tbody>';
+  [[1,'Todo el año en Brasil, en vez de todo el año en Uruguay'],[2,'Repartido como tu calendario, en vez de todo el año en Uruguay']].forEach(function(pp){
+    var d=cmpUsd(E[pp[0]],R)-cmpUsd(E[0],R);
+    h+='<tr><td>'+esc(pp[1])+'</td><td class="num"><b>'+sg(d/12,'USD')+'</b></td><td class="num">'+sg(d,'USD')+'</td></tr>';
+  });
+  h+='</tbody></table></div><p class="note">Un signo + es que gastarías más por mes; un − es que gastarías menos.</p>';
+  var ord=E.slice().sort(function(a,b){return cmpUsd(a,R)-cmpUsd(b,R);}),mx=cmpUsd(ord[2],R)||1;
+  h+='<h3 style="margin:20px 0 6px">Balance en dólares</h3>';
+  h+='<p>Con estos datos, lo más barato es <b>'+esc(ord[0].nom)+'</b>: unos '+U((cmpUsd(ord[2],R)-cmpUsd(ord[0],R))/12)+' menos por mes que <b>'+esc(ord[2].nom)+'</b>, que es lo más caro.</p>';
+  E.forEach(function(e){var t=cmpUsd(e,R);h+='<div class="out" style="border:0;padding:3px 0"><span>'+esc(e.nom)+'</span><b class="num">'+U(t/12)+' por mes</b></div><div class="mini"><i style="width:'+Math.max(2,t/mx*100).toFixed(1)+'%"></i></div>';});
+  if(ing>0){
+    h+='<h3 style="margin:16px 0 6px">Contra tu ingreso mensual ('+U(ing)+')</h3>';
+    E.forEach(function(e){var t=cmpUsd(e,R)/12,q=ing-t;h+='<div class="out"><span>'+esc(e.nom)+'</span><span class="num">'+pct(t/ing)+' del ingreso · '+(q>=0?'quedan '+U(q):'faltan '+U(-q))+'</span></div>';});
+  }
+  h+=cmpPorque(R);
+  // desglose en dólares
+  h+='<h3 style="margin:20px 0 6px">Cómo se arma cada escenario, por año y en dólares</h3>';
+  var cf=function(x,k){return x.UYU[k]/R.uyu+x.BRL[k]/R.brl;};
+  var filasU=[['Fijos de los dos países',function(e){return cf(e,'fijos');}],['Fijos que agregaste',function(e){return cf(e,'agreg');}],['Alimentación',function(e){return cf(e,'alim');}],['Variables',function(e){return cf(e,'vari');}],['Obras',function(e){return cf(e,'obras');}],['Pagos que ya hacés en dólares',function(e){return e.USD;}],['Total al año',function(e){return cmpUsd(e,R);}]];
+  h+='<div class="tbl"><table class="cmp"><thead><tr><th>En dólares</th>'+E.map(function(e){return '<th>'+esc(e.nom)+'</th>';}).join('')+'</tr></thead><tbody>';
+  filasU.forEach(function(f,i){h+='<tr'+(i===filasU.length-1?' class="tot"':'')+'><td>'+f[0]+'</td>'+E.map(function(e){return '<td class="num">'+z(f[1](e),'USD')+'</td>';}).join('')+'</tr>';});
+  h+='</tbody></table></div>';
+  h+='<h3 style="margin:20px 0 6px">El mismo desglose en la moneda de cada país, por año</h3>';
+  var filas=[['fijos','Fijos'],['agreg','Fijos que agregaste'],['alim','Alimentación'],['vari','Variables'],['obras','Obras'],['total','Total al año']];
+  [['UYU','Uruguay · pesos','Uruguay'],['BRL','Brasil · reales','Brasil']].forEach(function(pp){
+    h+='<div class="tbl"><table class="cmp"><thead><tr><th>'+pp[1]+'</th>'+E.map(function(e){return '<th>'+esc(e.nom)+'</th>';}).join('')+'</tr></thead><tbody>';
+    filas.forEach(function(f){
+      h+='<tr'+(f[0]==='total'?' class="tot"':'')+'><td>'+f[1]+(f[0]==='fijos'?' de '+pp[2]:'')+'</td>'+E.map(function(e){
+        var x=e[pp[0]],v=f[0]==='total'?x.total:x[f[0]];
+        return '<td class="num">'+z(v,pp[0])+(f[0]==='fijos'&&v>0.5?'<br><small class="dim">'+esc(x.tag)+'</small>':'')+'</td>';
+      }).join('')+'</tr>';
+    });
+    h+='</tbody></table></div>';
+  });
+  h+='<h3 style="margin:20px 0 6px">Los gastos fijos de los dos países, uno por uno</h3><p class="note" style="margin:0 0 6px">Son los fijos tildados en «Proyección anual». «Pagado de verdad» incluye tus correcciones mes por mes. Los que dicen «estimado» no tienen pagos cargados: usan el presupuesto de referencia.</p>';
+  [['UYU','Uruguay',R.uyu],['BRL','Brasil',R.brl]].forEach(function(pp){
+    var f=E.fj[pp[0]],usa=function(r){return S.cmpBase==='proy'?r.proy:r.real;};
+    h+='<div class="tbl"><table class="cmp"><thead><tr><th>'+pp[1]+'</th><th>Pagado de verdad</th><th>Proyección, año entero</th><th>Cuenta como fijo del otro país</th><th>Equivale a, en dólares</th></tr></thead><tbody>';
+    f.rows.forEach(function(r){h+='<tr><td>'+esc(r.c)+(r.est?' <span class="tag">estimado</span>':'')+'</td><td class="num">'+z(r.real,pp[0])+'</td><td class="num">'+z(r.proy,pp[0])+'</td><td class="num">'+z(usa(r),pp[0])+'</td><td class="num">'+z(usa(r)/pp[2],'USD')+'</td></tr>';});
+    if(f.agreg>0.5)h+='<tr><td>Fijos que agregaste</td><td class="num">'+z(f.agreg,pp[0])+'</td><td class="num">'+z(f.agreg,pp[0])+'</td><td class="num">'+z(f.agreg,pp[0])+'</td><td class="num">'+z(f.agreg/pp[2],'USD')+'</td></tr>';
+    h+='<tr class="tot"><td>Total</td><td class="num">'+money(f.catReal+f.agreg,pp[0])+'</td><td class="num">'+money(f.catProy+f.agreg,pp[0])+'</td><td class="num">'+money(f.fijos+f.agreg,pp[0])+'</td><td class="num">'+U((f.fijos+f.agreg)/pp[2])+'</td></tr></tbody></table></div>';
+  });
+  if(S.cmpBase!=='proy')h+='<p class="note">'+tx('cmpIncompleto')+'</p>';
+  h+=metodo('cmp','<p>'+FUENTE_TXT+'</p><p>Parte de la proyección anual tal como la dejaste (gastos tildados, meses corregidos, valores propios, ajustes de escenario, inflación y gastos fijos que agregaste). <b>Todo el año en un país</b>: ese país se calcula con la proyección de año entero de todos sus gastos tildados; el otro país aporta sólo sus gastos fijos (luz, agua, impuestos, seguros, internet y los que hayas agregado), que se siguen pagando aunque no vivas ahí. Esos fijos del otro país se toman como lo pagado de verdad, con tus correcciones, o como la proyección de año entero, según lo que elijas arriba. <b>Repartido como tu calendario</b>: los fijos de los dos países cuentan igual que en el caso anterior, y alimentación, variables y obras de cada país se calculan sólo por los meses que tildaste en el calendario (en Brasil, con el mes típico de temporada o de fuera de ella según corresponda). Los gastos anuales y puntuales tildados cuentan enteros en cualquier escenario. Los pagos que ya se hacen en dólares son los mismos en los tres.</p><p><b>Conversión a dólares:</b> cada monto se calcula primero en su moneda y recién después se divide por el cambio (pesos por dólar y reales por dólar). Los cambios son oficiales de un día fijo (los de arriba), no un promedio del año ni una proyección, así que un cambio distinto mueve el resultado: sobre todo el de Brasil, que es el que más pesa en el escenario brasileño. Los gastos de un año entero se convierten todos con ese mismo cambio.</p>');
+  $('#c-out').innerHTML=h;
+}
+
+/* ---------- ajustes: lo que la persona toca se avisa a Timón, que lo guarda en la base ---------- */
+var lastJson='',saveTimer=null;
+function projSettings(){var o={};PROY_KEYS.forEach(function(k){o[k]=S[k];});return o;}
+function touch(){save();dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(flushDb,800);}
+function flushDb(){
+  if(!dirty)return;
+  var js=JSON.stringify(projSettings());
+  dirty=false;
+  if(js===lastJson)return;
+  lastJson=js;
+  try{parent.postMessage({costo:'ajustes',ajustes:JSON.parse(js)},'*');}catch(e){}
+}
+function cleanSettings(s){
+  var out={};
+  ['pr','ref','ed','ov','modo','nd','adj'].forEach(function(k){if(s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k]))out[k]=JSON.parse(JSON.stringify(s[k]));});
+  if(Array.isArray(s.temp)&&s.temp.length===12)out.temp=s.temp.map(function(x){return x?1:0;});
+  if(s.pres&&Array.isArray(s.pres.UY)&&Array.isArray(s.pres.BR)&&s.pres.UY.length===12&&s.pres.BR.length===12)out.pres={UY:s.pres.UY.map(function(x){return x?1:0;}),BR:s.pres.BR.map(function(x){return x?1:0;})};
+  if(typeof s.infl==='number'&&isFinite(s.infl))out.infl=s.infl;
+  if(s.cmpBase==='real'||s.cmpBase==='proy')out.cmpBase=s.cmpBase;
+  if(typeof s.conFact==='boolean')out.conFact=s.conFact;
+  if(typeof s.tempV==='number')out.tempV=s.tempV;
+  if(typeof s.cmpIng==='string')out.cmpIng=s.cmpIng.slice(0,20);
+  if(typeof s.cmpUYU==='string'&&parseFloat(s.cmpUYU)>0)out.cmpUYU=s.cmpUYU.slice(0,20);
+  if(typeof s.cmpBRL==='string'&&parseFloat(s.cmpBRL)>0)out.cmpBRL=s.cmpBRL.slice(0,20);
+  if(Array.isArray(s.fijos))out.fijos=s.fijos.filter(function(f){return f&&typeof f==='object'&&LUG[f.cur];}).slice(0,100).map(function(f,i){return {id:String(f.id||('r'+i)),cur:f.cur,nombre:String(f.nombre===undefined?'':f.nombre).slice(0,80),monto:String(f.monto===undefined?'':f.monto),meses:String(f.meses===undefined?'12':f.meses),nd:f.nd==='D'?'D':'N'};});
+  return out;
+}
+function applyRemote(settings){
+  var c=cleanSettings(settings);
+  Object.keys(c).forEach(function(k){S[k]=c[k];});
+  if(c.temp&&!(c.tempV>=2)){S.tempV=0;migTemp();}
+  lastJson=JSON.stringify(projSettings());
+  initInputs();save();renderAll();
+}
+function initCaps(){
+  var ultimo=0;
+  function medir(){
+    var h=Math.ceil(document.documentElement.getBoundingClientRect().height);
+    if(Math.abs(h-ultimo)<2)return;
+    ultimo=h;
+    try{parent.postMessage({costo:'alto',px:h},'*');}catch(e){}
+  }
+  if(window.ResizeObserver)new ResizeObserver(medir).observe(document.documentElement);
+  window.addEventListener('resize',medir);
+  setTimeout(medir,50);
+}
+
+/* ---------- pantalla general ---------- */
+function renderAll(){
+  var proy=S.page==='proy',cmp=S.page==='cmp',real=!proy&&!cmp;
+  [].forEach.call($('#pgtabs').querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.p===S.page));});
+  [].forEach.call($('#monseg').querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.m===S.mon));});
+  $('#app').classList.toggle('solo',!real);
+  $('#kpis').hidden=!real;$('#m-kpis').hidden=!real;$('#banner').hidden=!real;$('#realpanel').hidden=!real;$('#cal').hidden=!real;$('#proy').hidden=!proy;$('#cmp').hidden=!cmp;
+  $('#monseg').hidden=cmp;$('#toolh').hidden=cmp;$('#toolbase').hidden=cmp;$('#tools').hidden=cmp;
+  $('#sub').textContent=cmp?'Cuánto te saldría, en dólares, vivir todo el año en Uruguay, todo el año en Brasil o repartido como lo viven, siempre con los gastos fijos de los dos países y con lo que corregiste en la proyección.':proy?'Cuánto costaría vivir un año entero en cada lugar, calculado desde lo gastado de verdad el año anterior. Elegí qué gastos promediar y corregí cualquier dato.':'Lo gastado de verdad entre '+PER2+', mes por mes. Activá y desactivá lo que quieras y cruzá variables. La proyección está en su propia pestaña.';
+  if(proy){renderProy();}
+  else if(cmp){renderCmp();}
+  else{renderSide();renderCal();renderKpis();renderView();}
+  renderTools();save();
+}
+function renderLight(){
+  if(S.page==='proy')renderProy();else if(S.page==='cmp')renderCmp();else{renderKpis();renderView();renderSide();}
+  renderTools();save();
+}
+
+/* ---------- eventos ---------- */
+function afterP(){touch();renderProy();renderTools();}
+$('#monseg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.mon=b.dataset.m;fErr='';renderAll();});
+$('#pgtabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.page=b.dataset.p;renderAll();});
+$('#blk').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.blk[b.dataset.b]=S.blk[b.dataset.b]?0:1;renderAll();});
+$('#cats').addEventListener('change',function(e){
+  var i=e.target;
+  if(i.dataset.c){if(i.checked)delete S.catOff[i.dataset.c];else S.catOff[i.dataset.c]=1;}
+  else if(i.dataset.g){Object.keys(CAT).forEach(function(c){if(CAT[c][0]===i.dataset.g){if(i.checked)delete S.catOff[c];else S.catOff[c]=1;}});}
+  renderAll();
+});
+$('#cats').addEventListener('click',function(e){var b=e.target.closest('button[data-n]');if(!b)return;S.nd[b.dataset.n]=nd(b.dataset.n)==='N'?'D':'N';touch();renderAll();});
+document.querySelector('.quick').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  Object.keys(CAT).forEach(function(c){
+    if(b.dataset.q==='all')delete S.catOff[c];else if(b.dataset.q==='none')S.catOff[c]=1;else{if(nd(c)==='N')delete S.catOff[c];else S.catOff[c]=1;}
+  });
+  renderAll();
+});
+$('#tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;renderView();save();});
+$('#view').addEventListener('click',function(e){var b=e.target.closest('[data-ctlmes]');if(!b)return;S.ctlMes=parseInt(b.dataset.ctlmes,10)||0;renderView();save();});
+$('#view').addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='factchk'){S.conFact=t.checked;touch();renderAll();return;}
+  if(t.id==='supchk'){S.conSup=t.checked;renderLight();return;}
+  if(t.id==='ctl-mes'){S.ctlMes=parseInt(t.value,10)||0;renderView();save();return;}
+  if(t.id==='ctl-met'){S.ctlMet=t.value;renderLight();return;}
+  if(t.id==='ctl-bajos'){S.ctlBajos=t.checked;renderLight();return;}
+  if(t.id==='dim')S.dim=t.value;else if(t.id==='fa')S.fa=t.value;else if(t.id==='fb')S.fb=t.value;
+  renderView();save();
+});
+$('#view').addEventListener('toggle',function(e){var d=e.target;if(d&&d.classList&&d.classList.contains('cat')){if(d.open)S.open[d.dataset.k]=1;else delete S.open[d.dataset.k];save();}},true);
+function calChange(t){
+  if(!t.dataset.cal)return;
+  var i=parseInt(t.dataset.i,10);
+  if(t.dataset.cal==='T')S.temp[i]=t.checked?1:0;else S.pres[t.dataset.cal][i]=t.checked?1:0;
+  touch();renderAll();
+}
+$('#caltbl').addEventListener('change',function(e){calChange(e.target);});
+
+var P=$('#proy');
+P.addEventListener('click',function(e){
+  var t=e.target.closest('[data-popen],[data-pq],[data-preset],[data-fadd],[data-fdel],[data-fnd],[data-obsfijo]');
+  if(!t)return;
+  var cur=S.mon,k;
+  if(t.dataset.popen){k=t.dataset.popen;if(S.popen[k])delete S.popen[k];else S.popen[k]=1;save();renderProy();return;}
+  if(t.dataset.pq){CATSBY[cur].forEach(function(c){var kk=pKey(cur,c);if(t.dataset.pq==='rec')delete S.pr[kk];else S.pr[kk]=t.dataset.pq==='all'?1:0;});afterP();return;}
+  if(t.dataset.preset){k=t.dataset.preset;delete S.ov[k];delete S.ed[k];delete S.ref[k];delete S.modo[k];delete S.pr[k];afterP();return;}
+  if(t.dataset.obsfijo){var rr=realArr(cur,t.dataset.obsfijo).filter(function(v){return v>0;});S.nuevo={nombre:'Transferencias a personas (revisar)',monto:rr.length?String(Math.round(sum(rr)/rr.length)):'',meses:'12'};fErr='';save();renderProy();$('#p-fijos').scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(t.dataset.fdel){S.fijos=S.fijos.filter(function(f){return f.id!==t.dataset.fdel;});afterP();return;}
+  if(t.dataset.fnd){S.fijos.forEach(function(f){if(f.id===t.dataset.fnd)f.nd=f.nd==='D'?'N':'D';});afterP();return;}
+  if(t.dataset.fadd){
+    var n=S.nuevo,mo=pnum(n.monto),me=pnum(n.meses===''?'12':n.meses);
+    if(!String(n.nombre).trim()){fErr='Ponele un nombre al gasto.';renderProy();return;}
+    if(mo===null||mo<=0){fErr='Escribí el monto por mes como un número (por ejemplo 12000 o 12.000,50).';renderProy();return;}
+    if(me===null||me<1||me>12){fErr='Los meses al año van de 1 a 12.';renderProy();return;}
+    fErr='';
+    S.fijos.push({id:'f'+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36),cur:cur,nombre:String(n.nombre).trim().slice(0,80),monto:String(n.monto).trim(),meses:String(Math.round(me)),nd:'N'});
+    S.nuevo={nombre:'',monto:'',meses:'12'};
+    afterP();return;
+  }
+});
+P.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.dataset.pinc){S.pr[t.dataset.pinc]=t.checked?1:0;afterP();return;}
+  if(t.dataset.ref){var k=t.dataset.ref,i=parseInt(t.dataset.i,10);(S.ref[k]=S.ref[k]||{})[i]=t.checked?1:0;afterP();return;}
+  if(t.dataset.pmodo){S.modo[t.dataset.pmodo]=t.value;afterP();return;}
+  if(t.dataset.cal)calChange(t);
+});
+P.addEventListener('input',function(e){
+  var t=e.target,k,o;
+  if(t.dataset.ed){k=t.dataset.ed;var i=parseInt(t.dataset.i,10);o=S.ed[k]=S.ed[k]||{};if(t.value.trim()==='')delete o[i];else o[i]=t.value;if(!Object.keys(o).length)delete S.ed[k];afterP();return;}
+  if(t.dataset.ov){k=t.dataset.ov;o=S.ov[k]=S.ov[k]||{};if(t.value.trim()==='')delete o[t.dataset.fld];else o[t.dataset.fld]=t.value;if(!Object.keys(o).length)delete S.ov[k];afterP();return;}
+  if(t.dataset.fj){S.fijos.forEach(function(f){if(f.id===t.dataset.fj)f[t.dataset.fld]=t.value;});afterP();return;}
+  if(t.dataset.nuevo){S.nuevo[t.dataset.nuevo]=t.value;save();return;}
+});
+var resetArmed=false;
+$('#reset').addEventListener('click',function(){
+  var b=$('#reset');
+  if(!resetArmed){resetArmed=true;b.textContent='¿Seguro? Tocá de nuevo para borrar tus ticks, correcciones y gastos agregados';setTimeout(function(){resetArmed=false;b.textContent='Restablecer todo';},5000);return;}
+  resetArmed=false;b.textContent='Restablecer todo';
+  S=defaults();initInputs();touch();renderAll();
+});
+function bindNum(id,key){
+  $('#'+id).addEventListener('input',function(e){
+    var v=e.target.value;
+    if(key.indexOf('adj.')===0){S.adj[key.slice(4)]=parseFloat(v)||0;touch();}
+    else if(key==='infl'){S[key]=parseFloat(v)||0;touch();}
+    else if(key==='meses')S[key]=parseFloat(v)||0;
+    else S[key]=v;
+    if(key.indexOf('adj.')===0||key==='infl')renderLight();else{renderTools();if(S.page==='proy')renderProyKpis();save();}
+  });
+}
+BLOQUES.forEach(function(b){bindNum('adj'+b,'adj.'+b);});
+['infl','meses','ingreso','ahorro','personas','tcBRL','tcUSD'].forEach(function(k){bindNum(k,k);});
+$('#c-base').addEventListener('change',function(e){S.cmpBase=e.target.value==='proy'?'proy':'real';touch();renderCmp();});
+[['c-uyu','cmpUYU'],['c-brl','cmpBRL']].forEach(function(p){$('#'+p[0]).addEventListener('input',function(e){S[p[1]]=e.target.value;touch();renderCmp();});});
+$('#c-oficial').addEventListener('click',function(){S.cmpUYU=String(CAMBIO.uyu);S.cmpBRL=String(CAMBIO.brl);initInputs();touch();renderCmp();});
+$('#c-ing').addEventListener('input',function(e){S.cmpIng=e.target.value;touch();renderCmp();});
+$('#o-esc').addEventListener('click',function(e){
+  if(e.target.id==='escReset'){S.adj={Fijos:0,'Alimentación':0,Variables:0,Obras:0};S.infl=0;initInputs();touch();renderLight();}
+});
+function initInputs(){
+  BLOQUES.forEach(function(b){$('#adj'+b).value=S.adj[b];});
+  ['infl','meses','ingreso','ahorro','personas','tcBRL','tcUSD'].forEach(function(k){$('#'+k).value=S[k];});
+  $('#c-base').value=S.cmpBase;$('#c-uyu').value=S.cmpUYU;$('#c-brl').value=S.cmpBRL;$('#c-ing').value=S.cmpIng;
+}
+initInputs();
+var fl=$('#faltan');if(fl)fl.innerHTML=String(T.faltan||'').split('\n').filter(Boolean).map(function(x){return '<li>'+esc(x)+'</li>';}).join('');
+document.body.classList.remove('espera');var ep=$('#espera');if(ep)ep.hidden=true;
+if(AJ&&typeof AJ==='object')applyRemote(AJ);else renderAll();
+initCaps();
+};
+/* Arranque: la página no trae ningún dato. Timón se los manda por mensaje, ya iniciada la sesión. */
+(function(){
+  document.body.classList.add('espera');
+  var arrancado=false;
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(e.source!==parent||!d||d.costo!=='datos'||arrancado||!d.datos||typeof d.datos!=='object')return;
+    arrancado=true;
+    window.__arrancar(d.datos,d.ajustes);
+  });
+  try{parent.postMessage({costo:'listo'},'*');}catch(e){}
+})();
+</script>

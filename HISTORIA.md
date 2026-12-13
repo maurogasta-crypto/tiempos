@@ -275,12 +275,17 @@ la documentación diga la verdad.
   **Y va al Año como conceptos `base: true`** (nucleo-30): uno por categoría
   y moneda, con lo que no cubren los conceptos propios. Cuentan en el Año y el
   costo de funcionamiento, NO en Fijos ni en los «sin pago» del Trimestre.
-- **Costo de vida: el tablero vive en la base, no en el repo** (costo-1, 13-dic-2026, Mauro: «Pásame este artefacto como una
-  pestaña para el análisis en Timón»). Porqué: el repo es público y el tablero lleva lo que gasta la familia (por mes, por país,
-  facturas) y cada texto de la página cita cifras; separar página y datos habría obligado a reescribir cada oración. Se guardó la
-  página entera en `familia/costo-vida` y se la muestra en un iframe sandbox sin `allow-same-origin`, para que un html que vive
-  en la base no pueda tocar la sesión ni el SDK de Timón. El costo: es una foto fechada que rehace el agente, no una cuenta en
-  vivo. Lo que sí es de Timón son los ajustes (`ajustes`), que se guardan por `F` y valen para los dos.
+- **Costo de vida: el código en el repo, los datos en la base** (costo-2, 13-dic-2026, Mauro: «Pásame este artefacto como una
+  pestaña para el análisis en Timón»). Primer intento (costo-1): guardar la página entera, con su foto de datos, en
+  `familia/costo-vida` y mostrarla en un iframe. Mauro lo corrigió: «el tablero debería traer los datos que están en la
+  base de datos… nadie tendría acceso si no estuviera logueado» y «las modificaciones y ediciones tienen que tener un
+  correspondiente en la base de datos que yo vaya actualizando y que quede con persistencia». Por eso: lo gastado se calcula
+  EN VIVO de `extractos` y movimientos (las reglas de clasificación —qué es «Luz», qué es «Alimentación»— son un campo
+  editable, no código; el banco comprueba que el repo no trae cifras, años ni proveedores), y cada cosa que se edita
+  (período, cambio, reglas, presupuestos, cobertura, facturas, notas, textos) tiene su campo en `familia/costo-vida` y su
+  editor de texto en la solapa. La página (`costo-vida.html`) es sólo código: no trae nada y espera los datos de Timón; corre
+  en un iframe sandbox sin `allow-same-origin`. Decidido contra otras opciones: reescribir el tablero dentro de Timón
+  (170 KB de lógica a mantener dos veces) o cargar la foto cada vez (se desactualiza al entrar un extracto).
 - **Lo estimado contra lo real se mira en Plata → Análisis** (cifras-1,
   nucleo-31, 11-oct-2026, `tiempos:V14`): `estimadoVsReal` por moneda y
   categoría, de la familia o de un proyecto. Un concepto del Año puede llevar

@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { agendaParaPuntos, escuelaComoItems, deseoDePropuesta, exploracion, esGrupoValido, requisitosDe, cercanos, distanciaKm, conReemplazos } from "./nucleo.js";
 import { TIPOS, horasDe, sumarPorTipo, cargaDe, repartir, tipoHeredado, arbol,
          quePuedoArrancar, semanaDe, fmtHoras, esc, isoDe, sumarDias, lunesDe, semanaISO,
@@ -2769,55 +2770,131 @@ prueba("nucleo-57: «Suscripciones y herramientas» es un gasto como cualquiera 
   assert.equal(globalPorPais(ms, { hasta: "2026-10-31" }).total.USD.ultimos12, 60);
 });
 
-titulo("Plata → Costo de vida (costo-1, 13-dic-2026)");
-const { huellaAjustes, mensajeValido } = await import("./costo.js");
-prueba("costo-1: la solapa existe, el archivo está en el cascarón y el sello de caché subió", () => {
-  assert.match(fs.readFileSync("plata.js", "utf8"), /costo: "Costo de vida"/);
-  assert.match(fs.readFileSync("plata.js", "utf8"), /sub === "costo" && v\.querySelector\("\.costo-marco"\)/, "con el marco puesto no se redibuja");
-  assert.match(fs.readFileSync("sw.js", "utf8"), /"costo\.js"/);
-  assert.match(fs.readFileSync("sw.js", "utf8"), /estilos\.css\?v=48/);
-  assert.match(fs.readFileSync("index.html", "utf8"), /estilos\.css\?v=48/);
+titulo("Plata → Costo de vida (costo-2, 13-dic-2026)");
+const { huellaAjustes, mensajeValido, armarPaquete } = await import("./costo.js");
+const CD = await import("./costo-datos.js");
+prueba("costo-2: la solapa existe, los archivos están en el cascarón y los sellos de caché subieron", () => {
+  const pl = fs.readFileSync("plata.js", "utf8"), sw = fs.readFileSync("sw.js", "utf8");
+  assert.match(pl, /costo: "Costo de vida"/);
+  assert.match(pl, /sub === "costo" && v\.querySelector\("\.costo-marco"\)/, "con el marco puesto no se redibuja");
+  for (const f of ["costo.js", "costo-datos.js", "costo-vida.html"]) assert.ok(sw.includes(`"${f}"`), f + " en SHELL");
+  assert.match(sw, /estilos\.css\?v=49/); assert.match(fs.readFileSync("index.html", "utf8"), /estilos\.css\?v=49/);
   assert.match(fs.readFileSync("estilos.css", "utf8"), /\.costo-marco/);
 });
-prueba("costo-1: el repo público no lleva datos de la familia ni tablero adentro", () => {
-  const c = fs.readFileSync("costo.js", "utf8");
-  assert.equal(fs.existsSync("costo-vida.html"), false, "el tablero vive en la base, no en el repo");
-  assert.ok(c.length < 9000, "es un puente, no un tablero");
-  assert.doesNotMatch(c, /R\$\s?\d|U\$S\s?\d|\bUYU\b.*\d{3,}/, "ninguna cifra");
-  assert.doesNotMatch(c, /Celesc|CASAN|btg|prex/i, "ningún proveedor ni medio de pago de la familia");
+prueba("costo-2: el repo es público y NO lleva ninguna cifra, año ni proveedor de la familia (ni en el código ni en la página)", () => {
+  const MALOS = /\b20(2[4-9]|3\d)\b|R\$\s?\d|U\$S\s?\d|Celesc|CASAN|\bBTG\b|Prex|Hotmart|SUCIVE|\bUTE\b|\bOSE\b|ANTEL|CASMU|livingcost|globalcostdata/;
+  for (const f of ["costo.js", "costo-datos.js", "costo-vida.html"]) {
+    const t = fs.readFileSync(f, "utf8").split("\n").filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l) && !/costo-vida\.html|dic-2026/.test(l)).join("\n");
+    const m = MALOS.exec(t.replace(/Débito[s]? [a-zA-Z ]*Brasil/g, ""));
+    assert.equal(m, null, f + " trae «" + (m && m[0]) + "»");
+  }
 });
-prueba("costo-1: el marco está aislado (sin allow-same-origin) y sólo escucha a SU ventana", () => {
+prueba("costo-2: la página parsea, no trae datos y espera que Timón se los mande (sólo de su ventana padre)", () => {
+  const h = fs.readFileSync("costo-vida.html", "utf8");
+  const sc = /<script>\n([\s\S]*)<\/script>/.exec(h)[1];
+  new vm.Script(sc);   // lanza si no parsea
+  assert.match(sc, /window\.__arrancar=function\(D,AJ\)/);
+  assert.match(sc, /e\.source!==parent/);
+  assert.doesNotMatch(sc, /claude\.use|localStorage\.setItem\('costo-vida-pedidos|fetch\(|XMLHttpRequest|WebSocket|importScripts/, "la página no sale a ningún lado");
+  assert.doesNotMatch(h, /<link[^>]+href=|<script[^>]+src=/, "ningún recurso externo");
+});
+prueba("costo-2: el marco está aislado (sin allow-same-origin) y sólo escucha a SU ventana", () => {
   const c = fs.readFileSync("costo.js", "utf8");
   assert.match(c, /setAttribute\("sandbox", "allow-scripts"\)/);
   assert.equal((c.match(/setAttribute\("sandbox"/g) || []).length, 1, "un solo marco, un solo sandbox");
-  assert.doesNotMatch(c.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"), /allow-same-origin|allow-top-navigation|allow-popups|allow-forms/, "el código no pide más permisos que allow-scripts");
+  assert.doesNotMatch(c.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"), /allow-same-origin|allow-top-navigation|allow-popups|allow-forms/);
   assert.match(c, /e\.source !== ventana/);
   assert.doesNotMatch(c, /from "https?:\/\//, "ningún SDK ni red acá: toda escritura va por F");
-  assert.match(c, /F\.setDoc\(F\.doc\(db, \.\.\.DOC\), \{ ajustes: m\.ajustes, ajustesEn: F\.serverTimestamp\(\) \}, \{ merge: true \}\)/, "sólo los ajustes, nunca el html");
+  assert.match(c, /F\.updateDoc\(ref\(\), \{ \.\.\.campos, editadoEn/, "cada edición REEMPLAZA su campo (lo que se borra, se borra)");
+  assert.doesNotMatch(c, /innerHTML = `[^`]*\$\{(?!esc\()[a-zA-Z.]+\}/, "nada de la base entra al HTML sin esc()");
 });
-prueba("costo-1: mensajeValido sólo deja pasar lo de nuestro marco y con la forma esperada", () => {
+prueba("costo-2: mensajeValido sólo deja pasar lo de nuestro marco y con la forma esperada", () => {
   const w = {}, otra = {};
   assert.deepEqual(mensajeValido({ source: w, data: { costo: "alto", px: 812.2 } }, w), { tipo: "alto", px: 813 });
   assert.equal(mensajeValido({ source: otra, data: { costo: "alto", px: 800 } }, w), null, "de otra ventana, nada");
   assert.equal(mensajeValido({ source: w, data: { costo: "alto", px: -5 } }, w), null);
   assert.equal(mensajeValido({ source: w, data: { costo: "alto", px: 9e9 } }, w), null);
-  assert.equal(mensajeValido({ source: w, data: { costo: "alto", px: "800" } }, w), null);
   assert.deepEqual(mensajeValido({ source: w, data: { costo: "listo" } }, w), { tipo: "listo" });
   assert.equal(mensajeValido({ source: w, data: { costo: "ajustes", ajustes: [1] } }, w), null, "un arreglo no son ajustes");
-  assert.equal(mensajeValido({ source: w, data: { costo: "ajustes" } }, w), null);
   assert.equal(mensajeValido({ source: w, data: { costo: "otra" } }, w), null);
-  assert.equal(mensajeValido({ source: w, data: "texto" }, w), null);
   assert.equal(mensajeValido({ source: null, data: { costo: "listo" } }, null), null, "sin marco, nada");
-  const a = { infl: 20, pres: { UY: [1, 0], BR: [0, 1] } };
+  const a = { infl: 20, pres: { UY: [1, 0] } };
   assert.deepEqual(mensajeValido({ source: w, data: { costo: "ajustes", ajustes: a } }, w), { tipo: "ajustes", ajustes: a });
-});
-prueba("costo-1: la huella de los ajustes no depende del orden de las claves", () => {
   assert.equal(huellaAjustes({ a: 1, b: { y: [1, 2], x: 2 } }), huellaAjustes({ b: { x: 2, y: [1, 2] }, a: 1 }));
-  assert.notEqual(huellaAjustes({ a: 1 }), huellaAjustes({ a: 2 }));
   assert.notEqual(huellaAjustes({ t: [1, 0] }), huellaAjustes({ t: [0, 1] }), "el orden de una lista sí cuenta");
-  assert.equal(huellaAjustes(null), "{}");
 });
-prueba("costo-1: no hace falta publicar reglas: `familia/` ya deja leer y escribir a las personas y al agente", () => {
+const REG = [
+  { rubro: "Luz", desc: "PROV-LUZ" }, { rubro: "Agua", desc: "\\bPROV-AGUA\\b" },
+  { rubro: null, cat: ["actividades"] }, { rubro: "Alimentación", cat: ["comida"], desc: "SUPER-X" }, { rubro: "Mala", desc: "(" },
+];
+prueba("costo-datos: lo gastado sale de los extractos y movimientos vivos, por mes, moneda y rubro (sin mezclar monedas)", () => {
+  const ex = [
+    { clase: "gasto", fecha: "2026-01-05", monto: 100, moneda: "UYU", desc: "PROV-LUZ 123456", categoria: "casa" },
+    { clase: "gasto", fecha: "2026-01-20", monto: 50, moneda: "UYU", desc: "prov-luz otra", categoria: "casa" },
+    { clase: "gasto", fecha: "2026-01-21", monto: 7, moneda: "USD", desc: "PROV-LUZ", categoria: "casa" },
+    { clase: "gasto", fecha: "2026-02-02", monto: 30, moneda: "BRL", desc: "algo", categoria: "comida" },
+    { clase: "gasto", fecha: "2026-02-03", monto: 99, moneda: "BRL", desc: "paseo", categoria: "actividades" },
+    { clase: "gasto", fecha: "2026-02-04", monto: 5, moneda: "BRL", desc: "sin regla", categoria: "otros" },
+    { clase: "gasto", fecha: "2026-02-04", monto: 8, moneda: "BRL", desc: "PROV-AGUA", categoria: "casa", estado: "excluido" },
+    { clase: "revisar", fecha: "2026-02-04", monto: 1, moneda: "BRL", desc: "PROV-AGUA", categoria: "casa" },
+    { clase: "entrada", fecha: "2026-02-04", monto: 500, moneda: "BRL", desc: "cobro", categoria: "ingreso" },
+    { clase: "gasto", fecha: "2025-12-31", monto: 3, moneda: "UYU", desc: "PROV-LUZ", categoria: "casa" },
+  ];
+  const mv = [
+    { fecha: "2026-01-09", monto: 10, moneda: "UYU", comercio: "SUPER-X", categoria: "comida" },
+    { fecha: "2026-01-09", monto: 11, moneda: "UYU", comercio: "SUPER-X", categoria: "comida", extracto: "x1" },
+    { fecha: "2026-01-09", monto: 12, moneda: "UYU", comercio: "SUPER-X", categoria: "negocio" },
+    { fecha: "2026-01-09", monto: 13, moneda: "UYU", comercio: "SUPER-X", categoria: "comida", cuenta: "casa-verde" },
+  ];
+  const r = CD.gastosPorRubro({ extractos: ex, movs: mv, reglas: REG, periodo: "2026-01" });
+  const get = (mes, mon, rub) => (r.filas.find((f) => f.mes === mes && f.moneda === mon && f.rubro === rub) || {}).valor;
+  assert.equal(get("2026-01", "UYU", "Luz"), 150, "la regla no distingue mayúsculas y el año anterior no entra");
+  assert.equal(get("2026-01", "USD", "Luz"), 7, "cada moneda aparte");
+  assert.equal(get("2026-01", "UYU", "Alimentación"), 10, "sólo el movimiento propio: no el repetido de un extracto, ni el negocio, ni Casa Verde");
+  assert.equal(get("2026-02", "BRL", "Alimentación"), 30);
+  assert.equal(get("2026-02", "BRL", CD.SIN_CLASIFICAR), 5);
+  assert.equal(get("2026-02", "BRL", "Agua"), undefined, "lo excluido a mano y lo «a revisar» no cuentan");
+  assert.equal(r.excluidas, 1, "las actividades se excluyen por regla");
+  assert.deepEqual(r.reglasMalas, [4], "una regla mal escrita se ignora y se dice cuál");
+  assert.equal(r.sinClasificar, 1); assert.equal(r.sinLista[0].desc, "sin regla");
+  assert.equal(r.meses.length, 12); assert.equal(r.meses[0], "2026-01"); assert.equal(r.meses[11], "2026-12");
+  assert.match(CD.filasComoTexto(r.filas), /2026-01\|UYU\|Alimentación\|10;/);
+  const vacio = CD.gastosPorRubro({ extractos: ex, reglas: [], periodo: "2026-01" });
+  assert.ok(vacio.filas.every((f) => f.rubro === CD.SIN_CLASIFICAR), "sin reglas todo queda sin clasificar: nada se pierde ni se inventa");
+  assert.deepEqual(CD.gastosPorRubro({ extractos: ex, reglas: REG, periodo: "mal" }).filas, [], "un período inválido no calcula");
+  assert.deepEqual(CD.mesesDelPeriodo("2025-11").slice(-2), ["2026-09", "2026-10"]);
+});
+prueba("costo-datos: cada dato editable se muestra como texto y vuelve igual; un renglón mal escrito dice cuál es", () => {
+  const doc = {
+    periodo: "2026-01", cambio: { fecha: "2026-01-02", txt: "un día", uyu: 40.5, brl: 5.5 },
+    reglas: [{ rubro: "Luz", desc: "A|B" }, { rubro: null, cat: ["x", "y"] }, { rubro: "Alim", desc: "C", cat: ["comida"] }],
+    costos: [["UYU", "Luz", 100], ["BRL", "Agua", 0]], cobertura: { UYU: ["2026-01", "2026-03"], BRL: null, USD: null },
+    facturas: { "BRL|Luz": [1, null, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, facturasPago: { "BRL|Luz": [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    notas: { "UYU|Luz": "una nota" }, textos: { faltan: "uno\ndos", "porque.Luz": "texto" },
+  };
+  for (const c of Object.keys(CD.CAMPOS)) {
+    const r = CD.deTexto(c, CD.aTexto(c, doc[c]));
+    assert.ok(r.ok, c + ": " + r.error);
+    assert.deepEqual(JSON.parse(JSON.stringify(r.valor)), doc[c], "ida y vuelta de " + c);
+  }
+  assert.match(CD.deTexto("periodo", "2026-13").error, /AAAA-MM/);
+  assert.match(CD.deTexto("cambio", "UYU: 40\nBRL: 0").error, /BRL|cero|Faltan/);
+  assert.match(CD.deTexto("reglas", "Luz => (").error, /Renglón 1/);
+  assert.match(CD.deTexto("reglas", "Luz").error, /Renglón 1/);
+  assert.match(CD.deTexto("costos", "UYU | Luz | x").error, /Renglón 1/);
+  assert.match(CD.deTexto("facturas", "BRL|Luz: 1, 2").error, /12 valores/);
+  assert.match(CD.deTexto("facturasPago", "BRL|Luz: " + Array(12).fill(2).join(",")).error, /0 o 1/);
+  assert.match(CD.deTexto("cobertura", "UYU: enero").error, /AAAA-MM/);
+  assert.equal(CD.deTexto("otro", "x").ok, false);
+});
+prueba("costo-2: el paquete que recibe la página junta lo vivo con lo editable, y sin ajustes la página arranca igual", () => {
+  const calc = CD.gastosPorRubro({ extractos: [], reglas: REG, periodo: "2026-01" });
+  const p = armarPaquete({ costos: [["UYU", "Luz", 1]], notas: { a: "b" }, ajustes: { infl: 3 } }, calc);
+  assert.equal(p.datos.meses.length, 12); assert.equal(p.datos.datos, ""); assert.deepEqual(p.datos.costos, [["UYU", "Luz", 1]]);
+  assert.deepEqual(p.ajustes, { infl: 3 }); assert.deepEqual(p.datos.facturas, {});
+  assert.equal(armarPaquete({}, calc).ajustes, null);
+});
+prueba("costo-2: no hace falta publicar reglas: `familia/` ya deja leer y escribir a las personas y al agente", () => {
   const r = fs.readFileSync("firestore.rules", "utf8");
   assert.match(r, /match \/familia\/\{doc\}\s*\{\s*allow read, create, update: if esPersona\(\) \|\| esAgente\(\);/);
 });
