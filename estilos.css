@@ -566,3 +566,7 @@ select option { font-weight:400; color:var(--texto); }
 .para-decidir h3, .por-aprobar h3 { margin:0 0 6px; }
 .pend { background:#b07a00; color:#fff; border-radius:999px; padding:0 .45rem; font-size:.8rem; }
 .fila-decidir { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; background:var(--tinta3); border:0; border-radius:10px; padding:10px 12px; margin:4px 0; color:var(--texto); font:inherit; min-height:44px; }
+
+/* estilos-40 (13-dic-2026): Plata → Más → Costo de vida (costo-1). El marco ocupa el ancho; su alto lo manda la página de adentro. */
+.costo-marco { display:block; width:100%; height:70dvh; border:0; border-radius:12px; background:transparent; }
+.costo-nota { margin:6px 0 10px; font-size:.85rem; }

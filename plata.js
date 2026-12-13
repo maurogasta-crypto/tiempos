@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// plata.js — Lo disponible y los gastos de la familia. Sello: plata-23 (12-dic-2026: una fila corta —Día a día, Año, Mes, Global, Cuentas— y el resto detrás de «Más…»; la solapa «Mes») · plata-22 (12-dic-2026: solapa «Global», los costos de Uruguay, Brasil y Argentina por moneda; «Año» antes que «Proyectos») · plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
+// plata.js — Lo disponible y los gastos de la familia. Sello: plata-24 (13-dic-2026: «Costo de vida» detrás de «Más…») · plata-23 (12-dic-2026: una fila corta —Día a día, Año, Mes, Global, Cuentas— y el resto detrás de «Más…»; la solapa «Mes») · plata-22 (12-dic-2026: solapa «Global», los costos de Uruguay, Brasil y Argentina por moneda; «Año» antes que «Proyectos») · plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
 //
 // Pedido de Mauro, 29-sep-2026: «una parte donde se ingrese el dinero
 // disponible y se registren los gastos, usando los mismos recursos que tiene
@@ -78,6 +78,7 @@ import { pintarExtractos } from "./extractos.js";
 import { pintarGlobal, pintarMes } from "./global.js";
 import { pintarProyectos } from "./proyectos.js";
 import { pintarCifras } from "./cifras.js";
+import { pintarCosto } from "./costo.js";
 import { cuentaSugerida, pendientesComoMovs, escudarNombres } from "./nucleo.js";
 
 let mesVisto = null;              // "2026-09"
@@ -92,7 +93,7 @@ const categoriasDe = (tipo) => Object.entries(CATEGORIAS).filter(([, c]) => c.ti
 let sub = "dia";                  // plata-5: dia | fijos | anio | reparto
 // plata-23: lo de todos los días es una fila corta (Día a día · Año · Mes · Global · Cuentas) y el resto vive detrás de «Más…».
 const SUBS_PPAL = { dia: "Día a día", anio: "Año", mes: "Mes", global: "Global", cuentas: "Cuentas" };
-const SUBS_MAS = { proyectos: "Proyectos", analisis: "Análisis", extractos: "Extractos", fijos: "Fijos", trimestre: "Trimestre", reparto: "Reparto" };
+const SUBS_MAS = { proyectos: "Proyectos", analisis: "Análisis", costo: "Costo de vida", extractos: "Extractos", fijos: "Fijos", trimestre: "Trimestre", reparto: "Reparto" };
 const SUBS = { ...SUBS_PPAL, ...SUBS_MAS };
 
 /* La foto de una factura, leída por la IA: completa lo que está vacío (y la
@@ -145,6 +146,8 @@ export async function abrirGasto(imagen = "", cuenta = "") {
 export function pintarPlata() {
   const v = $("v-plata");
   if (!mesVisto) mesVisto = E.hoy.slice(0, 7);
+  // costo-1: el tablero de «Costo de vida» vive en un marco; si ya está puesto no se redibuja (se perdería lo que se está tocando adentro)
+  if (sub === "costo" && v.querySelector(".costo-marco")) return;
   const enMas = sub in SUBS_MAS || sub === "mas";
   const nav = `<nav class="solapas chicas">${Object.entries(SUBS_PPAL).map(([k, n]) => `<button data-sub="${k}" aria-selected="${sub === k}">${n}</button>`).join("")}<button data-sub="mas" aria-selected="${enMas}">Más…</button></nav>`
     + (enMas ? `<nav class="chips" aria-label="Más de Plata">${Object.entries(SUBS_MAS).map(([k, n]) => `<button data-sub="${k}" aria-selected="${sub === k}">${n}</button>`).join("")}</nav>` : "");
@@ -157,13 +160,14 @@ export function pintarPlata() {
     }
     if (sub === "proyectos") { v.innerHTML = nav + `<div class="nav-semana"><button class="mini" data-mes="-1">‹</button><b>${esc(nombreMes(mesVisto))}</b><button class="mini" data-mes="1">›</button></div>`; pintarProyectos(v, mesVisto); engancharSub(v); return; }
     if (sub === "analisis") { v.innerHTML = nav; pintarCifras(v); engancharSub(v); return; }
+    if (sub === "costo") { v.innerHTML = nav; pintarCosto(v); engancharSub(v); return; }
     if (sub === "extractos") { v.innerHTML = nav + `<div class="nav-semana"><button class="mini" data-mes="-1">‹</button><b>${esc(nombreMes(mesVisto))}</b><button class="mini" data-mes="1">›</button></div>`; pintarExtractos(v, mesVisto); engancharSub(v); return; }
     if (sub === "cuentas") { v.innerHTML = nav + `<div class="nav-semana"><button class="mini" data-mes="-1">‹</button><b>${esc(nombreMes(mesVisto))}</b><button class="mini" data-mes="1">›</button></div>`; pintarCuentas(v); engancharSub(v); return; }
     if (sub === "fijos") pintarFijos(v, mesVisto);
     else if (sub === "anio") pintarAnio(v);
     else if (sub === "global") pintarGlobal(v);
     else if (sub === "mes") pintarMes(v, mesVisto);
-    else if (sub === "mas") v.insertAdjacentHTML("beforeend", `<p class="gris">Elegí arriba: Proyectos, Análisis, Extractos, Fijos, Trimestre o Reparto.</p>`);
+    else if (sub === "mas") v.insertAdjacentHTML("beforeend", `<p class="gris">Elegí arriba: Proyectos, Análisis, Costo de vida, Extractos, Fijos, Trimestre o Reparto.</p>`);
     else pintarReparto(v, mesVisto);
     engancharSub(v);
     return;

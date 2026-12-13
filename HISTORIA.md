@@ -275,6 +275,12 @@ la documentación diga la verdad.
   **Y va al Año como conceptos `base: true`** (nucleo-30): uno por categoría
   y moneda, con lo que no cubren los conceptos propios. Cuentan en el Año y el
   costo de funcionamiento, NO en Fijos ni en los «sin pago» del Trimestre.
+- **Costo de vida: el tablero vive en la base, no en el repo** (costo-1, 13-dic-2026, Mauro: «Pásame este artefacto como una
+  pestaña para el análisis en Timón»). Porqué: el repo es público y el tablero lleva lo que gasta la familia (por mes, por país,
+  facturas) y cada texto de la página cita cifras; separar página y datos habría obligado a reescribir cada oración. Se guardó la
+  página entera en `familia/costo-vida` y se la muestra en un iframe sandbox sin `allow-same-origin`, para que un html que vive
+  en la base no pueda tocar la sesión ni el SDK de Timón. El costo: es una foto fechada que rehace el agente, no una cuenta en
+  vivo. Lo que sí es de Timón son los ajustes (`ajustes`), que se guardan por `F` y valen para los dos.
 - **Lo estimado contra lo real se mira en Plata → Análisis** (cifras-1,
   nucleo-31, 11-oct-2026, `tiempos:V14`): `estimadoVsReal` por moneda y
   categoría, de la familia o de un proyecto. Un concepto del Año puede llevar

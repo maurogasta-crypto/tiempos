@@ -2769,6 +2769,59 @@ prueba("nucleo-57: «Suscripciones y herramientas» es un gasto como cualquiera 
   assert.equal(globalPorPais(ms, { hasta: "2026-10-31" }).total.USD.ultimos12, 60);
 });
 
+titulo("Plata → Costo de vida (costo-1, 13-dic-2026)");
+const { huellaAjustes, mensajeValido } = await import("./costo.js");
+prueba("costo-1: la solapa existe, el archivo está en el cascarón y el sello de caché subió", () => {
+  assert.match(fs.readFileSync("plata.js", "utf8"), /costo: "Costo de vida"/);
+  assert.match(fs.readFileSync("plata.js", "utf8"), /sub === "costo" && v\.querySelector\("\.costo-marco"\)/, "con el marco puesto no se redibuja");
+  assert.match(fs.readFileSync("sw.js", "utf8"), /"costo\.js"/);
+  assert.match(fs.readFileSync("sw.js", "utf8"), /estilos\.css\?v=48/);
+  assert.match(fs.readFileSync("index.html", "utf8"), /estilos\.css\?v=48/);
+  assert.match(fs.readFileSync("estilos.css", "utf8"), /\.costo-marco/);
+});
+prueba("costo-1: el repo público no lleva datos de la familia ni tablero adentro", () => {
+  const c = fs.readFileSync("costo.js", "utf8");
+  assert.equal(fs.existsSync("costo-vida.html"), false, "el tablero vive en la base, no en el repo");
+  assert.ok(c.length < 9000, "es un puente, no un tablero");
+  assert.doesNotMatch(c, /R\$\s?\d|U\$S\s?\d|\bUYU\b.*\d{3,}/, "ninguna cifra");
+  assert.doesNotMatch(c, /Celesc|CASAN|btg|prex/i, "ningún proveedor ni medio de pago de la familia");
+});
+prueba("costo-1: el marco está aislado (sin allow-same-origin) y sólo escucha a SU ventana", () => {
+  const c = fs.readFileSync("costo.js", "utf8");
+  assert.match(c, /setAttribute\("sandbox", "allow-scripts"\)/);
+  assert.equal((c.match(/setAttribute\("sandbox"/g) || []).length, 1, "un solo marco, un solo sandbox");
+  assert.doesNotMatch(c.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"), /allow-same-origin|allow-top-navigation|allow-popups|allow-forms/, "el código no pide más permisos que allow-scripts");
+  assert.match(c, /e\.source !== ventana/);
+  assert.doesNotMatch(c, /from "https?:\/\//, "ningún SDK ni red acá: toda escritura va por F");
+  assert.match(c, /F\.setDoc\(F\.doc\(db, \.\.\.DOC\), \{ ajustes: m\.ajustes, ajustesEn: F\.serverTimestamp\(\) \}, \{ merge: true \}\)/, "sólo los ajustes, nunca el html");
+});
+prueba("costo-1: mensajeValido sólo deja pasar lo de nuestro marco y con la forma esperada", () => {
+  const w = {}, otra = {};
+  assert.deepEqual(mensajeValido({ source: w, data: { costo: "alto", px: 812.2 } }, w), { tipo: "alto", px: 813 });
+  assert.equal(mensajeValido({ source: otra, data: { costo: "alto", px: 800 } }, w), null, "de otra ventana, nada");
+  assert.equal(mensajeValido({ source: w, data: { costo: "alto", px: -5 } }, w), null);
+  assert.equal(mensajeValido({ source: w, data: { costo: "alto", px: 9e9 } }, w), null);
+  assert.equal(mensajeValido({ source: w, data: { costo: "alto", px: "800" } }, w), null);
+  assert.deepEqual(mensajeValido({ source: w, data: { costo: "listo" } }, w), { tipo: "listo" });
+  assert.equal(mensajeValido({ source: w, data: { costo: "ajustes", ajustes: [1] } }, w), null, "un arreglo no son ajustes");
+  assert.equal(mensajeValido({ source: w, data: { costo: "ajustes" } }, w), null);
+  assert.equal(mensajeValido({ source: w, data: { costo: "otra" } }, w), null);
+  assert.equal(mensajeValido({ source: w, data: "texto" }, w), null);
+  assert.equal(mensajeValido({ source: null, data: { costo: "listo" } }, null), null, "sin marco, nada");
+  const a = { infl: 20, pres: { UY: [1, 0], BR: [0, 1] } };
+  assert.deepEqual(mensajeValido({ source: w, data: { costo: "ajustes", ajustes: a } }, w), { tipo: "ajustes", ajustes: a });
+});
+prueba("costo-1: la huella de los ajustes no depende del orden de las claves", () => {
+  assert.equal(huellaAjustes({ a: 1, b: { y: [1, 2], x: 2 } }), huellaAjustes({ b: { x: 2, y: [1, 2] }, a: 1 }));
+  assert.notEqual(huellaAjustes({ a: 1 }), huellaAjustes({ a: 2 }));
+  assert.notEqual(huellaAjustes({ t: [1, 0] }), huellaAjustes({ t: [0, 1] }), "el orden de una lista sí cuenta");
+  assert.equal(huellaAjustes(null), "{}");
+});
+prueba("costo-1: no hace falta publicar reglas: `familia/` ya deja leer y escribir a las personas y al agente", () => {
+  const r = fs.readFileSync("firestore.rules", "utf8");
+  assert.match(r, /match \/familia\/\{doc\}\s*\{\s*allow read, create, update: if esPersona\(\) \|\| esAgente\(\);/);
+});
+
 await Promise.all(esperando);
 console.log(`\n  ${pasadas} pasadas, ${fallidas} fallidas\n`);
 process.exit(fallidas ? 1 : 0);

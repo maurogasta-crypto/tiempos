@@ -603,6 +603,18 @@ salir y la ubicación del teléfono es historia. Ahora:
   transferencias entre cuentas de uno. Los estados de cuenta de Brasil que se vayan cargando
   (`extractos.mjs`) entran solos. El **«Mes por mes»** (`htmlMesPorMes`) abre el Año. Las solapas de Plata
   ahora van Día a día · Año · Global · Proyectos…
+- **Costo de vida** (costo-1, plata-24, estilos-40, 13-dic-2026; Mauro: «Pásame este artefacto como una pestaña para el
+  análisis en Timón»): Plata → Más → **Costo de vida**, el tablero para decidir entre vivir en Uruguay, en Brasil o repartido
+  (gastado de verdad por mes y país, proyección a un año con promedios y gastos fijos, comparativo en dólares con el cambio
+  oficial). **Este repo es público y no lleva ninguna cifra**: la página entera es `familia/costo-vida.html` en la base y
+  `costo.js` sólo la muestra en un `<iframe sandbox="allow-scripts">` SIN `allow-same-origin` (origen opaco: no ve la sesión,
+  ni Firebase, ni el almacenamiento de Timón); hablan por `postMessage` y cada lado comprueba `e.source`. Los ajustes (qué
+  gastos cuentan, promedios, fijos agregados, cambio) van a `familia/costo-vida.ajustes` con `setDoc` merge por `F`; el html no
+  lo toca ninguna persona. **Es una FOTO fechada** (`fotoDe`) que rehace el agente cuando se cargan extractos
+  (`firestore.mjs tiempos fusionar familia costo-vida`; cada cambio deja su copia en `_historial/`), no una cuenta en vivo: la
+  clasificación fina por rubro (Luz, Agua, Alimentación…) se hizo aparte y todavía no sale sola de los extractos. Sin reglas
+  nuevas (`familia/` ya deja a las personas y al agente), sin lecturas en vivo: una lectura de ~170 KB al abrir la solapa y una
+  escritura por cambio de ajustes (para 10 personas, decenas al día contra 50 000 y 20 000). Banco: `costo-1` en `pruebas.mjs`.
 - **Lo estimado contra lo real** (cifras-1, nucleo-31, `tiempos:V14`, Mauro:
   «ir depurando estos gastos estimativos anuales y corregir el costo anual
   total y particular por cada proyecto… una visualización que permita el
@@ -841,7 +853,8 @@ Florencia la acuerden.
 | `propone.js` | lo que Claude propone y te pregunta, tus recordatorios y tus deseos, en Pizarra; los deseos que propone, en una tarjeta por exploración | `propone-9` |
 | `deseos.js` | los deseos y actividades que les gustan: «hoy se puede», la lista y su edición (días, horas, flyer); el deseo que salió de una exploración la abre | `deseos-5` |
 | `sugerir.js` | el globo ❓: preguntarle a la IA (sólo contesta), sugerencias y fallas, a `reportes/` | `sugerir-22` |
-| `plata.js` | lo disponible, los gastos, las boletas, lo que propone el agente, y sus solapas | `plata-23` |
+| `plata.js` | lo disponible, los gastos, las boletas, lo que propone el agente, y sus solapas | `plata-24` |
+| `costo.js` | Plata → Más → Costo de vida: abre el tablero (guardado en la base, `familia/costo-vida`) en un marco aislado y guarda sus ajustes | `costo-1` |
 | `extractos.js` | Plata → Extractos: las líneas de cada banco, para clasificarlas y registrarlas de a muchas, con cuenta y para quién | `extractos-2` |
 | `hoy.js` | la solapa «Hoy»: los ítems y las tareas de siempre, el foco, los colores de cada proyecto, el acceso a los deseos | `hoy-9` |
 | `explorar.js` | la pantalla de una EXPLORACIÓN (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces, para pasar a los deseos; qué piden, qué tiene cerca y los comentarios | `explorar-3` |
@@ -855,7 +868,7 @@ Florencia la acuerden.
 | `agenda.js` | mi semana, arrastrando, las actividades propias con su clase, y el mes | `agenda-26` |
 | `familia.js` | Hoy y Chicos (una actividad semanal elige sus días) | `familia-9` |
 | `firebase-init.js` | el único contacto con las dos bases; desde init-4 despierta a las Pizarras al guardar; desde init-5 Casa Verde entra por su conector; desde init-6 el servidor va por `servidor-1.js` de datos | `init-6` |
-| `estilos.css` | | `estilos-39` |
+| `estilos.css` | | `estilos-40` |
 | `sw.js` | el cascarón sin señal | `tiempos-92` |
 | `firestore.rules` | las reglas; se publican desde el panel, que pone el UID del agente | v26 |
 | `CONTEXTO.md` | **para una sesión nueva sin conocimiento del ecosistema**: qué es, cómo funciona, mapa de archivos, flujos, datos, reglas con su porqué, cómo se verifica y despliega, estado y glosario | — |
