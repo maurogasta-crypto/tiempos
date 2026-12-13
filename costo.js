@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────
-// costo.js — Plata → Más → Costo de vida: lo que cuesta vivir en Uruguay, en Brasil o repartido. Sello: costo-2
+// costo.js — Plata → Más → Costo de vida: lo que cuesta vivir en Uruguay, en Brasil o repartido. Sello: costo-3
 //
 // Mauro, 13-dic-2026: «Pásame este artefacto como una pestaña para el análisis en Timón»; y después: «el tablero
 // debería traer los datos que están en la base de datos… todo quedaría guardado y no sería público, nadie tendría
@@ -73,7 +73,7 @@ export function armarPaquete(d, calculo) {
     datos: {
       meses: calculo.meses, datos: filasComoTexto(calculo.filas),
       costos: d.costos || [], notas: d.notas || {}, cobertura: d.cobertura || { UYU: null, BRL: null, USD: null },
-      facturas: d.facturas || {}, facturasPago: d.facturasPago || {}, cambio: d.cambio || {}, textos: d.textos || {},
+      facturas: d.facturas || {}, facturasPago: d.facturasPago || {}, cambio: d.cambio || {}, textos: d.textos || {}, casaVerde: d.casaVerde || [],
     },
     ajustes: d.ajustes && typeof d.ajustes === "object" ? d.ajustes : null,
   };
@@ -138,9 +138,10 @@ function pintarEditor() {
   const AYUDA = {
     periodo: "AAAA-MM del primer mes; el tablero toma 12 meses seguidos.",
     cambio: "Cuatro renglones: fecha, texto, UYU (pesos por dólar) y BRL (reales por dólar). El tablero lo usa en «Usar el cambio oficial»; si ya escribiste uno propio ahí, queda el tuyo.",
-    reglas: "Un renglón por regla, la primera que calza gana: «Rubro => texto a buscar @ categorías de Timón». Con «-» como rubro se excluye. Lo que nadie reclama queda en «Otros sin clasificar».",
+    reglas: "Un renglón por regla, la primera que calza gana: «Rubro => texto a buscar @ categorías de Timón». Con «-» como rubro se excluye; «Rubro (reintegro) => texto» hace que una devolución parcial (IVA, crédito directo, cashback) le reste a ese rubro. Lo que nadie reclama queda en «Otros sin clasificar».",
     costos: "«UYU | Luz | 14000» por renglón: presupuesto anual de referencia (0 si no hay).",
     cobertura: "«UYU: AAAA-MM, AAAA-MM» o «USD: -»: los meses bien cargados de cada moneda.",
+    casaVerde: "«BRL | Luz» por renglón: los rubros fijos de Casa Verde. Se cuentan SIEMPRE, vivas en el país que vivas, y el comparativo los muestra en su propia línea.",
     facturas: "«BRL|Luz: 12 valores» (uno por mes del año analizado; «-» si no hay factura).",
     facturasPago: "«BRL|Luz: 12 valores de 0 o 1»: 1 si el pago de esa factura ya está en los extractos.",
     notas: "«UYU|Luz: texto» por renglón: la nota de cada gasto.",

@@ -427,6 +427,9 @@ var FACTPAGO=D.facturasPago||{};
 var RFC={};
 var CATSBY={UYU:[],BRL:[],USD:[]};var EST={};
 COSTOS.forEach(function(r){CATSBY[r[0]].push(r[1]);EST[r[0]+'|'+r[1]]=r[2];});
+/* Los fijos de Casa Verde (rubros y moneda) los dice la base: se sostienen siempre, vivas donde vivas. */
+var CVF={};(D.casaVerde||[]).forEach(function(r){if(r&&r.length>1)CVF[r[0]+'|'+r[1]]=1;});
+function esCV(cur,c){return !!CVF[cur+'|'+c];}
 
 var CAMBIO=D.cambio||{fecha:'',txt:'',uyu:0,brl:0};
 var PROY_KEYS=['pr','ref','ed','ov','fijos','modo','temp','adj','infl','nd','pres','cmpBase','cmpIng','cmpUYU','cmpBRL','conFact','tempV'];
@@ -463,7 +466,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 function fmt(n){return Math.round(n).toLocaleString('es-UY');}
 function money(v,m){return SYM[m||S.mon]+' '+fmt(v);}
 function kfmt(v){var a=Math.abs(v);return a>=1e6?(v/1e6).toFixed(1)+'M':a>=1000?(v/1000).toFixed(a>=10000?0:1)+'k':String(Math.round(v));}
-function pct(x){return (x*100).toFixed(x>=0.095||x===0?0:1)+'%';}
+function pct(x){return (x*100).toFixed(x>=0.095||x===0?0:1).replace('.',',')+' %';}
 function sum(a,f){var s=0;for(var i=0;i<a.length;i++)s+=f?f(a[i],i):a[i];return s;}
 function nd(c){return S.nd[c]||CAT[c][2];}
 function modoOf(cur,c){return S.modo[cur+'|'+c]||MODO_CUR[cur+'|'+c]||MODO[c];}
@@ -1254,30 +1257,32 @@ function renderProy(){
 
 /* ---------- comparativo Uruguay · Brasil ---------- */
 function cmpCalc(cur,meses,sinFijos){
-  var o={Fijos:0,'Alimentación':0,Variables:0,Obras:0,agreg:0};
+  var o={Fijos:0,cv:0,'Alimentación':0,Variables:0,Obras:0,agreg:0};
   CATSBY[cur].forEach(function(c){
     if(!pInc(cur,c))return;
     var b=CAT[c][1];if(sinFijos&&b==='Fijos')return;
     var r=pCalc(cur,c),f=pf(c),v=0;
     if(r.mode==='A'||r.mode==='P')v=r.annual*f;
     else for(var i=0;i<12;i++)if(meses[i])v+=(season(cur,i)==='alta'?r.typ.alta.v:r.typ.baja.v)*f;
-    o[b]+=v;
+    if(b==='Fijos'&&esCV(cur,c))o.cv+=v;else o[b]+=v;
   });
   if(!sinFijos)o.agreg=pFijos(cur);
   return o;
 }
 function cmpFijos(cur){
-  var rows=[],cat=0,catP=0;
+  var rows=[],cat=0,catP=0,cvP=0,cvR=0,resto=0,restoP=0;
   CATSBY[cur].forEach(function(c){
     if(CAT[c][1]!=='Fijos'||!pInc(cur,c))return;
     var r=pCalc(cur,c),real=0;
     if(r.mode==='A'||r.mode==='P')real=r.annual;else for(var i=0;i<12;i++)real+=edVal(cur,c,i);
-    var proy=r.annual*pf(c);
-    rows.push({c:c,real:real,proy:proy,est:r.mode==='A'&&r.src==='pres'});
+    var proy=r.annual*pf(c),cv=esCV(cur,c);
+    rows.push({c:c,real:real,proy:proy,est:r.mode==='A'&&r.src==='pres',cv:cv});
     cat+=real;catP+=proy;
+    if(cv){cvR+=real;cvP+=proy;}else{resto+=real;restoP+=proy;}
   });
   var usaReal=S.cmpBase!=='proy';
-  return {rows:rows,catReal:cat,catProy:catP,agreg:pFijos(cur),fijos:usaReal?cat:catP};
+  /* Casa Verde: son fijos que hay que sostener ENTEROS viviendo en cualquier lado, así que van siempre como proyección de año entero. */
+  return {rows:rows,catReal:cat,catProy:catP,agreg:pFijos(cur),fijos:usaReal?resto:restoP,cv:cvP,cvReal:cvR};
 }
 function cmpEsc(){
   var ALL=[1,1,1,1,1,1,1,1,1,1,1,1];
@@ -1285,16 +1290,16 @@ function cmpEsc(){
   var oUY=cmpFijos('UYU'),oBR=cmpFijos('BRL');
   var mUY=cmpCalc('UYU',S.pres.UY,true),mBR=cmpCalc('BRL',S.pres.BR,true);
   var tagO=S.cmpBase==='proy'?'proyección de año entero':'lo pagado de verdad';
-  function viv(o){return {fijos:o.Fijos,agreg:o.agreg,alim:o['Alimentación'],vari:o.Variables,obras:o.Obras,tag:'proyección de año entero'};}
-  function otr(f){return {fijos:f.fijos,agreg:f.agreg,alim:0,vari:0,obras:0,tag:tagO};}
-  function mix(f,m){return {fijos:f.fijos,agreg:f.agreg,alim:m['Alimentación'],vari:m.Variables,obras:m.Obras,tag:tagO};}
+  function viv(o){return {fijos:o.Fijos,cv:o.cv,agreg:o.agreg,alim:o['Alimentación'],vari:o.Variables,obras:o.Obras,tag:'proyección de año entero'};}
+  function otr(f){return {fijos:f.fijos,cv:f.cv,agreg:f.agreg,alim:0,vari:0,obras:0,tag:tagO};}
+  function mix(f,m){return {fijos:f.fijos,cv:f.cv,agreg:f.agreg,alim:m['Alimentación'],vari:m.Variables,obras:m.Obras,tag:tagO};}
   var usd=pTotal('USD');
   var E=[
     {id:'uy',nom:'Todo el año en Uruguay',UYU:viv(cUY),BRL:otr(oBR)},
     {id:'br',nom:'Todo el año en Brasil',UYU:otr(oUY),BRL:viv(cBR)},
     {id:'mx',nom:'Repartido como tu calendario',UYU:mix(oUY,mUY),BRL:mix(oBR,mBR)}
   ];
-  E.forEach(function(e){['UYU','BRL'].forEach(function(c){var x=e[c];x.total=x.fijos+x.agreg+x.alim+x.vari+x.obras;});e.USD=usd;});
+  E.forEach(function(e){['UYU','BRL'].forEach(function(c){var x=e[c];x.total=x.fijos+x.cv+x.agreg+x.alim+x.vari+x.obras;});e.USD=usd;});
   E.fj={UYU:oUY,BRL:oBR};
   return E;
 }
@@ -1307,30 +1312,24 @@ function cmpNota(){
 
 var PORQUE={};Object.keys(T).forEach(function(k){if(k.indexOf('porque.')===0)PORQUE[k.slice(7)]=T[k];});
 
-var CV_BR=['Luz','Agua','Impuestos y tasas','Obras y materiales'];
-function altAnual(cur,aliProm,sinCV){
-  var k=cur+'|Alimentación',old=S.modo[k],had=Object.prototype.hasOwnProperty.call(S.modo,k),t=0,quitado=0;
+function altAnual(cur,aliProm){
+  var k=cur+'|Alimentación',old=S.modo[k],had=Object.prototype.hasOwnProperty.call(S.modo,k),t=0;
   if(aliProm)S.modo[k]='C';
   try{
-    CATSBY[cur].forEach(function(c){
-      var v=pAmt(cur,c);
-      if(sinCV&&cur==='BRL'&&CV_BR.indexOf(c)>=0){quitado+=v;return;}
-      t+=v;
-    });
+    CATSBY[cur].forEach(function(c){t+=pAmt(cur,c);});
     t+=pFijos(cur);
   }finally{if(had)S.modo[k]=old;else delete S.modo[k];}
-  return {t:t,quitado:quitado};
+  return {t:t};
 }
 function cmpQueSi(R){
-  var V=[['Como está ahora',false,false],['Alimentación por promedio de los meses bien cargados',true,false],['Sin lo de Casa Verde en Brasil',false,true],['Las dos cosas juntas',true,true]];
-  var h='<h3 style="margin:20px 0 6px">Qué pasa si corregimos las dos cosas</h3><p class="note" style="margin:0 0 6px">Vivir todo el año en cada país, en dólares por mes. No toca tu calendario ni tus valores: es una versión paralela para ver cuánto se mueve. «Alimentación por promedio» usa el promedio de los meses bien cargados en lugar del mes de mayor gasto. «Sin Casa Verde» saca de Brasil '+CV_BR.map(esc).join(', ')+' (lo que está en la cuenta Casa Verde).</p>';
+  var V=[['Como está ahora: el mes de mayor gasto en supermercado ×12',false],['Alternativa: promedio de los meses bien cargados',true]];
+  var h='<h3 style="margin:20px 0 6px">Qué pasa si la alimentación se calcula de otra forma</h3><p class="note" style="margin:0 0 6px">Vivir todo el año en cada país, en dólares por mes. Tu criterio es el mes de mayor gasto en supermercado como referencia anual; esto es sólo una versión paralela, para ver cuánto se mueve con el promedio. No toca tu calendario ni tus valores. Los fijos de Casa Verde cuentan en las dos versiones.</p>';
   h+='<div class="tbl"><table class="cmp"><thead><tr><th>Versión</th><th>Uruguay</th><th>Brasil</th><th>Brasil − Uruguay</th><th>Brasil frente a Uruguay</th></tr></thead><tbody>';
   V.forEach(function(v,i){
-    var u=altAnual('UYU',v[1],v[2]).t/R.uyu/12,b=altAnual('BRL',v[1],v[2]).t/R.brl/12,d=b-u;
-    h+='<tr'+(i===3?' class="tot"':'')+'><td>'+esc(v[0])+'</td><td class="num">'+money(u,'USD')+'</td><td class="num">'+money(b,'USD')+'</td><td class="num"><b>'+(d>=0?'+':'−')+money(Math.abs(d),'USD')+'</b></td><td class="num">'+(u>0?(d<0?pct(-d/u)+' más barato':pct(d/u)+' más caro'):'—')+'</td></tr>';
+    var u=altAnual('UYU',v[1]).t/R.uyu/12,b=altAnual('BRL',v[1]).t/R.brl/12,d=b-u;
+    h+='<tr><td>'+esc(v[0])+'</td><td class="num">'+money(u,'USD')+'</td><td class="num">'+money(b,'USD')+'</td><td class="num"><b>'+(d>=0?'+':'−')+money(Math.abs(d),'USD')+'</b></td><td class="num">'+(u>0?(d<0?pct(-d/u)+' más barato':pct(d/u)+' más caro'):'—')+'</td></tr>';
   });
-  var q=altAnual('BRL',false,true).quitado/R.brl/12;
-  h+='</tbody></table></div><p class="note" style="margin:6px 0">En la versión sin Casa Verde salen de Brasil unos '+money(q,'USD')+' por mes. '+tx('cmpOjoAlim')+'</p>';
+  h+='</tbody></table></div><p class="note" style="margin:6px 0">'+tx('cmpOjoAlim')+'</p>';
   return h;
 }
 function cmpPorque(R){
@@ -1368,13 +1367,26 @@ function cmpPorque(R){
   h+='<p class="note" style="margin:8px 0">'+tx('refExt')+'</p>';
   return h;
 }
+function criterios(E,R){
+  var U=function(v){return money(v,'USD');};
+  var cvm=E.map(function(e){return e.BRL.cv/R.brl/12+e.UYU.cv/R.uyu/12;});
+  var hayCV=cvm.some(function(v){return v>0.5;});
+  var h='<details class="metodo" open><summary>Criterios de esta comparación</summary><div class="mbody"><ol class="why">'+
+   '<li><b>Vivir en un país es pagar todo lo cotidiano de ese país</b> (alimentación, gastos variables y obras) más todos sus fijos.</li>'+
+   '<li><b>Los fijos de la casa del otro país siguen.</b> Aunque no estés, la luz, el agua, los impuestos y los seguros de esa casa se pagan igual.</li>'+
+   '<li><b>Los fijos de Casa Verde se sostienen siempre,</b> sea un negocio o no y vivas donde vivas: son plata que hay que seguir poniendo. Por eso entran en los tres escenarios, como línea propia, y siempre como año entero (no como «lo pagado hasta ahora»).'+(hayCV?' Hoy suman '+(cvm.every(function(v){return Math.abs(v-cvm[0])<0.5;})?U(cvm[0])+' por mes, lo mismo en los tres escenarios.':cvm.map(function(v,i){return U(v)+' por mes en «'+esc(E[i].nom)+'»';}).join(', ').replace(/, ([^,]*)$/,' y $1')+'.'):' Hoy no hay ningún rubro marcado como fijo de Casa Verde: se marcan en «Datos del tablero → Fijos de Casa Verde que se sostienen siempre».')+'</li>'+
+   '<li><b>La alimentación se proyecta con el mes de mayor gasto en supermercado</b> como referencia anual, sumando las compras de todas las tarjetas y cuentas cargadas, netas de los reintegros.</li>'+
+   '<li><b>Cada moneda es un sistema aparte</b>: se comparan en dólares sólo acá, con el cambio oficial de arriba.</li></ol></div></details>';
+  return h;
+}
 function renderCmp(){
   var E=cmpEsc(),R=cmpRates(),ing=parseFloat(S.cmpIng);cmpNota();
   var sg=function(v,c){return (v>=0?'+':'−')+money(Math.abs(v),c);};
   var z=function(v,c){return v>0.5?money(v,c):'—';};
   var U=function(v){return money(v,'USD');};
   if(!R.ok){$('#c-out').innerHTML='<p class="msg">Cargá los dos cambios (pesos por dólar y reales por dólar) para comparar en dólares.</p>';return;}
-  var h='<h2>Qué te saldría vivir en cada lugar, en dólares</h2><p class="note" style="margin:6px 0 10px">Cada escenario suma el costo de vivir en el país elegido (proyectado, con lo que corregiste) más los gastos fijos del otro país, que siguen existiendo aunque no estés, y los pagos que ya hacés en dólares. Los pesos y los reales se pasan a dólares con el cambio de arriba; al lado queda cada moneda original.</p>';
+  var h='<h2>Qué te saldría vivir en cada lugar, en dólares</h2><p class="note" style="margin:6px 0 10px">Cada escenario suma el costo de vivir en el país elegido (proyectado, con lo que corregiste) más los gastos fijos de la casa del otro país, que siguen existiendo aunque no estés, más los fijos de Casa Verde, que se sostienen siempre, y los pagos que ya hacés en dólares. Los pesos y los reales se pasan a dólares con el cambio de arriba; al lado queda cada moneda original.</p>';
+  h+=criterios(E,R);
   h+='<div class="tbl"><table class="cmp"><thead><tr><th>Escenario</th><th>Total por mes</th><th>Total por año</th><th>Uruguay · pesos al año</th><th>Brasil · reales al año</th><th>Dólares al año</th></tr></thead><tbody>';
   E.forEach(function(e){
     var t=cmpUsd(e,R);
@@ -1399,32 +1411,32 @@ function renderCmp(){
   // desglose en dólares
   h+='<h3 style="margin:20px 0 6px">Cómo se arma cada escenario, por año y en dólares</h3>';
   var cf=function(x,k){return x.UYU[k]/R.uyu+x.BRL[k]/R.brl;};
-  var filasU=[['Fijos de los dos países',function(e){return cf(e,'fijos');}],['Fijos que agregaste',function(e){return cf(e,'agreg');}],['Alimentación',function(e){return cf(e,'alim');}],['Variables',function(e){return cf(e,'vari');}],['Obras',function(e){return cf(e,'obras');}],['Pagos que ya hacés en dólares',function(e){return e.USD;}],['Total al año',function(e){return cmpUsd(e,R);}]];
+  var filasU=[['Fijos de las casas de los dos países',function(e){return cf(e,'fijos');}],['Fijos de Casa Verde (se sostienen siempre)',function(e){return cf(e,'cv');}],['Fijos que agregaste',function(e){return cf(e,'agreg');}],['Alimentación',function(e){return cf(e,'alim');}],['Variables',function(e){return cf(e,'vari');}],['Obras',function(e){return cf(e,'obras');}],['Pagos que ya hacés en dólares',function(e){return e.USD;}],['Total al año',function(e){return cmpUsd(e,R);}]];
   h+='<div class="tbl"><table class="cmp"><thead><tr><th>En dólares</th>'+E.map(function(e){return '<th>'+esc(e.nom)+'</th>';}).join('')+'</tr></thead><tbody>';
   filasU.forEach(function(f,i){h+='<tr'+(i===filasU.length-1?' class="tot"':'')+'><td>'+f[0]+'</td>'+E.map(function(e){return '<td class="num">'+z(f[1](e),'USD')+'</td>';}).join('')+'</tr>';});
   h+='</tbody></table></div>';
   h+='<h3 style="margin:20px 0 6px">El mismo desglose en la moneda de cada país, por año</h3>';
-  var filas=[['fijos','Fijos'],['agreg','Fijos que agregaste'],['alim','Alimentación'],['vari','Variables'],['obras','Obras'],['total','Total al año']];
+  var filas=[['fijos','Fijos'],['cv','Fijos de Casa Verde'],['agreg','Fijos que agregaste'],['alim','Alimentación'],['vari','Variables'],['obras','Obras'],['total','Total al año']];
   [['UYU','Uruguay · pesos','Uruguay'],['BRL','Brasil · reales','Brasil']].forEach(function(pp){
     h+='<div class="tbl"><table class="cmp"><thead><tr><th>'+pp[1]+'</th>'+E.map(function(e){return '<th>'+esc(e.nom)+'</th>';}).join('')+'</tr></thead><tbody>';
     filas.forEach(function(f){
-      h+='<tr'+(f[0]==='total'?' class="tot"':'')+'><td>'+f[1]+(f[0]==='fijos'?' de '+pp[2]:'')+'</td>'+E.map(function(e){
+      h+='<tr'+(f[0]==='total'?' class="tot"':'')+'><td>'+f[1]+(f[0]==='fijos'?' de la casa de '+pp[2]:'')+'</td>'+E.map(function(e){
         var x=e[pp[0]],v=f[0]==='total'?x.total:x[f[0]];
         return '<td class="num">'+z(v,pp[0])+(f[0]==='fijos'&&v>0.5?'<br><small class="dim">'+esc(x.tag)+'</small>':'')+'</td>';
       }).join('')+'</tr>';
     });
     h+='</tbody></table></div>';
   });
-  h+='<h3 style="margin:20px 0 6px">Los gastos fijos de los dos países, uno por uno</h3><p class="note" style="margin:0 0 6px">Son los fijos tildados en «Proyección anual». «Pagado de verdad» incluye tus correcciones mes por mes. Los que dicen «estimado» no tienen pagos cargados: usan el presupuesto de referencia.</p>';
+  h+='<h3 style="margin:20px 0 6px">Los gastos fijos de los dos países, uno por uno</h3><p class="note" style="margin:0 0 6px">Son los fijos tildados en «Proyección anual». «Pagado de verdad» incluye tus correcciones mes por mes. Los que dicen «estimado» no tienen pagos cargados: usan el presupuesto de referencia. Los marcados «Casa Verde» cuentan siempre como proyección de año entero.</p>';
   [['UYU','Uruguay',R.uyu],['BRL','Brasil',R.brl]].forEach(function(pp){
     var f=E.fj[pp[0]],usa=function(r){return S.cmpBase==='proy'?r.proy:r.real;};
     h+='<div class="tbl"><table class="cmp"><thead><tr><th>'+pp[1]+'</th><th>Pagado de verdad</th><th>Proyección, año entero</th><th>Cuenta como fijo del otro país</th><th>Equivale a, en dólares</th></tr></thead><tbody>';
-    f.rows.forEach(function(r){h+='<tr><td>'+esc(r.c)+(r.est?' <span class="tag">estimado</span>':'')+'</td><td class="num">'+z(r.real,pp[0])+'</td><td class="num">'+z(r.proy,pp[0])+'</td><td class="num">'+z(usa(r),pp[0])+'</td><td class="num">'+z(usa(r)/pp[2],'USD')+'</td></tr>';});
+    f.rows.forEach(function(r){h+='<tr><td>'+esc(r.c)+(r.cv?' <span class="tag">Casa Verde</span>':'')+(r.est?' <span class="tag">estimado</span>':'')+'</td><td class="num">'+z(r.real,pp[0])+'</td><td class="num">'+z(r.proy,pp[0])+'</td><td class="num">'+z(r.cv?r.proy:usa(r),pp[0])+'</td><td class="num">'+z((r.cv?r.proy:usa(r))/pp[2],'USD')+'</td></tr>';});
     if(f.agreg>0.5)h+='<tr><td>Fijos que agregaste</td><td class="num">'+z(f.agreg,pp[0])+'</td><td class="num">'+z(f.agreg,pp[0])+'</td><td class="num">'+z(f.agreg,pp[0])+'</td><td class="num">'+z(f.agreg/pp[2],'USD')+'</td></tr>';
-    h+='<tr class="tot"><td>Total</td><td class="num">'+money(f.catReal+f.agreg,pp[0])+'</td><td class="num">'+money(f.catProy+f.agreg,pp[0])+'</td><td class="num">'+money(f.fijos+f.agreg,pp[0])+'</td><td class="num">'+U((f.fijos+f.agreg)/pp[2])+'</td></tr></tbody></table></div>';
+    h+='<tr class="tot"><td>Total</td><td class="num">'+money(f.catReal+f.agreg,pp[0])+'</td><td class="num">'+money(f.catProy+f.agreg,pp[0])+'</td><td class="num">'+money(f.fijos+f.cv+f.agreg,pp[0])+'</td><td class="num">'+U((f.fijos+f.cv+f.agreg)/pp[2])+'</td></tr></tbody></table></div>';
   });
   if(S.cmpBase!=='proy')h+='<p class="note">'+tx('cmpIncompleto')+'</p>';
-  h+=metodo('cmp','<p>'+FUENTE_TXT+'</p><p>Parte de la proyección anual tal como la dejaste (gastos tildados, meses corregidos, valores propios, ajustes de escenario, inflación y gastos fijos que agregaste). <b>Todo el año en un país</b>: ese país se calcula con la proyección de año entero de todos sus gastos tildados; el otro país aporta sólo sus gastos fijos (luz, agua, impuestos, seguros, internet y los que hayas agregado), que se siguen pagando aunque no vivas ahí. Esos fijos del otro país se toman como lo pagado de verdad, con tus correcciones, o como la proyección de año entero, según lo que elijas arriba. <b>Repartido como tu calendario</b>: los fijos de los dos países cuentan igual que en el caso anterior, y alimentación, variables y obras de cada país se calculan sólo por los meses que tildaste en el calendario (en Brasil, con el mes típico de temporada o de fuera de ella según corresponda). Los gastos anuales y puntuales tildados cuentan enteros en cualquier escenario. Los pagos que ya se hacen en dólares son los mismos en los tres.</p><p><b>Conversión a dólares:</b> cada monto se calcula primero en su moneda y recién después se divide por el cambio (pesos por dólar y reales por dólar). Los cambios son oficiales de un día fijo (los de arriba), no un promedio del año ni una proyección, así que un cambio distinto mueve el resultado: sobre todo el de Brasil, que es el que más pesa en el escenario brasileño. Los gastos de un año entero se convierten todos con ese mismo cambio.</p>');
+  h+=metodo('cmp','<p>'+FUENTE_TXT+'</p><p>Parte de la proyección anual tal como la dejaste (gastos tildados, meses corregidos, valores propios, ajustes de escenario, inflación y gastos fijos que agregaste). <b>Todo el año en un país</b>: ese país se calcula con la proyección de año entero de todos sus gastos tildados; el otro país aporta sólo sus gastos fijos (luz, agua, impuestos, seguros, internet y los que hayas agregado), que se siguen pagando aunque no vivas ahí. Los fijos de Casa Verde (los rubros que marcás en «Datos del tablero») entran siempre, vivas donde vivas, como año entero y en su propia línea. Esos fijos del otro país se toman como lo pagado de verdad, con tus correcciones, o como la proyección de año entero, según lo que elijas arriba. <b>Repartido como tu calendario</b>: los fijos de los dos países cuentan igual que en el caso anterior, y alimentación, variables y obras de cada país se calculan sólo por los meses que tildaste en el calendario (en Brasil, con el mes típico de temporada o de fuera de ella según corresponda). Los gastos anuales y puntuales tildados cuentan enteros en cualquier escenario. Los pagos que ya se hacen en dólares son los mismos en los tres.</p><p><b>Conversión a dólares:</b> cada monto se calcula primero en su moneda y recién después se divide por el cambio (pesos por dólar y reales por dólar). Los cambios son oficiales de un día fijo (los de arriba), no un promedio del año ni una proyección, así que un cambio distinto mueve el resultado: sobre todo el de Brasil, que es el que más pesa en el escenario brasileño. Los gastos de un año entero se convierten todos con ese mismo cambio.</p>');
   $('#c-out').innerHTML=h;
 }
 

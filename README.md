@@ -603,7 +603,7 @@ salir y la ubicación del teléfono es historia. Ahora:
   transferencias entre cuentas de uno. Los estados de cuenta de Brasil que se vayan cargando
   (`extractos.mjs`) entran solos. El **«Mes por mes»** (`htmlMesPorMes`) abre el Año. Las solapas de Plata
   ahora van Día a día · Año · Global · Proyectos…
-- **Costo de vida** (costo-2, costo-datos-1, plata-25, estilos-41, 13-dic-2026; Mauro: «Pásame este artefacto como una
+- **Costo de vida** (costo-3, costo-datos-2, plata-25, estilos-41, 13-dic-2026; Mauro: «Pásame este artefacto como una
   pestaña para el análisis en Timón»; y: «el tablero debería traer los datos que están en la base de datos… nadie tendría
   acceso si no estuviera logueado» y «las modificaciones y ediciones tienen que tener un correspondiente en la base de
   datos que yo vaya actualizando y que quede con persistencia»): Plata → Más → **Costo de vida**, el tablero para decidir
@@ -612,17 +612,17 @@ salir y la ubicación del teléfono es historia. Ahora:
   año ni un proveedor** (el banco lo comprueba): `costo-datos.js` (la cuenta, pura), `costo.js` (la solapa) y
   `costo-vida.html` (la página, que no trae ningún dato y espera que Timón se los mande después de iniciar sesión).
   **Lo gastado es EN VIVO**: sale de `extractos` (clase `gasto`, sin lo excluido) y de los movimientos de salida de la
-  familia (sin los que ya son un extracto, ni el negocio, ni Casa Verde), lo mismo que ya escucha Plata; cada línea cae en un
+  familia (sin los que ya son un extracto ni el neto del negocio; **lo de Casa Verde que paga la familia SÍ cuenta**, costo-3), lo mismo que ya escucha Plata; un **reintegro** (IVA, crédito directo: extracto `devuelto` que entra) le resta al rubro sólo si una regla «Rubro (reintegro) => texto» lo reclama; cada línea cae en un
   rubro por la primera regla que calza; si después entran extractos nuevos aparece «Actualizar». **Todo lo que se edita
   vive en `familia/costo-vida`** (un campo cada cosa: `periodo`, `cambio`, `reglas`, `costos`, `cobertura`, `facturas`,
-  `facturasPago`, `notas`, `textos`, y `ajustes` = lo que se tilda y se agrega dentro del tablero, que se guarda solo) y se
+  `facturasPago`, `casaVerde` (los rubros fijos de Casa Verde: se cuentan SIEMPRE en el comparativo, vivas donde vivas, como año entero y en su propia línea), `notas`, `textos`, y `ajustes` = lo que se tilda y se agrega dentro del tablero, que se guarda solo) y se
   edita en «Datos del tablero», debajo, como texto; guardar usa `updateDoc` por `F` (reemplaza el campo entero) y vuelve a
   armar el tablero; un renglón mal escrito frena el guardado y dice cuál es. Las reglas de clasificación también son un
   campo (lo que nadie reclama queda en «Otros sin clasificar» y se lista para escribirle una regla). El marco es un
   `<iframe sandbox="allow-scripts">` SIN `allow-same-origin` (origen opaco: no ve la sesión, ni Firebase, ni el
   almacenamiento de Timón); hablan por `postMessage` y cada lado comprueba `e.source`. Sin reglas nuevas (`familia/` ya
   deja a las personas y al agente) y sin colección nueva. Uso: lo que Plata ya escucha, una lectura de ~15 KB al abrir la
-  solapa y una escritura por cambio (decenas al día para 10 personas, contra 50 000 y 20 000). Banco: `costo-2` y
+  solapa y una escritura por cambio (decenas al día para 10 personas, contra 50 000 y 20 000). Banco: `costo-3` y
   `costo-datos` en `pruebas.mjs`. **Si cambia la forma de una línea de extracto, cambia `lineasDeGasto`.**
 - **Lo estimado contra lo real** (cifras-1, nucleo-31, `tiempos:V14`, Mauro:
   «ir depurando estos gastos estimativos anuales y corregir el costo anual
@@ -863,9 +863,9 @@ Florencia la acuerden.
 | `deseos.js` | los deseos y actividades que les gustan: «hoy se puede», la lista y su edición (días, horas, flyer); el deseo que salió de una exploración la abre | `deseos-5` |
 | `sugerir.js` | el globo ❓: preguntarle a la IA (sólo contesta), sugerencias y fallas, a `reportes/` | `sugerir-22` |
 | `plata.js` | lo disponible, los gastos, las boletas, lo que propone el agente, y sus solapas | `plata-25` |
-| `costo.js` | Plata → Más → Costo de vida: abre `costo-vida.html` en un marco aislado, le manda lo gastado en vivo y lo editable de `familia/costo-vida`, y guarda cada edición | `costo-2` |
-| `costo-datos.js` | la cuenta del tablero: de extractos y movimientos a gasto por mes, moneda y rubro; leer y mostrar cada dato editable (pura) | `costo-datos-1` |
-| `costo-vida.html` | la página del tablero (sin datos: los recibe de `costo.js`) | `costo-2` |
+| `costo.js` | Plata → Más → Costo de vida: abre `costo-vida.html` en un marco aislado, le manda lo gastado en vivo y lo editable de `familia/costo-vida`, y guarda cada edición | `costo-3` |
+| `costo-datos.js` | la cuenta del tablero: de extractos y movimientos a gasto por mes, moneda y rubro; leer y mostrar cada dato editable (pura) | `costo-datos-2` |
+| `costo-vida.html` | la página del tablero (sin datos: los recibe de `costo.js`) | `costo-3` |
 | `extractos.js` | Plata → Extractos: las líneas de cada banco, para clasificarlas y registrarlas de a muchas, con cuenta y para quién | `extractos-2` |
 | `hoy.js` | la solapa «Hoy»: los ítems y las tareas de siempre, el foco, los colores de cada proyecto, el acceso a los deseos | `hoy-9` |
 | `explorar.js` | la pantalla de una EXPLORACIÓN (`?explorar=<grupo>`): lugares que buscó Claude, con fotos y enlaces, para pasar a los deseos; qué piden, qué tiene cerca y los comentarios | `explorar-3` |

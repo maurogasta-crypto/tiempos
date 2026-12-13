@@ -2770,10 +2770,10 @@ prueba("nucleo-57: «Suscripciones y herramientas» es un gasto como cualquiera 
   assert.equal(globalPorPais(ms, { hasta: "2026-10-31" }).total.USD.ultimos12, 60);
 });
 
-titulo("Plata → Costo de vida (costo-2, 13-dic-2026)");
+titulo("Plata → Costo de vida (costo-3, 13-dic-2026)");
 const { huellaAjustes, mensajeValido, armarPaquete } = await import("./costo.js");
 const CD = await import("./costo-datos.js");
-prueba("costo-2: la solapa existe, los archivos están en el cascarón y los sellos de caché subieron", () => {
+prueba("costo-3: la solapa existe, los archivos están en el cascarón y los sellos de caché subieron", () => {
   const pl = fs.readFileSync("plata.js", "utf8"), sw = fs.readFileSync("sw.js", "utf8");
   assert.match(pl, /costo: "Costo de vida"/);
   assert.match(pl, /sub === "costo" && v\.querySelector\("\.costo-marco"\)/, "con el marco puesto no se redibuja");
@@ -2781,7 +2781,7 @@ prueba("costo-2: la solapa existe, los archivos están en el cascarón y los sel
   assert.match(sw, /estilos\.css\?v=49/); assert.match(fs.readFileSync("index.html", "utf8"), /estilos\.css\?v=49/);
   assert.match(fs.readFileSync("estilos.css", "utf8"), /\.costo-marco/);
 });
-prueba("costo-2: el repo es público y NO lleva ninguna cifra, año ni proveedor de la familia (ni en el código ni en la página)", () => {
+prueba("costo-3: el repo es público y NO lleva ninguna cifra, año ni proveedor de la familia (ni en el código ni en la página)", () => {
   const MALOS = /\b20(2[4-9]|3\d)\b|R\$\s?\d|U\$S\s?\d|Celesc|CASAN|\bBTG\b|Prex|Hotmart|SUCIVE|\bUTE\b|\bOSE\b|ANTEL|CASMU|livingcost|globalcostdata/;
   for (const f of ["costo.js", "costo-datos.js", "costo-vida.html"]) {
     const t = fs.readFileSync(f, "utf8").split("\n").filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l) && !/costo-vida\.html|dic-2026/.test(l)).join("\n");
@@ -2789,7 +2789,7 @@ prueba("costo-2: el repo es público y NO lleva ninguna cifra, año ni proveedor
     assert.equal(m, null, f + " trae «" + (m && m[0]) + "»");
   }
 });
-prueba("costo-2: la página parsea, no trae datos y espera que Timón se los mande (sólo de su ventana padre)", () => {
+prueba("costo-3: la página parsea, no trae datos y espera que Timón se los mande (sólo de su ventana padre)", () => {
   const h = fs.readFileSync("costo-vida.html", "utf8");
   const sc = /<script>\n([\s\S]*)<\/script>/.exec(h)[1];
   new vm.Script(sc);   // lanza si no parsea
@@ -2798,7 +2798,7 @@ prueba("costo-2: la página parsea, no trae datos y espera que Timón se los man
   assert.doesNotMatch(sc, /claude\.use|localStorage\.setItem\('costo-vida-pedidos|fetch\(|XMLHttpRequest|WebSocket|importScripts/, "la página no sale a ningún lado");
   assert.doesNotMatch(h, /<link[^>]+href=|<script[^>]+src=/, "ningún recurso externo");
 });
-prueba("costo-2: el marco está aislado (sin allow-same-origin) y sólo escucha a SU ventana", () => {
+prueba("costo-3: el marco está aislado (sin allow-same-origin) y sólo escucha a SU ventana", () => {
   const c = fs.readFileSync("costo.js", "utf8");
   assert.match(c, /setAttribute\("sandbox", "allow-scripts"\)/);
   assert.equal((c.match(/setAttribute\("sandbox"/g) || []).length, 1, "un solo marco, un solo sandbox");
@@ -2808,7 +2808,7 @@ prueba("costo-2: el marco está aislado (sin allow-same-origin) y sólo escucha 
   assert.match(c, /F\.updateDoc\(ref\(\), \{ \.\.\.campos, editadoEn/, "cada edición REEMPLAZA su campo (lo que se borra, se borra)");
   assert.doesNotMatch(c, /innerHTML = `[^`]*\$\{(?!esc\()[a-zA-Z.]+\}/, "nada de la base entra al HTML sin esc()");
 });
-prueba("costo-2: mensajeValido sólo deja pasar lo de nuestro marco y con la forma esperada", () => {
+prueba("costo-3: mensajeValido sólo deja pasar lo de nuestro marco y con la forma esperada", () => {
   const w = {}, otra = {};
   assert.deepEqual(mensajeValido({ source: w, data: { costo: "alto", px: 812.2 } }, w), { tipo: "alto", px: 813 });
   assert.equal(mensajeValido({ source: otra, data: { costo: "alto", px: 800 } }, w), null, "de otra ventana, nada");
@@ -2850,7 +2850,7 @@ prueba("costo-datos: lo gastado sale de los extractos y movimientos vivos, por m
   const get = (mes, mon, rub) => (r.filas.find((f) => f.mes === mes && f.moneda === mon && f.rubro === rub) || {}).valor;
   assert.equal(get("2026-01", "UYU", "Luz"), 150, "la regla no distingue mayúsculas y el año anterior no entra");
   assert.equal(get("2026-01", "USD", "Luz"), 7, "cada moneda aparte");
-  assert.equal(get("2026-01", "UYU", "Alimentación"), 10, "sólo el movimiento propio: no el repetido de un extracto, ni el negocio, ni Casa Verde");
+  assert.equal(get("2026-01", "UYU", "Alimentación"), 23, "el movimiento propio y el que pagó la familia por Casa Verde: no el repetido de un extracto ni el negocio");
   assert.equal(get("2026-02", "BRL", "Alimentación"), 30);
   assert.equal(get("2026-02", "BRL", CD.SIN_CLASIFICAR), 5);
   assert.equal(get("2026-02", "BRL", "Agua"), undefined, "lo excluido a mano y lo «a revisar» no cuentan");
@@ -2858,7 +2858,7 @@ prueba("costo-datos: lo gastado sale de los extractos y movimientos vivos, por m
   assert.deepEqual(r.reglasMalas, [4], "una regla mal escrita se ignora y se dice cuál");
   assert.equal(r.sinClasificar, 1); assert.equal(r.sinLista[0].desc, "sin regla");
   assert.equal(r.meses.length, 12); assert.equal(r.meses[0], "2026-01"); assert.equal(r.meses[11], "2026-12");
-  assert.match(CD.filasComoTexto(r.filas), /2026-01\|UYU\|Alimentación\|10;/);
+  assert.match(CD.filasComoTexto(r.filas), /2026-01\|UYU\|Alimentación\|23;/);
   const vacio = CD.gastosPorRubro({ extractos: ex, reglas: [], periodo: "2026-01" });
   assert.ok(vacio.filas.every((f) => f.rubro === CD.SIN_CLASIFICAR), "sin reglas todo queda sin clasificar: nada se pierde ni se inventa");
   assert.deepEqual(CD.gastosPorRubro({ extractos: ex, reglas: REG, periodo: "mal" }).filas, [], "un período inválido no calcula");
@@ -2867,7 +2867,8 @@ prueba("costo-datos: lo gastado sale de los extractos y movimientos vivos, por m
 prueba("costo-datos: cada dato editable se muestra como texto y vuelve igual; un renglón mal escrito dice cuál es", () => {
   const doc = {
     periodo: "2026-01", cambio: { fecha: "2026-01-02", txt: "un día", uyu: 40.5, brl: 5.5 },
-    reglas: [{ rubro: "Luz", desc: "A|B" }, { rubro: null, cat: ["x", "y"] }, { rubro: "Alim", desc: "C", cat: ["comida"] }],
+    reglas: [{ rubro: "Luz", desc: "A|B" }, { rubro: null, cat: ["x", "y"] }, { rubro: "Alim", desc: "C", cat: ["comida"] }, { rubro: "Alim", desc: "R1|R2", reintegro: true }],
+    casaVerde: [["BRL", "Luz"], ["BRL", "Agua"]],
     costos: [["UYU", "Luz", 100], ["BRL", "Agua", 0]], cobertura: { UYU: ["2026-01", "2026-03"], BRL: null, USD: null },
     facturas: { "BRL|Luz": [1, null, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, facturasPago: { "BRL|Luz": [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
     notas: { "UYU|Luz": "una nota" }, textos: { faltan: "uno\ndos", "porque.Luz": "texto" },
@@ -2877,6 +2878,10 @@ prueba("costo-datos: cada dato editable se muestra como texto y vuelve igual; un
     assert.ok(r.ok, c + ": " + r.error);
     assert.deepEqual(JSON.parse(JSON.stringify(r.valor)), doc[c], "ida y vuelta de " + c);
   }
+  assert.match(CD.deTexto("casaVerde", "BRL Luz").error, /Renglón 1/);
+  assert.match(CD.deTexto("casaVerde", "BRL | Luz\nBRL | Luz").error, /ya está/);
+  assert.match(CD.deTexto("reglas", "- (reintegro) => X").error, /reintegro/);
+  assert.match(CD.deTexto("reglas", "Alim (reintegro) =>  @ comida").error, /qué buscar/);
   assert.match(CD.deTexto("periodo", "2026-13").error, /AAAA-MM/);
   assert.match(CD.deTexto("cambio", "UYU: 40\nBRL: 0").error, /BRL|cero|Faltan/);
   assert.match(CD.deTexto("reglas", "Luz => (").error, /Renglón 1/);
@@ -2887,16 +2892,59 @@ prueba("costo-datos: cada dato editable se muestra como texto y vuelve igual; un
   assert.match(CD.deTexto("cobertura", "UYU: enero").error, /AAAA-MM/);
   assert.equal(CD.deTexto("otro", "x").ok, false);
 });
-prueba("costo-2: el paquete que recibe la página junta lo vivo con lo editable, y sin ajustes la página arranca igual", () => {
+prueba("costo-3: el paquete que recibe la página junta lo vivo con lo editable, y sin ajustes la página arranca igual", () => {
   const calc = CD.gastosPorRubro({ extractos: [], reglas: REG, periodo: "2026-01" });
   const p = armarPaquete({ costos: [["UYU", "Luz", 1]], notas: { a: "b" }, ajustes: { infl: 3 } }, calc);
   assert.equal(p.datos.meses.length, 12); assert.equal(p.datos.datos, ""); assert.deepEqual(p.datos.costos, [["UYU", "Luz", 1]]);
   assert.deepEqual(p.ajustes, { infl: 3 }); assert.deepEqual(p.datos.facturas, {});
   assert.equal(armarPaquete({}, calc).ajustes, null);
 });
-prueba("costo-2: no hace falta publicar reglas: `familia/` ya deja leer y escribir a las personas y al agente", () => {
+prueba("costo-3: no hace falta publicar reglas: `familia/` ya deja leer y escribir a las personas y al agente", () => {
   const r = fs.readFileSync("firestore.rules", "utf8");
   assert.match(r, /match \/familia\/\{doc\}\s*\{\s*allow read, create, update: if esPersona\(\) \|\| esAgente\(\);/);
+});
+
+prueba("costo-3: un reintegro (IVA, crédito directo) baja el rubro sólo si una regla «(reintegro)» lo reclama; una devolución sin regla no toca nada", () => {
+  const reglas = [{ rubro: "Alim", cat: ["comida"] }, { rubro: "Cel", desc: "RECARGA" }, { rubro: "Cel", desc: "REDIVA.*RECARGA", reintegro: true }, { rubro: "Alim", desc: "REDIVA|CRED", reintegro: true }];
+  const ex = [
+    { clase: "gasto", fecha: "2026-03-02", monto: 1000, moneda: "UYU", desc: "COMPRA SUPER", categoria: "comida", sentido: "salio" },
+    { clase: "devuelto", fecha: "2026-03-02", monto: 20, moneda: "UYU", desc: "REDIVA SUPER", sentido: "entro" },
+    { clase: "devuelto", fecha: "2026-03-05", monto: 100, moneda: "UYU", desc: "CRED DIRECTO SUPER", sentido: "entro" },
+    { clase: "gasto", fecha: "2026-03-09", monto: 100, moneda: "UYU", desc: "COMPRA RECARGA", categoria: "casa", sentido: "salio" },
+    { clase: "devuelto", fecha: "2026-03-09", monto: 2, moneda: "UYU", desc: "REDIVA RECARGA", sentido: "entro" },
+    { clase: "devuelto", fecha: "2026-03-10", monto: 50, moneda: "USD", desc: "Suscripción (devolución)", sentido: "entro" },
+    { clase: "devuelto", fecha: "2026-03-11", monto: 50, moneda: "UYU", desc: "REDIVA SUPER", sentido: "salio" },
+    { clase: "devuelto", fecha: "2026-03-12", monto: 30, moneda: "UYU", desc: "REDIVA SUPER", sentido: "entro", estado: "excluido" },
+  ];
+  const r = CD.gastosPorRubro({ extractos: ex, movs: [], reglas, periodo: "2026-01" });
+  const get = (rub, mon = "UYU") => (r.filas.find((f) => f.mes === "2026-03" && f.moneda === mon && f.rubro === rub) || {}).valor;
+  assert.equal(get("Alim"), 880, "1000 menos 20 y 100, y no los que salen ni los excluidos");
+  assert.equal(get("Cel"), 98, "cada reintegro le resta a SU rubro (el de la recarga no baja la comida)");
+  assert.equal(r.reintegros, 3);
+  assert.equal(r.filas.filter((f) => f.moneda === "USD").length, 0, "una devolución completa sin regla no suma ni resta");
+  assert.equal(r.sinClasificar, 0);
+  const solo = CD.gastosPorRubro({ extractos: [{ clase: "devuelto", fecha: "2026-03-02", monto: 20, moneda: "UYU", desc: "REDIVA SUPER", sentido: "entro" }], movs: [], reglas, periodo: "2026-01" });
+  assert.equal(solo.filas.length, 0, "los reintegros solos no dejan un rubro en negativo");
+  const sin = CD.compilarReglas([{ rubro: "A", desc: "x", reintegro: true }, { rubro: "B", desc: "x" }]);
+  assert.equal(CD.rubroDe({ desc: "x" }, sin).rubro, "B", "una regla de reintegro nunca clasifica un gasto");
+  assert.equal(CD.rubroDeReintegro({ desc: "x" }, sin), "A");
+});
+prueba("costo-3: lo de Casa Verde que paga la familia cuenta como cualquier otro gasto (criterio del 13-dic-2026) y el listado de fijos de Casa Verde viaja a la página", () => {
+  const mv = [{ fecha: "2026-03-09", monto: 40, moneda: "BRL", comercio: "luz-x", categoria: "casa", cuenta: "casa-verde" }, { fecha: "2026-03-09", monto: 99, moneda: "BRL", comercio: "seña", categoria: "negocio", cuenta: "casa-verde" }];
+  const r = CD.gastosPorRubro({ extractos: [], movs: mv, reglas: [{ rubro: "Luz", desc: "luz-x" }], periodo: "2026-01" });
+  assert.deepEqual(r.filas.map((f) => [f.rubro, f.valor]), [["Luz", 40]], "el gasto fijo cuenta; el neto del negocio no");
+  const calc = CD.gastosPorRubro({ extractos: [], reglas: [], periodo: "2026-01" });
+  assert.deepEqual(armarPaquete({ casaVerde: [["BRL", "Luz"]] }, calc).datos.casaVerde, [["BRL", "Luz"]]);
+  assert.deepEqual(armarPaquete({}, calc).datos.casaVerde, []);
+});
+prueba("costo-3: el comparativo suma los fijos de Casa Verde en cada escenario, en su línea, y ya no ofrece una versión «sin Casa Verde»", () => {
+  const h = fs.readFileSync("costo-vida.html", "utf8");
+  assert.doesNotMatch(h, /CV_BR|Sin lo de Casa Verde|sinCV/, "ni el listado en el código ni la versión que los saca");
+  assert.match(h, /D\.casaVerde/, "el listado sale de la base");
+  assert.match(h, /Fijos de Casa Verde \(se sostienen siempre\)/);
+  assert.match(h, /Criterios de esta comparación/);
+  assert.match(h, /x\.total=x\.fijos\+x\.cv\+x\.agreg/, "el total de cada escenario incluye Casa Verde");
+  assert.match(h, /if\(b==='Fijos'&&esCV\(cur,c\)\)o\.cv\+=v;else o\[b\]\+=v;/, "viviendo allá, Casa Verde no se cuenta dos veces");
 });
 
 await Promise.all(esperando);

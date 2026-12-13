@@ -286,6 +286,18 @@ la documentación diga la verdad.
   editor de texto en la solapa. La página (`costo-vida.html`) es sólo código: no trae nada y espera los datos de Timón; corre
   en un iframe sandbox sin `allow-same-origin`. Decidido contra otras opciones: reescribir el tablero dentro de Timón
   (170 KB de lógica a mantener dos veces) o cargar la foto cada vez (se desactualiza al entrar un extracto).
+- **Criterios generales del comparativo y OCA** (costo-3, 13-dic-2026, Mauro: «si yo supongo que vivo en Brasil, tengo que
+  mantener todavía los costos fijos de la casa de Uruguay… y por más que Casa Verde sea un negocio, todos los gastos de costos
+  fijos de Casa Verde tienen que ser contemplados también, porque son gastos que tengo que igualmente mantener, y tienen que
+  estar reflejados en los costos cotidianos»). Antes había una versión «sin Casa Verde» (un pedido anterior de ver cuánto
+  pesaba): se sacó, porque contradice el criterio. Ahora los fijos de Casa Verde (los rubros los dice la base, `casaVerde`)
+  van en los TRES escenarios, en su propia línea y como año entero, y los movimientos de la cuenta `casa-verde` que paga la
+  familia dejaron de excluirse de lo gastado. El cuadro «Criterios de esta comparación» los dice arriba de las tablas.
+  Misma tanda: el estado de cuenta de **OCA Blue** (medio `oca-blue-mauro`): las compras de supermercado son `gasto`; el
+  IVA reintegrado y el crédito directo son extractos `devuelto` que entran, y **le restan al rubro sólo si una regla
+  «(reintegro)» los reclama** (una devolución completa ya compensada, como la de una suscripción, no se toca); y cuatro
+  transferencias de Prex que habían entrado como «gasto» resultaron ser el fondeo de esa cuenta (mismo monto, mismo día o el
+  siguiente): pasaron a `interno`, con su copia, para no contar dos veces la misma plata.
 - **Lo estimado contra lo real se mira en Plata → Análisis** (cifras-1,
   nucleo-31, 11-oct-2026, `tiempos:V14`): `estimadoVsReal` por moneda y
   categoría, de la familia o de un proyecto. Un concepto del Año puede llevar
