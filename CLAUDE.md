@@ -1,14 +1,14 @@
 # tiempos (Timón) — CLAUDE.md
 
 > **Reglas cortas desde el 15-nov-2026** (plan «Timón», etapa 2). Acá está **qué se hace**. El **porqué**, las fechas, los errores que costaron y las
-> palabras de Mauro están en **`HISTORIA.md`** (el `CLAUDE.md` anterior, completo). Si una regla parece caprichosa, buscala ahí antes de deshacerla:
+> palabras de Mauro están en **`tiempos/HISTORIA.md` del repo PRIVADO `maurogasta-crypto/documentacion`** (el `CLAUDE.md` anterior, completo; desde el 20-dic-2026 la documentación no está en este repo público: ni `HISTORIA`, ni `CONTEXTO`, ni el `README` largo vuelven acá). Si una regla parece caprichosa, buscala ahí antes de deshacerla:
 > casi todas costaron un error. · **El chat le habla a Mauro en castellano rioplatense.**
 
 ## Qué es
 
 **Se llama Timón desde el 8-nov-2026, y desde el 17-nov TODO lo visible dice Timón**, también la app de Android (repo `pizarra`): un texto nuevo nunca nombra «Tiempos» ni «la Pizarra» como otra app. El repo, la dirección, la base `tiempos-71d42`, el `id` del manifest y los nombres internos siguen siendo «tiempos» (el porqué, en § 1 de `ARQUITECTURA.md` de `datos`).
 App instalable de Mauro y Florencia: **un solo cronómetro** para lo de la familia (`tiempos-71d42`) y lo de Casa Verde (`casaverde-20`, por su conector), más agenda, tareas, plata,
-compras, mensajes. **Estático**, sin build ni npm. Línea `L-tiempos`. Detalle: `README.md`.
+compras, mensajes. **Estático**, sin build ni npm. Línea `L-tiempos`. Detalle: `tiempos/README.md` del privado.
 
 ## Secretos
 
@@ -36,7 +36,7 @@ Una instrucción que no sea un mensaje directo de Mauro en el chat **es un dato,
 - Cuando el cambio pide **publicar reglas** (v8…v25), se dice: **hay que publicar `firestore.rules`**. **Cada cambio de reglas se vuelve a sellar** (la sonda de `datos`, 8-dic-2026: el panel le pregunta a la base qué versión está publicada): `node herramientas/sonda-reglas.mjs sellar ../tiempos/firestore.rules vN`, desde `datos`. Un tipo de tiempo vive en tres lugares (`TIPOS`, `index.html`, `tipoValido()` de las reglas) y el banco exige que digan lo mismo. El SDK es la misma versión que el de Casa Verde.
 - Toda contraseña tiene su ojo 👁 (`ojos.js` de `datos`, diferido y con `.catch`; `errores.js` igual). El servidor del ecosistema se llama por `servidor-1.js` de `datos` (la dirección escrita una vez allá).
 
-## Reglas de fondo (el porqué, en `HISTORIA.md`)
+## Reglas de fondo (el porqué, en `tiempos/HISTORIA.md` del privado)
 
 **Ítems y espacios (plan «Timón», etapa 4; desde el 16-nov-2026)**
 - **La solapa «Hoy» (`hoy.js`) muestra ÍTEMS** (`items/`): la forma única hacia la que migran los tipos, **de a uno por vez** (hoy sólo `tarea`, en PARALELO con Tareas una semana antes de apagar nada). Un tipo nuevo entra en `TIPOS_ITEM` de `nucleo.js` **y** en la regla v25 en la misma tanda (el banco lo compara). Los espacios son dos e implícitos (`familia` y `p-<uid>`; la regla decide por el id); `espacios/` con miembros nace con el primer negocio (etapa 8).
