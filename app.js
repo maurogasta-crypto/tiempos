@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -133,7 +133,7 @@ async function arrancar() {
   mostrar("cargando");
   try { await cargar(); }
   catch (e) { $("cargando").innerHTML = `<p class="mal">${esc(e.message)}</p><button onclick="location.reload()">Reintentar</button>`; return; }
-  F.onAuthStateChanged(auth, (u) => { E.yo = u; u ? entrarAlaApp() : mostrar("entrar"); });
+  F.onAuthStateChanged(auth, (u) => { E.yo = u; if (u) entrarAlaApp(); else { simple.desvestir(); mostrar("entrar"); } });
 }
 
 $("form-entrar").onsubmit = async (ev) => {

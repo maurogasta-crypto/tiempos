@@ -1,9 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple.js — El Timón simple: la cabecera, la barra de abajo, «＋ Anotar» y por dónde se camina. Sello: simple-1 (23-dic-2026).
+// simple.js — El Timón simple: la cabecera, la barra de abajo, «＋ Anotar» y por dónde se camina. Sello: simple-2 (23-dic-2026).
 // Mauro: «Hazlo en la app, desarrolla la app completa, simplificada de Timón, con todas las propuestas que has mostrado en la maqueta».
 //
-// Es la MISMA app con otra cara: los mismos datos, las mismas reglas, las mismas escrituras. Se prende por TELÉFONO
-// (`localStorage`, `?nuevo=1` o «Más» → «Probar el Timón simple») y se vuelve cuando se quiera; el de siempre no cambió.
+// Es la MISMA app con otra cara: los mismos datos, las mismas reglas, las mismas escrituras. Es la que se abre; un teléfono puede volver a la de antes
+// (Todo → Este teléfono, o `?nuevo=0`) y regresar con «Más» → «Volver al Timón nuevo» o `?nuevo=1`.
 // Los ids de solapa y las direcciones de los widgets (`?solapa=`, `?abrir=`, `?gasto=`…) siguen valiendo: acá se traducen.
 //
 // Cupo (para 10 personas): suma DOS escuchas —mis avisos sin leer (hasta 50) y los últimos 30 mensajes—, sólo con esto prendido:
@@ -27,12 +27,13 @@ const leer = (k) => { try { return localStorage.getItem(k) || ""; } catch { retu
 const guardar = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* sin memoria: vale hasta cerrar */ } };
 
 /* ── Prender y apagar ── */
-let prendido = leer(CLAVE) === "1";
+// simple-2 (Mauro, 23-dic-2026: «tendría que ser la versión que funciona para todos»): es EL Timón. Sólo un teléfono que eligió volver al de antes («0») no lo ve.
+let prendido = leer(CLAVE) !== "0";
 { const q = new URLSearchParams(location.search);
-  if (q.has("nuevo")) { prendido = q.get("nuevo") !== "0"; guardar(CLAVE, prendido ? "1" : ""); q.delete("nuevo"); const r = q.toString(); history.replaceState(null, "", location.pathname + (r ? "?" + r : "")); } }
+  if (q.has("nuevo")) { prendido = q.get("nuevo") !== "0"; guardar(CLAVE, prendido ? "1" : "0"); q.delete("nuevo"); const r = q.toString(); history.replaceState(null, "", location.pathname + (r ? "?" + r : "")); } }
 export const encendido = () => prendido;
 export function prender() { guardar(CLAVE, "1"); location.href = location.pathname; }
-S.apagar = () => { guardar(CLAVE, ""); location.href = location.pathname; };
+S.apagar = () => { guardar(CLAVE, "0"); location.href = location.pathname; };
 S.noche = () => leer(CLAVE_NOCHE) || "auto";
 S.ponerNoche = (k) => { guardar(CLAVE_NOCHE, k === "auto" ? "" : k); vestir(); repintar(); };
 const oscuro = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : { matches: false, addEventListener() {} };
@@ -42,6 +43,8 @@ function vestir() {
   if (prendido) { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = "#0E4A5A"; }
 }
 vestir(); oscuro.addEventListener("change", vestir);
+/** Al salir de la cuenta: la ropa de adentro (cabecera y barra) no puede quedar sobre la pantalla de entrar. */
+export const desvestir = () => document.body.classList.remove("s-dentro", "con-hoja");
 
 /* ── Por dónde se camina ─────────────────────────────────────────────────────
    Cada pantalla es una entrada del historial del navegador: el «atrás» de Android (y el gesto) vuelve a la anterior, igual que

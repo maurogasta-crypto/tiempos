@@ -2364,7 +2364,7 @@ prueba("app-44: «Más» abre y cierra, y «Hoy» es la pantalla de arranque", (
   const est = fs.readFileSync(path.join(import.meta.dirname, "estado.js"), "utf8");
   assert.match(est, /solapa: "inicio"/);
   const css = fs.readFileSync(path.join(import.meta.dirname, "estilos.css"), "utf8");
-  assert.match(css, /--piso: calc\(env\(safe-area-inset-bottom, 0px\) \+ 24px \+ var\(--barra\)\)/, "la barra de abajo entra en --piso: nada de números a mano");
+  assert.match(css, /--piso: calc\(var\(--sa-b\) \+ 24px \+ var\(--barra\)\)/, "la barra de abajo entra en --piso: nada de números a mano");
   const sw = fs.readFileSync(path.join(import.meta.dirname, "sw.js"), "utf8");
   // app-47: el sw sirve la MISMA versión que pide index.html (sin escribir el número dos veces en el banco).
   const html = fs.readFileSync(path.join(import.meta.dirname, "index.html"), "utf8");
@@ -2790,7 +2790,7 @@ prueba("costo-3: la solapa existe, los archivos están en el cascarón y los sel
   assert.match(pl, /costo: "Costo de vida"/);
   assert.match(pl, /sub === "costo" && v\.querySelector\("\.costo-marco"\)/, "con el marco puesto no se redibuja");
   for (const f of ["costo.js", "costo-datos.js", "costo-vida.html"]) assert.ok(sw.includes(`"${f}"`), f + " en SHELL");
-  assert.match(sw, /estilos\.css\?v=49/); assert.match(fs.readFileSync("index.html", "utf8"), /estilos\.css\?v=49/);
+  assert.match(sw, /estilos\.css\?v=50/); assert.match(fs.readFileSync("index.html", "utf8"), /estilos\.css\?v=50/);
   assert.match(fs.readFileSync("estilos.css", "utf8"), /\.costo-marco/);
 });
 prueba("costo-3: el repo es público y NO lleva ninguna cifra, año ni proveedor de la familia (ni en el código ni en la página)", () => {
@@ -2981,8 +2981,12 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     const r = SN.mesDePlata(ms, "2026-12", "UYU"); assert.equal(r.salio, 100); assert.equal(r.entro, 900); assert.equal(r.queda, 800);
     assert.equal(SN.mesDePlata(ms, "2026-12", "BRL").salio, 50);
   });
-  prueba("simple: se prende por teléfono, con ida y vuelta, y apagado no cambia nada", () => {
+  prueba("simple: es el de todos; un teléfono puede volver al de antes, y entonces no cambia nada", () => {
+    assert.match(sj, /let prendido = leer\(CLAVE\) !== "0"/); assert.match(sj, /S\.apagar = \(\) => \{ guardar\(CLAVE, "0"\)/);
+    const css2 = lee("estilos.css"); assert.match(css2, /html\.en-app \{ --sa-t:0px; --sa-b:0px; \}/); assert.match(si, /classList\.add\("en-app"\)/);
+    assert.ok(!/env\(safe-area-inset-(top|bottom)/.test(sc), "los respiros, por la variable: adentro de Android se contarían dos veces");
     assert.match(sj, /localStorage\.setItem|guardar\(CLAVE, "1"\)/); assert.match(sj, /q\.has\("nuevo"\)/);
+    assert.match(sa, /simple\.desvestir\(\); mostrar\("entrar"\)/, "al salir no queda la barra sobre la pantalla de entrar");
     assert.match(si, /id="mas-simple"/); assert.match(sa, /\$\("mas-simple"\)\.onclick = simple\.prender/); assert.match(sp, /Volver al Timón de antes/);
     assert.match(sc, /^#s-cab, #s-cuerpo, #s-barra, #s-hoja \{ display:none; \}/m, "apagado, lo nuevo no se ve");
     assert.match(sa, /if \(simple\.encendido\(\)\) \{ simple\.pintar\(\)/); assert.match(sj, /if \(!prendido\) return;/);
@@ -3001,8 +3005,8 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     for (const m of new Set([...sp.matchAll(/data-sform="(\w+)"/g)].map((q) => q[1]))) assert.match(sp.slice(sp.indexOf("export const MANDAR")), new RegExp(`\\b${m}:`), m);
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
-    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=1", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=54"/); assert.match(si, /app\.js\?v=54/); assert.match(si, /simple\.css\?v=1/);
+    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=2", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
+    assert.match(sw2, /"app\.js\?v=55"/); assert.match(si, /app\.js\?v=55/); assert.match(si, /simple\.css\?v=2/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");

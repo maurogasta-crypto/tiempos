@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
+// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-11 (23-dic-2026: salir de la cuenta con un cambio en camino) · hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
 //
 // Plan «Timón», etapa 4 (16-nov-2026; prototipo aprobado por Mauro ese día):
 // «Hoy» junta lo de todos los espacios de la persona en UNA lista —tildás,
@@ -307,6 +307,7 @@ export function publicarHoy() {
   if (!E.yo || !E.miembro) return;
   clearTimeout(timerHoy);
   timerHoy = setTimeout(async () => {
+    if (!E.yo) return;   // hoy-11: salió de la cuenta en el medio
     // hoy-5: el widget muestra lo mismo que la pantalla: los ítems Y las tareas de siempre (su tilde va a tareas/).
     const doc = materializarHoy(todos(), E.yo.uid, E.hoy, { cuentas: cuentas() });
     const firma = JSON.stringify(doc);

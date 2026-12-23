@@ -1,4 +1,4 @@
-/* simple.css — el Timón simple. Sello: simple-css-1 (23-dic-2026). Todo cuelga de `body.nuevo`: apagado, no cambia nada.
+/* simple.css — el Timón simple. Sello: simple-css-2 (23-dic-2026). Todo cuelga de `body.nuevo`: apagado, no cambia nada.
    Los colores salen de la maqueta «Timón más simple»; las pantallas de siempre se ven con ellos porque usan las variables. */
 @font-face { font-family:"Figtree"; src:url("figtree.woff2") format("woff2"); font-weight:300 900; font-display:swap; }
 #s-cab, #s-cuerpo, #s-barra, #s-hoja { display:none; }
@@ -89,19 +89,19 @@ body.nuevo svg.s-i { width:24px; height:24px; fill:none; stroke:currentColor; st
 .s-caja > .s-mas-link { padding:0; margin:0; } .s-caja > .s-mas-link:first-child, .s-caja > h2 + .s-mas-link { border-top:0; }
 
 /* La barra de abajo */
-body.nuevo.s-dentro #s-barra { position:fixed; left:0; right:0; bottom:0; z-index:12; display:flex; align-items:center; justify-content:space-around; height:calc(var(--barra) + env(safe-area-inset-bottom, 0px)); padding:0 6px env(safe-area-inset-bottom, 0px); background:var(--tinta2); border-top:1px solid var(--linea); }
+body.nuevo.s-dentro #s-barra { position:fixed; left:0; right:0; bottom:0; z-index:12; display:flex; align-items:center; justify-content:space-around; height:calc(var(--barra) + var(--sa-b)); padding:0 6px var(--sa-b); background:var(--tinta2); border-top:1px solid var(--linea); }
 #s-barra button { flex:1 1 0; max-width:96px; min-height:60px; border:0; background:none; color:#5A7076; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:13px; font-weight:600; } .noche #s-barra button { color:#93AAB0; }
 #s-barra button[aria-current="page"], .noche #s-barra button[aria-current="page"] { color:var(--acento); }
 #s-barra .s-anota, .noche #s-barra .s-anota { flex:0 0 62px; width:62px; height:62px; min-height:62px; border-radius:50%; background:var(--s-mas); color:var(--s-mas-t); margin:-26px 6px 0; box-shadow:0 6px 16px rgba(228,87,46,.35); } .s-anota .s-i { width:30px !important; height:30px !important; stroke-width:2.6 !important; }
 
 /* ＋ Anotar */
 body.nuevo #s-hoja:not([hidden]) { position:fixed; inset:0; z-index:35; display:flex; align-items:flex-end; justify-content:center; background:rgba(8,36,44,.55); }
-.s-hoja-caja { width:100%; max-width:680px; max-height:92vh; overflow:auto; background:var(--tinta2); border-radius:26px 26px 0 0; padding:16px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+.s-hoja-caja { width:100%; max-width:680px; max-height:92vh; overflow:auto; background:var(--tinta2); border-radius:26px 26px 0 0; padding:16px 20px calc(var(--sa-b) + 20px); }
 .s-hoja-cab { display:flex; align-items:center; justify-content:space-between; } .s-hoja-cab h2 { font-size:23px; margin:0; } .s-hoja-cab button { width:48px; height:48px; border:0; border-radius:50%; background:var(--tinta3); color:var(--texto); display:grid; place-items:center; }
 .s-guardar { width:100%; min-height:56px; margin-top:16px; border:0; border-radius:28px; background:var(--s-mas); color:var(--s-mas-t); font-size:18px; font-weight:700; }
 .s-lee { margin:10px 0 0; font-size:15px; color:var(--gris); min-height:21px; } .s-lee b { color:var(--texto); }
 /* Lo que se dice: abajo, sin mover nada */
-body.nuevo.s-dentro #aviso { position:fixed; left:16px; right:16px; bottom:calc(var(--barra) + env(safe-area-inset-bottom, 0px) + 20px); z-index:60; max-width:560px; margin:0 auto; background:#08242C; color:#FFFFFE; border-radius:16px; padding:14px 18px; font-size:16px; box-shadow:0 8px 24px rgba(8,36,44,.35); }
+body.nuevo.s-dentro #aviso { position:fixed; left:16px; right:16px; bottom:calc(var(--barra) + var(--sa-b) + 20px); z-index:60; max-width:560px; margin:0 auto; background:#08242C; color:#FFFFFE; border-radius:16px; padding:14px 18px; font-size:16px; box-shadow:0 8px 24px rgba(8,36,44,.35); }
 body.nuevo.con-hoja #aviso { bottom:auto; top:calc(var(--techo) + 16px); } body.nuevo #aviso.mal { color:#FFD3C4; } #aviso .deshacer { border:0; background:none; color:#FFC84A; font-size:16px; font-weight:700; min-height:44px; margin:-12px 0 -12px 12px; padding:0 6px; }
 
 /* Las pantallas de siempre, con la misma ropa */
