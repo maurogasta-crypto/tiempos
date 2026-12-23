@@ -16,7 +16,7 @@ import { pintarHoy, pintarChicos, hechosDelDia, tildarRutina, agregarRutina, ver
 import { pintarPlata, verPlata, abrirMovimiento, propuestasDePlata, aprobarGasto, aprobarOtra, descartarPropuesta, pagarAutomatico, saltarAutomatico } from "./plata.js";
 import { pintarBalance, abrirFichaBalance, salidasDelMes, fmtDias } from "./balance.js";
 import { pintarConexiones, faltan } from "./conexiones.js";
-import { pintarCompras, abrirSuper, enSuperAhora, misListas, agregarCompra, tildarCompra, comprasDeCasaVerde } from "./compras.js";
+import { pintarCompras, abrirSuper, enSuperAhora, misListas, agregarCompra, tildarCompra, quitarCompradas, quitarCompradasCV, comprasDeCasaVerde } from "./compras.js";
 import { abrirConsulta, abrirHoja } from "./sugerir.js";
 import { pintarPizarra } from "./pizarra.js";
 import { mias, tarjetasPropone, decidir as decidirPropuesta, aceptarAgenda, responder, alertasYDeseos } from "./propone.js";
@@ -349,8 +349,12 @@ export const PANTALLAS = {
     const its = l ? l.items : [], pend = its.filter((i) => !i.hecho), ya = its.filter((i) => i.hecho), ren = (i) => fila({ t: i.texto, sub: i.nota, hecha: i.hecho, izq: tildeHTML(hace("compra", l.id + "|" + i.id), i.hecho, i.texto) });
     h += caja("", (pend.length ? pend.map(ren).join("") : nota("Está todo.")) + `<form class="s-agrega s-ed" data-sform="compra"><input class="s-campo" name="t" maxlength="200" aria-label="Qué falta" placeholder="¿Qué falta?" autocomplete="off"><button class="s-b">Agregar</button></form>`);
     if (l && pend.length) h += `<div class="s-botones">${boton("Estoy en el súper", hace("super", l.id), "gr")}</div>`;
-    if (ya.length) h += caja("Ya comprado", ya.slice(0, 12).map(ren).join(""));
-    if (cv.length) h += caja("De Casa Verde", cv.flatMap((a) => a.items.map((t, i) => fila({ t, sub: a.titulo, hecha: a.comprados[i], izq: tildeHTML(hace("compraCV", { a: a.id, t, si: !a.comprados[i] }), a.comprados[i], t) }))).join(""));
+    if (ya.length) h += caja("Ya comprado", ya.slice(0, 12).map(ren).join("")) + `<div class="s-botones">${boton("Quitar las realizadas", hace("quitarCompradas", l.id))}</div>`;
+    if (cv.length) {   // lo que falta, primero
+      const de = cv.flatMap((a) => a.items.map((t, i) => ({ a, t, ya: a.comprados[i] }))), hay = de.some((q) => q.ya);
+      h += caja("De Casa Verde", [...de.filter((q) => !q.ya), ...de.filter((q) => q.ya)].map(({ a, t, ya: si }) => fila({ t, sub: [a.titulo.trim() !== t && a.titulo, a.lugar].filter(Boolean).join(" · "), hecha: si, izq: tildeHTML(hace("compraCV", { a: a.id, t, si: !si }), si, t) })).join(""))
+        + (hay ? `<div class="s-botones">${boton("Quitar las realizadas", hace("quitarCompradasCV"))}</div>` : "");
+    }
     return { titulo: "Compras", sub: l ? `${l.nombre}: ${l.faltan ? (l.faltan === 1 ? "falta 1" : "faltan " + l.faltan) : "está todo"}` : "", cuerpo: h + caja("", link("Otras listas, secciones y compartir", irA("listas"))) };
   },
   listas: () => ({ titulo: "Listas de compras", sub: "Secciones, compartir y listas nuevas", montar: pintarCompras }),
@@ -393,6 +397,7 @@ export const HACER = {
   rutina: (id) => tildarRutina(id, !(hechosDelDia()[id] || {}).hecho),
   compra(x) { const [l, i] = x.split("|"), it = (misListas().find((q) => q.id === l) || { items: [] }).items.find((q) => q.id === i); if (it) return tildarCompra(l, i, !it.hecho); },
   compraCV: (x) => { const d = JSON.parse(x); return CV.Core.tildarCompra(d.a, d.t, d.si); },
+  quitarCompradas: (id) => quitarCompradas(id), quitarCompradasCV: () => quitarCompradasCV().then(() => aviso("Quitadas de la lista.")),
   super: (id) => { abrirSuper(id); repintar(); }, balance: (c) => { abrirFichaBalance(c); S.ir("horas"); }, ajustes: () => { location.href = location.pathname + "?app=ajustes"; },
   pagarFijo: (k) => { const b = document.querySelector(`#v-plata [data-pagar="${CSS.escape(k)}"]`); if (b) { b.click(); setTimeout(() => { const f = $("form-fijo"); if (f) f.scrollIntoView({ block: "center" }); }, 60); } },
   fichaEntera: (id) => { E.solapa = "tareas"; E.abierta = "f:" + id; repintar(); },

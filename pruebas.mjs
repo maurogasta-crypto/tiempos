@@ -2662,6 +2662,12 @@ prueba("exploracion: en orden, con el deseo que salió de cada propuesta y en qu
   assert.equal(exploracion(ps, [], "no-existe"), null);
   assert.ok(esGrupoValido("comunidades-canasvieiras") && !esGrupoValido("a/b") && !esGrupoValido(""));
 });
+prueba("compras-9: «Quitar las realizadas» en las dos listas, y las de Casa Verde sólo por su contrato", () => {
+  const sp = fs.readFileSync("simple-pantallas.js", "utf8"), co = fs.readFileSync("compras.js", "utf8");
+  assert.match(sp, /hace\("quitarCompradas", l\.id\)/); assert.match(sp, /hace\("quitarCompradasCV"\)/);
+  assert.match(sp, /quitarCompradas: \(id\)/); assert.match(sp, /quitarCompradasCV: \(\)/);
+  assert.match(co, /CV\.Core\.quitarComprados\(id,/); assert.match(co, /data-limpiar-cv/);
+});
 prueba("cerrar las búsquedas (nucleo-58): cierra lo de todas las exploraciones, queda lo elegido y no toca un deseo suelto", () => {
   const p = (id, m = {}, d = {}) => ({ id, clase: "deseo", estado: "pendiente", ...m, datos: { titulo: id, grupo: "g-1", ...d } });
   const ps = [p("a"), p("a-v2", {}, { reemplaza: "a", para: [] }), p("b", {}, { grupo: "g-2" }), p("ya", { estado: "aprobada" })];

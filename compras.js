@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// compras.js — La lista de compras de la casa. Sello: compras-8 (23-dic-2026: agregar y tildar se exportan; el enlace al modo súper espera a que lleguen las listas) · compras-7 (18-nov: las de Casa Verde)
+// compras.js — La lista de compras de la casa. Sello: compras-9 (23-dic-2026: «Quitar las realizadas», también las de Casa Verde) · compras-8 (23-dic-2026: agregar y tildar se exportan; el enlace al modo súper espera a que lleguen las listas) · compras-7 (18-nov: las de Casa Verde)
 //
 // Pedido de Mauro, 30-sep-2026, desde el globo 💡: «Falta la lista de compras.
 // En categorías editables —súper, ferretería, o alimentos, materiales—;
@@ -153,6 +153,17 @@ export function tildarCompra(listaId, itemId, hecho) {
   const l = misListas().find((x) => x.id === listaId) || { id: listaId };
   return escribirLista(l, { items: { [itemId]: { hecho, por: E.yo.uid, porNombre: l.compartida ? nombreDe(E.yo.uid) : F.deleteField() } } });
 }
+/** «Quitar las realizadas» (Mauro, 23-dic): saca de la lista lo ya comprado; lo que falta queda igual. */
+export function quitarCompradas(listaId) {
+  const l = misListas().find((x) => x.id === listaId), ya = l ? l.items.filter((i) => i.hecho) : [];
+  return ya.length ? escribirLista(l, { items: Object.fromEntries(ya.map((i) => [i.id, F.deleteField()])) }) : Promise.resolve();
+}
+/** Lo mismo en las de Casa Verde, por su contrato: allá queda anotado lo que se compró. */
+export async function quitarCompradasCV() {
+  if (!CV.Core.quitarComprados) throw new Error("Casa Verde se está actualizando. Cerrá Timón, volvé a abrirlo y probá de nuevo.");
+  const ids = comprasDeCasaVerde().flatMap((g) => g.acts).filter((a) => a.comprados.some(Boolean)).map((a) => a.id);
+  for (const id of ids) await CV.Core.quitarComprados(id, { uid: E.cv.uid });
+}
 export const enSuperAhora = () => enSuper;
 
 function pintarSuper(l) {
@@ -180,7 +191,7 @@ function pintarSuper(l) {
   if (l.compartida && !l.compartida.cargada) h += `<p class="gris">Trayendo la lista compartida…</p>`;
   else if (!l.items.length) h += `<p class="gris">La lista está vacía: agregá cosas desde «← Listas».</p>`;
   h += `<div class="botones">${l.items.some((i) => i.hecho) ? `<button class="mini" data-destildar="${esc(l.id)}">↺ Destildar todo</button>
-      <button class="mini" data-limpiar="${esc(l.id)}">Sacar lo comprado</button>` : ""}</div></div>`;
+      <button class="mini" data-limpiar="${esc(l.id)}">Quitar las realizadas</button>` : ""}</div></div>`;
   return h;
 }
 
@@ -209,7 +220,7 @@ export function pintarCompras(v) {
           <button class="mini nota" data-sacar="${esc(l.id)}|${esc(it.id)}" title="Sacar">✕</button></div>`).join("")}
         <form class="dos" data-nuevo-item="${esc(l.id)}"><input name="texto" maxlength="80" placeholder="＋ Agregar a ${esc(l.nombre)}" required>${l.secciones.length
           ? `<select name="seccion" aria-label="Pasillo">${l.secciones.map((x) => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join("")}<option value="">Otras cosas</option></select>` : ""}<button class="mini">Agregar</button></form>
-        <div class="botones">${l.items.some((i) => i.hecho) ? `<button class="mini" data-limpiar="${esc(l.id)}">Sacar lo comprado</button>` : ""}
+        <div class="botones">${l.items.some((i) => i.hecho) ? `<button class="mini" data-limpiar="${esc(l.id)}">Quitar las realizadas</button>` : ""}
           <button class="mini" data-renombrar="${esc(l.id)}">Cambiar el nombre</button>
           <button class="mini" data-borrar-lista="${esc(l.id)}">Borrar la lista</button></div>` : ""}
     </div>`;
@@ -263,9 +274,9 @@ export function pintarCompras(v) {
     escribirLista(lista(lid) || { id: lid }, { items: { [iid]: F.deleteField() } });
   });
   todos("[data-limpiar]", (b) => b.onclick = () => {
-    const l = lista(b.dataset.limpiar); if (!l) return;
-    escribirLista(l, { items: Object.fromEntries(l.items.filter((i) => i.hecho).map((i) => [i.id, F.deleteField()])) });
+    quitarCompradas(b.dataset.limpiar);
   });
+  todos("[data-limpiar-cv]", (b) => b.onclick = () => { b.disabled = true; quitarCompradasCV().catch((e) => { b.disabled = false; fallo(e); }); });
   todos("[data-renombrar]", (b) => b.onclick = () => {
     const l = lista(b.dataset.renombrar); if (!l) return;
     const n = prompt("Nombre de la lista", l.nombre);
@@ -297,7 +308,7 @@ export function comprasDeCasaVerde(acts = E.cvActs, Core = CV && CV.Core) {
   }
   const lugares = Object.keys(grupos).filter((l) => l).sort((x, y) => x.localeCompare(y));
   if (grupos[""]) lugares.push("");
-  return lugares.map((lugar) => ({ lugar, acts: grupos[lugar] }));
+  return lugares.map((lugar) => ({ lugar, acts: grupos[lugar].map((a) => ({ ...a, lugar })) }));
 }
 
 function pintarCasaVerde() {
@@ -321,6 +332,7 @@ function pintarCasaVerde() {
       }
       h += `</div>`;
     }
+    if (todas.some((a) => a.comprados.some(Boolean))) h += `<div class="botones"><button class="mini" data-limpiar-cv>Quitar las realizadas</button></div>`;
     h += `<small class="gris">Se cargan en Casa Verde (Actividades → «Es una compra»). Lo que tildás acá queda tildado allá.</small>`;
   }
   return h + `</div>`;
