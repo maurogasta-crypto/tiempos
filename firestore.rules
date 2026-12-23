@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ═════════════════════════════════════════════════════════════════════════
-//  TIEMPOS — firestore.rules (tiempos-71d42)  ·  v29, 8-dic-2026
+//  TIEMPOS — firestore.rules (tiempos-71d42)  ·  v30, 23-dic-2026
 //  v29: la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos.
 //  v2: el agente edita tareas comunes y sesiones, con historial.
 //  v3: la agenda de cada uno, lo cotidiano, los chicos y sus actividades
@@ -159,6 +159,12 @@ rules_version = '2';
 //      uno escribe a su nombre (el agente también, como secretario), corrige
 //      y borra sólo lo suyo. `sobre` es el id de la ficha y `grupo` la
 //      exploración: la pantalla pide sólo los de la que está abierta.
+//  v30: Claude ESCRIBE mensajes en la charla y elige a qué teléfono va un aviso
+//      (23-dic-2026, Mauro: «que el chat pueda despertar cualquiera de los
+//      teléfonos… y también puede mandar obviamente mensajes y notificaciones»).
+//      El mensaje va siempre firmado «Claude», con texto y destino, sin audio
+//      ni archivo ni handy (nada que suene solo). No edita ninguno.
+//      `aparato` en `avisos` es «<uid>|<teléfono>»; sin él, a todos los suyos.
 //
 //  Deny por defecto, SIN catch-all: lo que no está declarado, se niega.
 //  Las reglas se SUMAN: este archivo se edita completo, nunca por partes.
@@ -185,7 +191,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v29-026476f5" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v30-7095dc50" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado() { return request.auth != null; }
@@ -523,7 +529,11 @@ service cloud.firestore {
       allow update: if esPersona() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leido']);
       allow create: if esAgente()
-        && request.resource.data.keys().hasOnly(['uid', 'sitio', 'tema', 'texto', 'creadoEn', 'leido'])
+        && request.resource.data.keys().hasOnly(['uid', 'sitio', 'tema', 'texto', 'creadoEn', 'leido', 'aparato'])
+        // v30: a un teléfono solo de esa misma persona.
+        && (!('aparato' in request.resource.data)
+            || (request.resource.data.aparato is string && request.resource.data.aparato.size() <= 140
+                && request.resource.data.aparato.split('[|]')[0] == request.resource.data.uid))
         && request.resource.data.texto is string
         && request.resource.data.texto.size() <= 600;
     }
@@ -559,8 +569,18 @@ service cloud.firestore {
         && request.resource.data.dispositivo is string
         && request.resource.data.dispositivo.size() <= 60
         && request.resource.data.creadoEn == request.time;
+      // v30: Claude escribe, siempre a su nombre, con texto y a alguien; nada que suene solo.
+      allow create: if esAgente()
+        && request.resource.data.keys().hasOnly(['de', 'nombre', 'dispositivo', 'texto', 'creadoEn', 'para'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.nombre == 'Claude' && request.resource.data.dispositivo == 'Claude'
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 2000
+        && request.resource.data.para is string
+        && request.resource.data.para.size() > 2 && request.resource.data.para.size() <= 140
+        && request.resource.data.creadoEn == request.time;
       allow delete: if esPersona() && resource.data.de == request.auth.uid;
-      allow delete: if esAgente();   // v23: el gestor de la charla (sólo borra; nunca crea ni edita)
+      allow delete: if esAgente();   // v23: el gestor de la charla (borra; nunca edita)
     }
 
     // ── v18 · Los audios del handy ──────────────────────────────────────

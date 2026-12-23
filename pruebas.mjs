@@ -1123,7 +1123,8 @@ prueba("reglas v12: el buzón de avisos es de su dueño, lo crea sólo el agente
   const b = /match \/avisos\/\{id\} \{([\s\S]*?)\n    \}/.exec(r)[1];
   assert.match(b, /allow read, delete: if esPersona\(\) && resource\.data\.uid == request\.auth\.uid;/);
   assert.match(b, /affectedKeys\(\)\.hasOnly\(\['leido'\]\)/);
-  assert.match(b, /allow create: if esAgente\(\)\s*&& request\.resource\.data\.keys\(\)\.hasOnly\(\['uid', 'sitio', 'tema', 'texto', 'creadoEn', 'leido'\]\)/);
+  assert.match(b, /allow create: if esAgente\(\)\s*&& request\.resource\.data\.keys\(\)\.hasOnly\(\['uid', 'sitio', 'tema', 'texto', 'creadoEn', 'leido', 'aparato'\]\)/);
+  assert.match(b, /aparato\.split\('\[\|\]'\)\[0\] == request\.resource\.data\.uid/, "v30: el teléfono es de esa misma persona");
   assert.ok(!/allow create: if esPersona/.test(b), "una persona no se crea avisos");
 });
 
@@ -1927,24 +1928,35 @@ prueba("un mensaje de voz puede llevar handy: true, y sólo si tiene audio", () 
 });
 
 titulo("v23: el gestor de la charla (28-oct)");
-prueba("el agente BORRA mensajes, audios, archivos, llamadas y lo del enlace; nunca los crea ni los cambia", () => {
+prueba("el agente BORRA mensajes, audios, archivos, llamadas y lo del enlace; sólo crea MENSAJES (v30) y no cambia ninguno", () => {
   const r = fs.readFileSync("firestore.rules", "utf8");
-  assert.match(r, /·\s+v2[3-9], \d{1,2}-[a-z]{3}-20\d\d/);
+  assert.match(r, /·\s+v(?:2[3-9]|[3-9]\d), \d{1,2}-[a-z]{3}-20\d\d/);
   const bloque = (desde, hasta) => r.slice(r.indexOf(desde), r.indexOf(hasta, r.indexOf(desde) + 1));
   for (const [d, h] of [["match /mensajes/{id}", "match /audios/{id}"], ["match /audios/{id}", "match /archivos/{id}"],
                         ["match /archivos/{id}", "match /llamadas/{id}"], ["match /llamadas/{id}", "function formaEnlace("],
                         ["match /enlace/{par}/cosas/{id}", "match /alertas/{id}"]]) {
     const b = bloque(d, h);
     assert.match(b, /allow delete: if esAgente\(\);/, d);
-    assert.doesNotMatch(b, /allow (create|update)[^;]*esAgente/, d);
+    assert.doesNotMatch(b, d === "match /mensajes/{id}" ? /allow [^:]*update[^;]*esAgente/ : /allow (create|update)[^;]*esAgente/, d);
   }
   assert.doesNotMatch(bloque("match /enlace_llave/{id}", "match /enlace/{par}"), /esAgente/, "la llave del enlace sigue sin el agente");
+});
+
+prueba("v30: el mensaje de Claude va firmado, con texto y destino, y sin nada que suene solo", () => {
+  const r = fs.readFileSync("firestore.rules", "utf8");
+  const m = r.slice(r.indexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
+  const c = /allow create: if esAgente\(\)([\s\S]*?);/.exec(m)[1];
+  assert.match(c, /hasOnly\(\['de', 'nombre', 'dispositivo', 'texto', 'creadoEn', 'para'\]\)/);
+  assert.match(c, /nombre == 'Claude' && request\.resource\.data\.dispositivo == 'Claude'/);
+  assert.match(c, /de == request\.auth\.uid/);
+  assert.match(c, /creadoEn == request\.time/);
+  assert.doesNotMatch(c, /audio|handy|archivo/);
 });
 
 titulo("v24: el parte de salud de la comunicación (pizarra-78, 28-oct)");
 prueba("salud/: lo escribe sólo su dueño con forma fija y sin contenido; lo leen los dos y el agente, que no lo escribe", () => {
   const r = fs.readFileSync("firestore.rules", "utf8");
-  assert.match(r, /·\s+v2[4-9], \d{1,2}-[a-z]{3}-20\d\d/);
+  assert.match(r, /·\s+v(?:2[4-9]|[3-9]\d), \d{1,2}-[a-z]{3}-20\d\d/);
   const b = r.slice(r.indexOf("match /salud/{id}"), r.indexOf("match /enlace_llave/{id}"));
   assert.match(b, /allow read: if esPersona\(\) \|\| esAgente\(\);/);
   assert.match(b, /id\.matches\(request\.auth\.uid \+ '\[\|\]\.\{1,80\}'\)/);
