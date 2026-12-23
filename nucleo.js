@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -2482,6 +2482,27 @@ export function exploracion(propuestas, deseos, grupo) {
   return { grupo, nombre: corto(cab.datos.grupoNombre, 120) || grupo, intro: corto(cab.datos.grupoIntro, 1500), lugares,
     cuenta: { total: lugares.length, enDeseos: lugares.filter((l) => l.deseo && l.estado !== "descartado").length,
       propuestos: lugares.filter((l) => l.estado === "propuesto").length } };
+}
+
+/* ── Cerrar las búsquedas (nucleo-58, 23-dic-2026) ───────────────────────────
+   Todo lo que sigue abierto en CUALQUIER exploración: propuestas sin decidir y
+   deseos que salieron de una. «Elegido» es el deseo cuya nota de Claude empieza
+   con «Elegida/o», o lo que ya tiene fecha acordada. */
+export function lugaresAbiertos(propuestas, deseos) {
+  const ds = (deseos || []).filter((d) => d && esGrupoValido(d.grupo) && d.estado !== "descartado")
+    .map((d) => ({ id: d.id, titulo: corto(d.titulo, 120), elegido: d.estado === "agendado" || /^elegid[ao]/i.test(String(d.claude || "")) }));
+  const ps = conReemplazos(propuestas || []).filter((p) => p.clase === "deseo" && p.estado === "pendiente" && p.datos && esGrupoValido(p.datos.grupo)
+      && !(deseos || []).some((d) => d.propuesta === p.id))
+    .map((p) => ({ id: p.id, titulo: corto(p.datos.titulo, 120), elegido: false }));
+  return [...ds, ...ps];
+}
+export function cierreDeBusquedas(propuestas, deseos, quedan = []) {
+  const q = new Set(quedan), abiertos = lugaresAbiertos(propuestas, deseos).filter((x) => !q.has(x.id));
+  const cierra = new Set(abiertos.map((x) => x.id));
+  // Con la ficha se cierran también las versiones que la completaban (nadie las decide aparte).
+  return { deseos: (deseos || []).filter((d) => cierra.has(d.id)).map((d) => d.id),
+    propuestas: (propuestas || []).filter((p) => p.clase === "deseo" && p.estado === "pendiente" && p.datos && esGrupoValido(p.datos.grupo)
+      && !q.has(p.id) && !q.has(p.datos.reemplaza)).map((p) => p.id) };
 }
 
 /* ── Qué PIDE cada lugar y qué tiene CERCA (nucleo-54, 6-dic-2026) ────────────

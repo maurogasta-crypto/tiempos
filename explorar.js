@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // explorar.js — Una EXPLORACIÓN: lugares que Claude buscó, para conocer y
-// visitar, con sus fotos y enlaces, y cuáles ya son deseos. Sello: explorar-3 (6-dic-2026: COMENTARIOS de los dos —y de Claude— en cada ficha, `comentarios/`, regla v28). explorar-2 (6-dic-2026: «Qué piden para participar» —lo económico, la filosofía, las condiciones— y lo más cercano del otro tipo: a cada colectivo sus escuelas, a cada escuela sus colectivos)
+// visitar, con sus fotos y enlaces, y cuáles ya son deseos. Sello: explorar-4 (23-dic-2026: CERRAR LAS BÚSQUEDAS, de todas las exploraciones en un toque; lo elegido queda). explorar-3 (6-dic-2026: COMENTARIOS de los dos —y de Claude— en cada ficha, `comentarios/`, regla v28). explorar-2 (6-dic-2026: «Qué piden para participar» —lo económico, la filosofía, las condiciones— y lo más cercano del otro tipo: a cada colectivo sus escuelas, a cada escuela sus colectivos)
 //
 // Mauro, 6-dic-2026, desde Canasvieiras: «colectivos o lugares … donde haya
 // cuidado de niños compartido y sea una opción para vivir … una lista visible
@@ -21,7 +21,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { db, F } from "./firebase-init.js";
-import { esc, exploracion, deseoDePropuesta, esGrupoValido, paraMi, cercanos, conReemplazos, TIPOS_LUGAR } from "./nucleo.js";
+import { esc, exploracion, deseoDePropuesta, esGrupoValido, paraMi, cercanos, conReemplazos, TIPOS_LUGAR, lugaresAbiertos, cierreDeBusquedas } from "./nucleo.js";
 import { E, $, aviso, fallo, nombreDe } from "./estado.js";
 
 let abierto = null;                       // el grupo, o null
@@ -58,7 +58,7 @@ export const linkDe = (grupo) => location.origin + location.pathname + "?explora
 
 export function abrirExploracion(grupo, lugar = null) {
   if (!esGrupoValido(grupo)) return;
-  abierto = grupo; irAlLugar = lugar;
+  abierto = grupo; irAlLugar = lugar; cerrando = false;
   escucharComentarios();
   pintarExploracion();
 }
@@ -76,6 +76,29 @@ export async function aceptarDeseo(id) {
 }
 export const descartarDeseo = (id) => F.updateDoc(F.doc(db, "propuestas", id),
   { estado: "descartada", decididoPor: E.yo.uid, decididoEn: F.serverTimestamp(), resultadoId: null });
+
+/* explorar-4 (Mauro, 23-dic-2026: «Libera todas las visitas de escuela y lugares para alquiler y
+   visitar. La decisión fue…»): cerrar TODAS las búsquedas de una vez. El estado lo decide una
+   persona (reglas v10 y v27), por eso es un botón y no algo que haga Claude. La cuenta es
+   `cierreDeBusquedas` (nucleo-58): lo elegido viene marcado para quedarse; nada se borra. */
+let cerrando = false;
+export async function cerrarBusquedas(quedan) {
+  const c = cierreDeBusquedas(E.propDeseos, E.deseos, quedan);
+  const lote = F.writeBatch(db);
+  for (const id of c.propuestas) lote.update(F.doc(db, "propuestas", id), { estado: "descartada", decididoPor: E.yo.uid, decididoEn: F.serverTimestamp(), resultadoId: null });
+  for (const id of c.deseos) lote.update(F.doc(db, "deseos", id), { estado: "descartado" });
+  await lote.commit();
+  return c;
+}
+function htmlCierre() {
+  const l = lugaresAbiertos(E.propDeseos, E.deseos);
+  if (!l.length) return "";
+  if (!cerrando) return `<p><button class="mini" data-x-cerrar>Cerrar las búsquedas (${l.length})</button></p>`;
+  return `<div class="tarjeta" id="cierre-x"><b>Cerrar todas las búsquedas</b>
+    <p class="gris">Dejá marcado lo que quieras conservar. El resto sale de Hoy, de los deseos y de las propuestas; no se borra.</p>
+    ${l.map((x) => `<label style="display:flex;gap:10px;align-items:center;padding:7px 0"><input type="checkbox" style="width:auto" data-x-queda="${esc(x.id)}"${x.elegido ? " checked" : ""}> ${esc(x.titulo)}</label>`).join("")}
+    <div class="botones"><button class="boton" data-x-cerrar-si>Cerrar las demás</button><button class="mini" data-x-cerrar-no>Volver</button></div></div>`;
+}
 
 function htmlLugar(l) {
   const mio = l.estado === "propuesto" && paraMi(l.p, E.yo.uid);
@@ -105,6 +128,7 @@ export function pintarExploracion() {
   if (!abierto) { if (h) h.remove(); escucharComentarios(); return; }
   // explorar-3: mientras alguien escribe un comentario no se repinta (se le borraría).
   if (h && h.contains(document.activeElement) && document.activeElement.matches("textarea, input")) return;
+  if (h && cerrando && h.querySelector("#cierre-x")) return;   // explorar-4: no se desmarca lo que está eligiendo
   const x = exploracion(E.propDeseos, E.deseos, abierto);
   if (!h) { h = Object.assign(document.createElement("div"), { id: "hoja-explorar", className: "hoja pantalla" }); document.body.append(h); }
   const arriba = h.querySelector(".hoja-caja") ? h.querySelector(".hoja-caja").scrollTop : 0;
@@ -115,6 +139,7 @@ export function pintarExploracion() {
     <h1 class="proyecto-titulo">🧭 ${esc(x.nombre)}</h1>
     <p class="gris">${x.cuenta.total} lugares · ${x.cuenta.enDeseos} en los deseos · ${x.cuenta.propuestos} por decidir</p>
     ${x.intro ? `<div class="explicacion">${esc(x.intro)}</div>` : ""}
+    ${htmlCierre()}
     ${x.lugares.map(htmlLugar).join("")}
     <p class="gris">Lo buscó Claude en internet: confirmen con cada lugar antes de ir. Lo que ya es un deseo se edita y se agenda en Pizarra → Deseos.</p>`}
   </div>`;
@@ -129,6 +154,15 @@ export function pintarExploracion() {
     const l = linkDe(abierto);
     (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => aviso("Link copiado."), () => prompt("El link:", l));
   };
+  const toque = (sel, f) => { const b = h.querySelector(sel); if (b) b.onclick = () => f(b); };
+  toque("[data-x-cerrar]", () => { cerrando = true; pintarExploracion(); });
+  toque("[data-x-cerrar-no]", () => { cerrando = false; pintarExploracion(); });
+  toque("[data-x-cerrar-si]", async (b) => {
+    const quedan = [...h.querySelectorAll("[data-x-queda]")].filter((i) => i.checked).map((i) => i.dataset.xQueda);
+    b.disabled = true;
+    try { await cerrarBusquedas(quedan); cerrando = false; abierto = null; pintarExploracion(); aviso("Búsquedas cerradas."); }
+    catch (e) { b.disabled = false; fallo(e); }
+  });
   for (const f of h.querySelectorAll("[data-x-com]")) {
     const sobre = f.dataset.xCom, t = f.querySelector("textarea");
     t.oninput = () => { borradores[sobre] = t.value; };

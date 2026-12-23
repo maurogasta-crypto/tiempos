@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { agendaParaPuntos, escuelaComoItems, deseoDePropuesta, exploracion, esGrupoValido, requisitosDe, cercanos, distanciaKm, conReemplazos } from "./nucleo.js";
+import { agendaParaPuntos, escuelaComoItems, deseoDePropuesta, exploracion, esGrupoValido, requisitosDe, cercanos, distanciaKm, conReemplazos, lugaresAbiertos, cierreDeBusquedas } from "./nucleo.js";
 import { TIPOS, horasDe, sumarPorTipo, cargaDe, repartir, tipoHeredado, arbol,
          quePuedoArrancar, semanaDe, fmtHoras, esc, isoDe, sumarDias, lunesDe, semanaISO,
          grillaDelMes, chicosDelDia, eventosDelDia, COTIDIANAS, progresoDia, alternarEncargado,
@@ -2662,6 +2662,15 @@ prueba("exploracion: en orden, con el deseo que salió de cada propuesta y en qu
   assert.equal(exploracion(ps, [], "no-existe"), null);
   assert.ok(esGrupoValido("comunidades-canasvieiras") && !esGrupoValido("a/b") && !esGrupoValido(""));
 });
+prueba("cerrar las búsquedas (nucleo-58): cierra lo de todas las exploraciones, queda lo elegido y no toca un deseo suelto", () => {
+  const p = (id, m = {}, d = {}) => ({ id, clase: "deseo", estado: "pendiente", ...m, datos: { titulo: id, grupo: "g-1", ...d } });
+  const ps = [p("a"), p("a-v2", {}, { reemplaza: "a", para: [] }), p("b", {}, { grupo: "g-2" }), p("ya", { estado: "aprobada" })];
+  const ds = [{ id: "d1", titulo: "Sí", grupo: "g-1", estado: "deseo", claude: "Elegida: es ésta." }, { id: "d2", titulo: "No", grupo: "g-2", estado: "deseo" },
+    { id: "d3", titulo: "Suelto", estado: "deseo" }, { id: "d4", titulo: "Viejo", grupo: "g-1", estado: "descartado" }];
+  assert.deepEqual(lugaresAbiertos(ps, ds).map((x) => [x.id, x.elegido]), [["d1", true], ["d2", false], ["a", false], ["b", false]]);
+  assert.deepEqual(cierreDeBusquedas(ps, ds, ["d1"]), { deseos: ["d2"], propuestas: ["a", "a-v2", "b"] });
+  assert.deepEqual(cierreDeBusquedas(ps, ds, ["d1", "a"]), { deseos: ["d2"], propuestas: ["b"] });
+});
 prueba("explorar: el agente sólo PROPONE; aceptar crea el deseo con mi sesión y cierra la propuesta con los campos de la regla", () => {
   const x = fs.readFileSync("explorar.js", "utf8"), sw = fs.readFileSync("sw.js", "utf8"), a = fs.readFileSync("app.js", "utf8");
   assert.match(x, /deseoDePropuesta\(p, E\.yo\.uid\)/);
@@ -3006,7 +3015,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
     for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=2", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=55"/); assert.match(si, /app\.js\?v=55/); assert.match(si, /simple\.css\?v=2/);
+    assert.match(sw2, /"app\.js\?v=56"/); assert.match(si, /app\.js\?v=56/); assert.match(si, /simple\.css\?v=2/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
