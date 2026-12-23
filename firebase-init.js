@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firebase-init.js — El único contacto con Firebase. Dos bases, un SDK.
-// Sello: init-8
+// Sello: init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
 //
 // ── LAS DOS BASES ────────────────────────────────────────────────────────────
 // · `tiempos-71d42` — la de la familia: tareas, sesiones y (después) el
@@ -115,7 +115,7 @@ export function cargar({ casaVerde = true } = {}) {
       // Tiempos anda igual: sólo no hay fotos ni lectura automática.
       const { cargar: cargarCasaVerde } = await import(CASA_VERDE + CONECTOR);
       const c = await cargarCasaVerde();
-      CV = { mod: c.mod, Core: c.Core, CV2: c.CV2, Dia: c.Dia || null };   // Dia (23-dic-2026): lo del día; falta si todavía bajó el conector anterior
+      CV = { mod: c.mod, Core: c.Core, CV2: c.CV2, Dia: c.Dia || null, Detalle: c.Detalle || null };   // Dia (23-dic-2026): lo del día; falta si todavía bajó el conector anterior
     } catch (e) {
       CV = null;
       errorCasaVerde = "No se pudo cargar Casa Verde: " + (e && e.message || e);

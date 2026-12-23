@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// familia.js — Lo de la casa que ven los dos. Sello: familia-10 (23-dic-2026: tildar y agregar una rutina se exportan) · familia-9 (12-dic-2026: Chicos en tres partes —Hoy, Calendario, Acuerdos—) · familia-8
+// familia.js — Lo de la casa que ven los dos. Sello: familia-12 (23-dic-2026: anotarRutina) · familia-10 (23-dic-2026: tildar y agregar una rutina se exportan) · familia-9 (12-dic-2026: Chicos en tres partes —Hoy, Calendario, Acuerdos—) · familia-8
 //
 // familia-8 (1-dic-2026): arriba de Chicos, la tarjeta de Casa de Puntos (`puntos.js`): lo que hacen los chicos hoy en su app.
 //
@@ -61,6 +61,11 @@ export function tildarRutina(id, si) {
   return guardarDia({ hechos: { [id]: si
     ? { ...antes, hecho: true, por: E.yo.uid, nombre: E.miembro.nombre || "", hora: E.diaVisto === E.hoy ? new Date().toTimeString().slice(0, 5) : "" }
     : (antes.nota ? { nota: antes.nota, hecho: false } : F.deleteField()) } });
+}
+/** Una observación del día sobre una rutina; sin texto y sin hacer, no queda nada. */
+export function anotarRutina(id, nota) {
+  const antes = dia.hechos[id] || {}, v = String(nota || "").trim().slice(0, 300), { nota: _, ...resto } = antes;
+  return guardarDia({ hechos: { [id]: v ? { ...antes, hecho: antes.hecho === true, nota: v } : antes.hecho ? { ...resto, nota: F.deleteField() } : F.deleteField() } });
 }
 export const agregarRutina = (nombre, grupo) => guardarConfig({ cotidianasExtra: { [idNuevo("c")]: { nombre: nombre.slice(0, 60), grupo, orden: Date.now() } } });
 export const verParteChicos = (k) => { if (k in PARTES_CHICOS) parteC = k; };

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
+// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-28 (23-dic-2026: datosDePieza se exporta, para la flechita) · agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
 //
 // La tomamos de la agenda de Casa Verde (`interno/agenda.html`), con sus
 // mismas decisiones:
@@ -192,14 +192,14 @@ function piezasDelDia(d, ubDia, agenda) {
   // agenda-25 (7-dic-2026, Mauro: «para cada padre las tareas que le corresponden por el día que le toca… en su agenda particular»): lo de la
   // escuela que me toca por el calendario de los chicos (escuelaComoItems). Sólo se mira: no se arrastra ni se edita; el toque abre la guía o la revisión.
   for (const it of escuelaDeLaSemana().filter((x) => x.dia === d))
-    out.tarde.push({ clase: "escuela", clave: "esc:" + it.id, id: it.id, hora: "", titulo: it.titulo.replace(/^📘 /, ""), enlace: it.enlace,
+    out.tarde.push({ clase: "escuela", clave: "esc:" + it.id, id: it.id, hora: "", titulo: it.titulo.replace(/^📘 /, ""), enlace: it.enlace, fichaId: it.fichaId,
       sub: it.espacio === "familia" ? "escuela · ese día nadie tiene al chico anotado" : "escuela · te toca a vos" });
   for (const f of FRANJAS) out[f].sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99") || String(a.titulo).localeCompare(String(b.titulo)));
   return out;
 }
 
 /** Lo que el editor muestra de una pieza, venga de donde venga. */
-function datosDePieza(p) {
+export function datosDePieza(p) {
   if (p.clase === "act") {
     const a = (E.actividades || {})[p.id] || {};
     return { titulo: a.titulo || "", dia: a.dia || "", hi: hhmm(a.desde), hf: a.hf === "" ? "" : hhmm(a.hasta), lugar: a.lugar || "", nota: a.nota || "", es: a.tipo || "" };

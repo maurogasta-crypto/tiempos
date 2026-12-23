@@ -777,6 +777,8 @@ prueba("Casa Verde entra SÓLO por su conector, y sólo con lo que el conector o
   const ofrece = (k) => JSON.parse(con.match(new RegExp(k + ": Object\\.freeze\\((\\[[^\\]]*\\])"))[1].replace(/'/g, '"'));
   for (const n of usaCore) assert.ok(ofrece("Core").includes(n), "Core." + n + " no está en el conector");
   for (const n of usaDia) assert.ok(ofrece("Dia").includes(n), "Dia." + n + " no está en el conector");
+  const usaDet = usa("Detalle"); for (const n of usaDet) assert.ok(ofrece("Detalle").includes(n), "Detalle." + n + " no está en el conector"); assert.ok(usaDet.size >= 5);
+  for (const g of ["Core", "CV2", "Dia", "Detalle"]) assert.match(init, new RegExp(`\\b${g}: c\\.${g}\\b`), "firebase-init.js no pasa el grupo " + g);
   assert.ok(usaDia.size >= 6);
   for (const n of usaCV2) assert.ok(ofrece("CV2").includes(n), "CV2." + n + " no está en el conector");
 });
@@ -3023,8 +3025,8 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     for (const m of new Set([...sp.matchAll(/data-sform="(\w+)"/g)].map((q) => q[1]))) assert.match(sp.slice(sp.indexOf("export const MANDAR")), new RegExp(`\\b${m}:`), m);
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
-    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=3", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=58"/); assert.match(si, /app\.js\?v=58/); assert.match(si, /simple\.css\?v=3/);
+    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=4", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
+    assert.match(sw2, /"app\.js\?v=60"/); assert.match(si, /app\.js\?v=60/); assert.match(si, /simple\.css\?v=4/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
@@ -3043,6 +3045,21 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     assert.ok(!/<img|<script/.test(SN.conEnlaces("<img src=x onerror=1> <script>", e))); assert.ok(!/href/.test(SN.conEnlaces("javascript:alert(1)", e))); assert.equal(SN.conEnlaces("", e), "");
     const hj = lee("hoy.js"); assert.match(hj, /"familia", "escuela"/); assert.ok(!/window\.open/.test(hj), "el punto marca, no abre otra página");
     assert.match(lee("app.js"), /E\.escuelaDoc = /); assert.ok((sp.match(/plegable\(\{/g) || []).length >= 3, "Hoy y Todas las tareas, con el mismo renglón");
+  });
+  prueba("simple-pantallas-5: toda lista de cosas tiene la flechita; `fila` queda para ir a otra pantalla o cambiar un ajuste (PROTOCOLO-INTERFAZ § 16)", () => {
+    const llamadas = (n) => { const out = []; for (let i = sp.indexOf(n + "({"); i >= 0; i = sp.indexOf(n + "({", i + 1)) { if (/function $/.test(sp.slice(0, i))) continue; let p = 0, j = i + n.length; for (; j < sp.length; j++) { if (sp[j] === "(") p++; if (sp[j] === ")" && !--p) break; } out.push(sp.slice(i, j + 1)); } return out; };
+    const filas = llamadas("fila"), pleg = llamadas("plegable");
+    for (const f of filas) { assert.ok(!/href:/.test(f), "un renglón que se va afuera sin decir de qué se trata: " + f.slice(0, 90)); assert.ok(!/tildeHTML/.test(f) || /accion: irA\("tarea"/.test(f), "algo que se tilda, sin flechita: " + f.slice(0, 90)); }
+    for (const p of pleg) { assert.match(p, /dentro: \(\) =>/, p.slice(0, 90)); assert.match(p, /\bx(:|,)/); }
+    for (const k of ['"esp:"', '`p:', '"blo:"', '"de:"', '"ru:"', '`c:', '`cvc:', '`res:', '"dic:"', '"fi:"']) assert.ok(sp.includes(k), "falta la flechita de " + k);
+    assert.ok(pleg.length >= 12);
+  });
+  prueba("simple-pantallas-5: lo que se escribe en la flechita lo guarda su dueño, y lo de Casa Verde queda en Casa Verde", () => {
+    const t = sp.slice(sp.indexOf("const TEXTOS = {"), sp.indexOf("function escrito("));
+    for (const n of ["anotarCompra(", "anotarCompraCV(", "anotarRutina(", "anotarCV(", "guardarDetalle("]) assert.ok(t.includes(n), n);
+    const cv = lee("casaverde.js"); assert.match(cv, /CV\.Core\.anotarDetalle\(id, v\)/); assert.match(cv, /CV\.Detalle\.datosDeCompra/);
+    const partir = new Function("return " + sp.match(/const partir = (.*);\n/)[1])();
+    assert.deepEqual(partir("cvc:abc|1/2 kg | del grande"), ["abc", "1/2 kg | del grande"]); assert.deepEqual(partir("c:l|i"), ["l", "i"]);
   });
   prueba("nucleo-59: lo de la escuela que ya marcó un adulto no vuelve, y cada renglón sabe de qué ficha es", () => {
     const r = { programadas: [{ id: "2026-12-23_a", fecha: "2026-12-23", alias: "Ana", titulo: "Muros", fichaId: "muros" }], porRevisar: [{ id: "t1", fecha: "2026-12-22", alias: "Ana", titulo: "Mapa", fichaId: "mapa" }] };

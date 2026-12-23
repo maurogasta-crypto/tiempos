@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-1 (23-dic-2026).
+// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
 // Mauro: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la aplicación de
 // Timón, la aplicación de Casa Verde es un accesorio, no se tienen que superponer las notificaciones, ya que Timón trae los pendientes».
 //
@@ -36,7 +36,21 @@ export function itemCV(id) {
   if (!hayDia()) return null;
   return [...hastaEl(sumarDias(E.hoy, DIAS - 1)), ...sueltasCV()].find((i) => i.id === id) || null;
 }
-export const contestadasCV = () => (hayDia() ? CV.Dia.respondidas(E.cvTodas, E.cv.uid, E.hoy).map((a) => ({ titulo: a.titulo, texto: CV.Dia.textoRespuesta(a.respuestaDia) })) : []);
+export const contestadasCV = () => (hayDia() ? CV.Dia.respondidas(E.cvTodas, E.cv.uid, E.hoy).map((a) => ({ id: a.id, titulo: a.titulo, texto: CV.Dia.textoRespuesta(a.respuestaDia) })) : []);
+/* casaverde-2 (23-dic-2026): lo que se sabe de cada ítem lo arma Casa Verde (`Detalle` de su contrato) y acá se muestra tal cual, así las dos dicen lo mismo. */
+const opcionesCV = () => ({ porId: Object.fromEntries((E.cvTodas || []).map((a) => [a.id, a])), cabanas: E.cvCabanas || {}, nombres: E.cvNombres || {}, hoy: E.hoy });
+const actCV = (id) => (E.cvTodas || []).find((a) => a.id === id);
+const hayDetalle = () => !!(CV && CV.Detalle);
+export const datosCV = (id) => (hayDetalle() ? CV.Detalle.datosDe(actCV(id), opcionesCV()) : []);
+export const textoCV = (id) => (hayDetalle() ? CV.Detalle.textoDe(actCV(id)) : String((actCV(id) || {}).detalle || ""));
+export const datosCompraCV = (id, t) => { const a = actCV(id); return hayDetalle() && a ? CV.Detalle.datosDeCompra(a, t, CV.Core.itemsDeCompra(a), opcionesCV()) : []; };
+export const notaCompraCV = (id, t) => (hayDetalle() ? CV.Detalle.notaDeCompra(actCV(id), t) : "");
+export const datosReservaCV = (id) => (hayDetalle() ? CV.Detalle.datosDeReserva((E.cvReservas || []).find((r) => r.id === id), opcionesCV()) : []);
+/** Lo que se escribe en la flechita queda en Casa Verde, donde lo ve el equipo. */
+export const puedeAnotarCV = () => !!(CV && CV.Core && CV.Core.anotarDetalle);
+export const anotarCV = (id, v) => CV.Core.anotarDetalle(id, v);
+export const anotarCompraCV = (id, t, v) => CV.Core.anotarCompra(id, t, v);
+
 export const puedeEsperarCV = (it) => { const a = (E.cvTodas || []).find((x) => x.id === it.cvId); return !!a && CV.Dia.puedeEsperar(a, E.hoy); };
 
 /* ── Contestar ── */

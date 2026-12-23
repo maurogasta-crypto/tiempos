@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-4 (23-dic-2026).
+// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-5 (23-dic-2026).
 // Cada pantalla es una función que devuelve lo que se ve: { titulo, sub, cuerpo } (dibujada acá), { montar(v) } (la dibuja otro
 // módulo adentro) o { clasica: "plata", pintar() } (la pantalla de siempre, con la cabecera y los colores nuevos). Nada se copió:
 // las cuentas son de nucleo.js y simple-nucleo.js, y cada escritura es la del módulo dueño (hoy, agenda, plata, compras, familia…).
@@ -7,16 +7,16 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { db, F, CV, CASA_VERDE, ESCUELA_PADRES } from "./firebase-init.js";
 import { esc, DIAS, MESES, TIPOS, CATEGORIAS, lunesDe, sumarDias, semanaISO, arbol, tipoHeredado, conReloj, leerRepite, textoRepite, pedir, responderPedido, pedidosPara, alternarEncargado,
-  ordenarItems, chicosDelDia, eventosDelDia, movimientosDelDia, cotidianasDe, automaticosPendientes, bloquesPorConfirmar, estadoBloque, actividadDePropuesta, diasConChicos, posiblesDelDia,
+  ordenarItems, chicosDelDia, eventosDelDia, movimientosDelDia, cotidianasDe, automaticosPendientes, bloquesPorConfirmar, estadoBloque, actividadDePropuesta, diasConChicos, posiblesDelDia, textoFrecuencia,
   cuentasDe, idsDeCuenta, fijosDeMeses, serieMensual, pendientesComoMovs, tareasComoItems, esISO } from "./nucleo.js";
 import { E, $, aviso, repintar, nombreDe, otro, personas, ninoPorId, fallo } from "./estado.js";
 import { todos, irAItem, tildar, reabrir, detalleDe, guardarDetalle } from "./hoy.js";
-import { semanaDeAgenda, montarPieza, piezaAbierta, abrirPieza, acuerdosDelDia, avisosDe, avisarmeDe, guardarEnAgenda, agendaUnida, diaDePieza, pintarAgenda, montarActividad, actividadAbierta, abrirActividad } from "./agenda.js";
-import { pintarHoy, pintarChicos, hechosDelDia, tildarRutina, agregarRutina, verParteChicos } from "./familia.js";
+import { semanaDeAgenda, datosDePieza, montarPieza, piezaAbierta, abrirPieza, acuerdosDelDia, avisosDe, avisarmeDe, guardarEnAgenda, agendaUnida, diaDePieza, pintarAgenda, montarActividad, actividadAbierta, abrirActividad } from "./agenda.js";
+import { pintarHoy, pintarChicos, hechosDelDia, tildarRutina, anotarRutina, agregarRutina, verParteChicos } from "./familia.js";
 import { pintarPlata, verPlata, abrirMovimiento, propuestasDePlata, aprobarGasto, aprobarOtra, descartarPropuesta, pagarAutomatico, saltarAutomatico } from "./plata.js";
 import { pintarBalance, abrirFichaBalance, salidasDelMes, fmtDias } from "./balance.js";
 import { pintarConexiones, faltan } from "./conexiones.js";
-import { pintarCompras, abrirSuper, enSuperAhora, misListas, agregarCompra, tildarCompra, quitarCompradas, quitarCompradasCV, comprasDeCasaVerde } from "./compras.js";
+import { pintarCompras, abrirSuper, enSuperAhora, misListas, agregarCompra, tildarCompra, anotarCompra, sacarCompra, quitarCompradas, quitarCompradasCV, comprasDeCasaVerde } from "./compras.js";
 import { abrirConsulta, abrirHoja } from "./sugerir.js";
 import { pintarPizarra } from "./pizarra.js";
 import { mias, tarjetasPropone, decidir as decidirPropuesta, aceptarAgenda, responder, alertasYDeseos } from "./propone.js";
@@ -24,7 +24,7 @@ import { abrirExploracion, aceptarDeseo, descartarDeseo } from "./explorar.js";
 import { pintarDeseos, htmlPosibles, enganchar as engancharDeseos } from "./deseos.js";
 import { pintarAgente, pintarLugares } from "./lugares.js";
 import { abrirProyecto } from "./proyecto.js";
-import { deCasaVerde, proximosCV, sueltasCV, itemCV, contestadasCV, responderCV, deshacerCV, puedeEsperarCV } from "./casaverde.js";
+import { deCasaVerde, proximosCV, sueltasCV, itemCV, contestadasCV, responderCV, deshacerCV, puedeEsperarCV, datosCV, textoCV, datosCompraCV, notaCompraCV, datosReservaCV, puedeAnotarCV, anotarCV, anotarCompraCV } from "./casaverde.js";
 import { htmlPuntos, engancharPuntos, resumenPuntos, propuestasPuntos, decidirPuntos } from "./puntos.js";
 import { htmlEscuela, engancharEscuela, fichasPorRevisar, fichaParaVer } from "./escuela.js";
 import { diaEnPalabras, tituloDeSemana, loProximo, tramosDe, textoTramo, plata, NOMBRE_MONEDA, temaCorto, mesDePlata, monedasDe, monedaHabitual, promedioPorMes, tareasPorTema, subDeTarea, filtrarTodo, TEMAS, cuantas, conEnlaces, sinTildes } from "./simple-nucleo.js";
@@ -73,7 +73,7 @@ export function decisiones() {
     si: ["Me ocupo", () => cambiarTarea(t.id, responderPedido(t, u, true))], no: ["No puedo", () => cambiarTarea(t.id, responderPedido(t, u, false))] });
   for (const b of bloquesPorConfirmar(E.bloques, u, personas().map((p) => p.id), Date.now())) { const conf = (v) => F.updateDoc(F.doc(db, "bloques", b.id), { ["confirmaciones." + u]: v, actualizadoEn: F.serverTimestamp() });
     poner({ id: "blo:" + b.id, k: "¿Se cumplió lo que acordaron?", q: b.titulo || ({ productivo: `${corto(b.uid)} trabaja`, chicos: `${corto(b.uid)} con los chicos`, libre: `Tiempo de ${corto(b.uid)}` })[b.clase] || "Un acuerdo",
-      d: `${corto(b.uid)}, desde el ${diaEnPalabras(String(b.desde).slice(0, 10), E.hoy).toLowerCase()}`, si: ["Sí, se cumplió", () => conf(true)], no: ["No", () => conf(false)] }); }
+      d: `${corto(b.uid)}, desde ${diaEnPalabras(String(b.desde).slice(0, 10), E.hoy).toLowerCase().replace(/^(?!hoy|ayer|mañana)/, "el ")}`, si: ["Sí, se cumplió", () => conf(true)], no: ["No", () => conf(false)] }); }
   for (const a of propuestasPuntos()) poner({ id: "pts:" + a.id, k: "Lo proponen los chicos", q: a.titulo, d: [a.para, a.dia && diaEnPalabras(a.dia, E.hoy), a.hora].filter(Boolean).join(", "),
     si: ["Sí", () => decidirPuntos(a.id, true, 0)], no: ["No", () => decidirPuntos(a.id, false, 0)], ver: ["Darle puntos", "puntos"] });
   for (const r of automaticosPendientes(E.recurrentes, E.movs, E.hoy)) poner({ id: "aut:" + r.id, k: "Pago de este mes", q: `¿Se pagó ${r.titulo || "esto"}?`, d: `${plata(r.monto, r.moneda)}, vence el ${Number(r.fecha.slice(8))}`,
@@ -121,48 +121,63 @@ function filaItemSimple(it) {
   const s = t ? subDeTarea(t, E.hoy, "") : { texto: it.dia ? diaEnPalabras(it.dia, E.hoy) : "", mal: it.dia && it.dia < E.hoy };
   const sub = [it.hora ? "A las " + it.hora : "", s.texto === "Hoy" || s.texto === "Sin fecha" ? "" : s.texto, it.rama || ""].filter(Boolean).join(" · ");
   const x = esc8 ? "e:" + it.id : t ? "f:" + t.id : "it:" + it.id;
-  return plegable({ x, it, t: String(it.titulo).replace(/^📘 /, ""), sub, mal: s.mal });
+  return plegable({ x, t: String(it.titulo).replace(/^📘 /, ""), sub, mal: s.mal, hecha: false, izq: tildeHTML(hace("tildar", x), it.hecho, it.titulo), dentro: () => pliegue(x, it) });
 }
 /* simple-pantallas-2 (Mauro, 23-dic-2026: «marcar en el punto realizado y en la flechita la ampliación, el despliegue debajo de todo lo que traiga esa actividad, y si no trae
-   nada, el lugar disponible para escribir algo»): el punto marca hecha; el texto y la flecha abren el detalle AHÍ, debajo. Uno abierto por vez. */
+   nada, el lugar disponible para escribir algo»): el punto marca hecha; el texto y la flecha abren el detalle AHÍ, debajo. Uno abierto por vez.
+   simple-pantallas-5 (Mauro, 23-dic: «es una necesidad general… un protocolo para todas las actividades y tareas»): TODA lista de cosas usa este renglón
+   (tareas, compras, agenda, rutinas, acuerdos, Casa Verde). `fila` queda para lo que no es una cosa: ir a otra pantalla o cambiar un ajuste.
+   `x` es la clave del renglón y dice de dónde sale el texto que se escribe (`TEXTOS`); `dentro`, lo que se despliega. */
 let abierta = "", editando = false;
 const deClave = (x) => (/^it:cvp?:/.test(x) ? itemCV(x.slice(3)) : x.startsWith("f:") ? { origen: "tareas", id: x, tareaId: x.slice(2) } : todos().find((i) => (i.origen === "escuela" ? "e:" : "it:") + i.id === x));
-function plegable({ x, it, t, sub, mal }) {
-  const si = abierta === x, a = ` aria-expanded="${si}"${hace("desplegar", x)}`;
-  return `<div class="s-fila${si ? " abierta" : ""}">${tildeHTML(hace("tildar", x), it.hecho, t)}<button class="t"${a}><span>${esc(t)}</span>${sub ? `<small${mal ? ' class="mal"' : ""}>${esc(sub)}</small>` : ""}</button><button class="s-flecha"${a} aria-label="${si ? "Cerrar" : "Ver"} el detalle: ${esc(t)}">${ico("derecha")}</button></div>${si ? `<div class="s-pliegue">${pliegue(x, it)}</div>` : ""}`;
+function plegable({ x, t, sub = "", mal = false, hecha = false, izq = "", der = "", dentro }) {
+  const si = abierta === x, repite = si && TEXTOS[x.split(":")[0]] && sub === textoDe(x), a = ` aria-expanded="${si}"${hace("desplegar", x)}`;
+  return `<div class="s-fila${si ? " abierta" : ""}${hecha ? " hecha" : ""}">${izq}<button class="t"${a}><span>${esc(t)}</span>${sub && !repite ? `<small${mal ? ' class="mal"' : ""}>${esc(sub)}</small>` : ""}</button>${der}<button class="s-flecha"${a} aria-label="${si ? "Cerrar" : "Ver"} el detalle: ${esc(t)}">${ico("derecha")}</button></div>${si ? `<div class="s-pliegue${izq ? "" : " suelto"}">${dentro()}</div>` : ""}`;
 }
+const datos = (l) => (l || []).map((d) => dato(d.k, d.v)).join("");
 const dato = (k, v) => (v ? `<p class="s-dato"><span>${esc(k)}</span> ${esc(v)}</p>` : "");
 const lista = (h, xs, orden) => ((xs || []).length ? `<h3>${esc(h)}</h3><${orden ? "ol" : "ul"}>${xs.map((q) => `<li>${conEnlaces(q, esc)}</li>`).join("")}</${orden ? "ol" : "ul"}>` : "");
+/** Dónde vive el texto que se escribe en un renglón, según su clave: [leerlo, guardarlo]. Cada uno se escribe con la función de su dueño. */
+const partir = (x) => { const [a, ...b] = x.slice(x.indexOf(":") + 1).split("|"); return [a, b.join("|")]; };
+const TEXTOS = {
+  "c": [(x) => { const [l, i] = partir(x); return ((misListas().find((q) => q.id === l) || { items: [] }).items.find((q) => q.id === i) || {}).nota; }, (x, v) => anotarCompra(...partir(x), v)],
+  "cvc": [(x) => notaCompraCV(...partir(x)), (x, v) => anotarCompraCV(...partir(x), v)],
+  "ru": [(x) => (hechosDelDia()[partir(x)[0]] || {}).nota, (x, v) => anotarRutina(partir(x)[0], v)],
+};
+const deCV = (x) => /^it:cv:/.test(x);
+function textoDe(x) { const q = TEXTOS[x.split(":")[0]]; if (q) return String(q[0](x) || ""); if (deCV(x)) return textoCV(x.slice(6)); const it = deClave(x); return it ? detalleDe(it) : ""; }
+function guardarTexto(x, v) { const q = TEXTOS[x.split(":")[0]]; if (v.trim() === textoDe(x)) return null; if (q) return q[1](x, v); if (deCV(x)) return anotarCV(x.slice(6), v); const it = deClave(x); return it && guardarDetalle(it, v); }
 /** Lo escrito (o el lugar para escribirlo). Se guarda al salir del cuadro, y con el botón. */
-function escrito(x, it, que) {
-  const v = detalleDe(it);
+function escrito(x, que, largo = 2000) {
+  const v = textoDe(x);
   if (v && !editando) return `<div class="s-texto">${conEnlaces(v, esc)}</div><div class="s-botones">${boton("Cambiar el texto", hace("editarDetalle", x), "s")}</div>`;
-  return `<div class="s-ed"><label class="s-et">${esc(que)}<textarea class="s-campo" rows="3" maxlength="2000" data-scampo="anotado" data-sid="${esc(x)}" placeholder="Escribí lo que haga falta saber">${esc(v)}</textarea></label><div class="s-botones">${boton("Guardar", hace("guardarDetalle", x), "s")}</div></div>`;
+  return `<div class="s-ed"><label class="s-et">${esc(que)}<textarea class="s-campo" rows="3" maxlength="${largo}" data-scampo="anotado" data-sid="${esc(x)}" placeholder="Escribí lo que haga falta saber">${esc(v)}</textarea></label><div class="s-botones">${boton("Guardar", hace("guardarDetalle", x), "s")}</div></div>`;
 }
+/** Primero lo que se sabe; el lugar para escribir va arriba sólo si ya hay algo escrito. */
+const conTexto = (x, que, sabe, largo) => (textoDe(x) ? escrito(x, que, largo) + sabe : sabe + escrito(x, que, largo));
 function pliegue(x, it) {
   if (it.origen === "casaverde") return deCasaVerdeHTML(x, it);
-  if (it.origen === "escuela") return deEscuela(it) + escrito(x, it, "Tus notas");
+  if (it.origen === "escuela") return deEscuela(it) + escrito(x, "Tus notas");
   if (it.origen === "tareas") {
     const t = tareaDe(it.tareaId); if (!t) return "";
     const { porId, hijos } = arbol(E.tareas), rep = leerRepite(t.repite), padre = porId[t.parentId], ped = t.pedido && t.pedido.estado === "pendiente" ? t.pedido : null, adentro = (hijos[t.id] || []).filter((q) => !q.hecho);
-    return (ped && ped.texto ? dato(`${corto(ped.de)} pide:`, ped.texto) : "") + escrito(x, it, "Detalle")
-      + dato("Para", t.limite ? diaEnPalabras(t.limite, E.hoy) : "") + dato("Se repite", rep ? textoRepite(rep) : "") + dato("Quién:", (t.encargados || []).map((u) => (u === yo() ? "vos" : corto(u))).join(" y ")) + dato("Es parte de", padre ? padre.titulo : "")
-      + avisosDe("f:" + t.id).map((a) => dato("Te avisa", `${diaEnPalabras(a.dia, E.hoy)}, ${a.hora}`)).join("")
+    return (ped && ped.texto ? dato(`${corto(ped.de)} pide:`, ped.texto) : "") + conTexto(x, "Detalle", dato("Para", t.limite ? diaEnPalabras(t.limite, E.hoy) : "") + dato("Se repite", rep ? textoRepite(rep) : "") + dato("Quién:", (t.encargados || []).map((u) => (u === yo() ? "vos" : corto(u))).join(" y ")) + dato("Es parte de", padre ? padre.titulo : "")
+      + avisosDe("f:" + t.id).map((a) => dato("Te avisa", `${diaEnPalabras(a.dia, E.hoy)}, ${a.hora}`)).join(""))
       + adentro.map((q) => fila({ t: q.titulo, izq: tildeHTML(hace("tildar", "f:" + q.id), false, q.titulo), accion: irA("tarea", { id: q.id }) })).join("") + link("Cambiar el día, quién y más", irA("tarea", { id: t.id }));
   }
-  return escrito(x, it, "Detalle") + dato("Para", it.dia ? diaEnPalabras(it.dia, E.hoy) + (it.hora ? ", " + it.hora : "") : "") + dato("Proyecto", (cuentasDe(E.cuentasDoc).find((c) => c.id === it.proyecto) || {}).nombre) + dato("Anotada por", it.creadoPor ? (it.creadoPor === yo() ? "vos" : corto(it.creadoPor)) : "") + link("Cambiar el día, el nombre y más", irA("item", { c: "it:" + it.id }));
+  return conTexto(x, "Detalle", dato("Para", it.dia ? diaEnPalabras(it.dia, E.hoy) + (it.hora ? ", " + it.hora : "") : "") + dato("Proyecto", (cuentasDe(E.cuentasDoc).find((c) => c.id === it.proyecto) || {}).nombre) + dato("Anotada por", it.creadoPor ? (it.creadoPor === yo() ? "vos" : corto(it.creadoPor)) : "")) + link("Cambiar el día, el nombre y más", irA("item", { c: "it:" + it.id }));
 }
 /* simple-pantallas-3: lo de Casa Verde se contesta acá, con las mismas respuestas que allá (Core.responderDia, por casaverde.js). */
 let eligeQuien = "";
 const notasCV = {};
 const enCV = (it) => CASA_VERDE + (it.pedido ? it.ruta || "recorridos.html?ver=pedidos" : "actividades.html?a=" + encodeURIComponent(it.cvId));
 function deCasaVerdeHTML(x, it) {
-  const texto = it.detalle ? `<div class="s-texto">${conEnlaces(it.detalle, esc)}</div>` : "", abrir = afuera(it.control ? "Contar el inventario" : "Abrir en Casa Verde", enCV(it));
+  const texto = it.detalle && (it.pedido || !puedeAnotarCV()) ? `<div class="s-texto">${conEnlaces(it.detalle, esc)}</div>` : "", abrir = afuera(it.control ? "Contar el inventario" : "Abrir en Casa Verde", enCV(it));
   if (it.pedido) return texto + dato("Para", it.dia ? diaEnPalabras(it.dia, E.hoy) : "") + abrir;
-  const datos = texto + (it.control ? `<p>Es la limpieza de una entrada: antes de darla por hecha se cuenta el inventario.</p>` : "") + dato("Dónde:", it.ubicacion) + dato("Para", it.dia ? diaEnPalabras(it.dia, E.hoy) : "") + dato("Es parte de", it.rama);
+  const sabe = (it.control ? `<p>Es la limpieza de una entrada: antes de darla por hecha se cuenta el inventario.</p>` : "") + datos(it.reservaId ? datosReservaCV(it.reservaId) : []) + datos(datosCV(it.cvId)), todo = texto + (puedeAnotarCV() ? conTexto(x, "Detalle", sabe) : sabe);
   if (eligeQuien === x) return `<h3>¿Quién la hizo?</h3><div class="s-chips">${(E.cvEquipo || []).filter((q) => q.uid !== E.cv.uid).map((q) => chip(q.nombre, false, hace("cvQuien", { x, ...q }))).join("")}</div><div class="s-botones">${boton("Volver", hace("cvElegir", x), "s")}</div>`;
   const resp = (e, t) => boton(t, hace("cvResponder", { x, e }), "s"), corre = E.enCursoCV && E.enCursoCV.actividadId === it.cvId;
-  return datos + `<div class="s-ed"><label class="s-et">Comentario<input class="s-campo" maxlength="200" data-scampo="cvNota" data-sid="${esc(x)}" value="${esc(notasCV[x] || "")}" placeholder="Si hace falta"></label></div>
+  return todo + `<div class="s-ed"><label class="s-et">Comentario<input class="s-campo" maxlength="200" data-scampo="cvNota" data-sid="${esc(x)}" value="${esc(notasCV[x] || "")}" placeholder="Si hace falta"></label></div>
     <div class="s-botones">${it.control ? "" : resp("hecha", "La hice yo") + boton("La hizo otra persona", hace("cvElegir", x), "s")}${resp("no-hace-falta", "No hace falta")}${it.dia && it.dia <= E.hoy && puedeEsperarCV(it) ? resp("manana", "Queda para mañana") : ""}</div>
     <div class="s-botones">${corre ? boton("Parar el reloj", hace("parar"), "s") : boton("Empezar con reloj", hace("empezarCV", it.cvId), "s")}</div>` + abrir;
 }
@@ -174,7 +189,20 @@ function contestarCV(x, estado, quien) {
   S.conDeshacer(estado === "hecha" ? (quien ? `La hizo ${quien.nombre}` : "Hecha") : estado === "manana" ? "Queda para mañana" : "No hace falta", () => deshacerCV(it));
   repintar(); return p;
 }
-const esperanCV = () => (E.cvEsperan || []).map((q) => fila({ t: q.titulo, sub: q.detalle, mal: q.urgente && !!q.detalle && /^Venció/.test(q.detalle), href: CASA_VERDE + q.href })).join("");
+const esperanCV = () => (E.cvEsperan || []).map((q) => plegable({ x: "esp:" + q.id, t: q.titulo, sub: q.detalle, mal: q.urgente && !!q.detalle && /^Venció/.test(q.detalle),
+  dentro: () => ((q.lista || []).length ? `<ul>${q.lista.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : "") + afuera("Resolverlo en Casa Verde", CASA_VERDE + q.href) })).join("");
+/** Un pago fijo: de qué es, cuánto se calcula y las últimas veces que se pagó. */
+function deFijo(f) {
+  const ps = (E.movs || []).filter((m) => m && m.fijo === f.id && Number(m.monto) > 0).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 4);
+  return (f.nota ? `<div class="s-texto">${conEnlaces(f.nota, esc)}</div>` : "") + dato("Se calcula en", f.monto > 0 ? plata(f.monto, f.moneda) : "") + (f.deuda ? dato("Queda por pagar", plata(f.deuda.queda, f.moneda)) : "")
+    + (ps.length ? lista("Los últimos pagos", ps.map((m) => `${diaEnPalabras(m.fecha, E.hoy)}: ${plata(m.monto, m.moneda)}`)) : nota("Todavía no hay ningún pago anotado.")) + link("Cambiarlo", irA("presupuesto"));
+}
+const deActividadCV = (id) => { const t = textoCV(id); return (t ? `<div class="s-texto">${conEnlaces(t, esc)}</div>` : "") + datos(datosCV(id)) + afuera("Abrir en Casa Verde", enCV({ cvId: id })); };
+/** Una cosa de las listas de la casa. */
+const deCompra = (l, i) => conTexto(`c:${l.id}|${i.id}`, "Marca, cantidad o para qué es", dato("Dónde está:", (l.secciones.find((s) => s.id === i.seccion) || {}).nombre)
+  + dato("La anotó", [i.de && (i.de === yo() ? "vos" : corto(i.de)), i.orden > 1e12 && diaEnPalabras(isoLocal(i.orden), E.hoy).toLowerCase()].filter(Boolean).join(", ")) + (i.hecho ? dato("La compró", i.por ? (i.por === yo() ? "vos" : corto(i.por)) : i.porNombre) : ""), 300)
+  + `<div class="s-botones">${boton("Sacarla de la lista", hace("sacarCompra", l.id + "|" + i.id), "s")}</div>`;
+const isoLocal = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 /* Lo que trae la ficha de la escuela: la guía entera, para acompañar sin salir de acá. Las fotos son las de la guía (sólo imágenes incrustadas). */
 function deEscuela(it) {
   const revisar = it.id.startsWith("esr:"), r = it.fichaId ? fichaParaVer(it.fichaId) : { estado: "nada" }, g = r.guia || {}, fu = r.fundamentos || {};
@@ -213,9 +241,26 @@ function tiraDias(dias, elegido, clase, accion) {
 function filaPieza(p, d) {
   const izq = p.hora ? `<span class="hh">${esc(p.hora)}</span>` : p.clase === "tarea" && p.clave.startsWith("f:") ? tildeHTML(hace("tildar", p.clave), false, p.titulo) : `<span class="hh"></span>`;
   const sub = [p.hora && p.hasta ? "hasta las " + p.hasta : "", p.sub].filter(Boolean).join(" · ");
-  if (p.clase === "reserva") return fila({ t: p.titulo, sub, izq, href: CASA_VERDE + "reservas.html?r=" + encodeURIComponent(p.id) });
-  if (p.clase === "escuela") return fila({ t: p.titulo, sub, izq, href: p.enlace || ESCUELA_PADRES });
-  return fila({ t: p.titulo, sub, izq, accion: irA("pieza", { c: p.clave, d }) });
+  return plegable({ x: `p:${p.clave}|${d}`, t: p.titulo, sub, izq, dentro: () => dePieza(p, d) });
+}
+const abrirReserva = (id) => afuera("Abrir la reserva", CASA_VERDE + "reservas.html?r=" + encodeURIComponent(id));
+/** Lo de una pieza de la agenda. Una tarea trae SU detalle (el mismo que en Hoy), y además dónde y la nota que se le puso en la agenda. */
+function dePieza(p, d) {
+  if (p.clase === "reserva") return datos(datosReservaCV(p.id)) + abrirReserva(p.id);
+  if (p.clase === "escuela") return deEscuela(p);
+  const q = datosDePieza(p), cv = p.clave.startsWith("cv:") ? itemCV(p.clave) : null, esTarea = p.clase === "tarea";
+  const suyo = cv ? deCasaVerdeHTML("it:" + p.clave, cv) : p.clave.startsWith("cv:") ? datos(datosCV(p.clave.slice(3))) : p.clave.startsWith("f:") ? pliegue(p.clave, { origen: "tareas", tareaId: p.clave.slice(2) }) : "";
+  return (q.nota ? `<div class="s-texto">${conEnlaces(q.nota, esc)}</div>` : "") + dato("Dónde:", q.lugar) + (esTarea ? "" : dato("Cuándo:", [diaEnPalabras(d, E.hoy), q.hi && (q.hf ? `de ${q.hi} a ${q.hf}` : `a las ${q.hi}`)].filter(Boolean).join(", ")))
+    + dato("Chicos:", (q.ninos || []).map((n) => (ninoPorId(n) || {}).nombre).filter(Boolean).join(" y ")) + dato("Van", (q.quienes || []).map((u) => (u === yo() ? "vos" : corto(u))).join(" y ")) + dato("Se repite", q.semanal ? "todas las semanas" : "")
+    + (p.claude && p.claude.porque ? dato("Claude la puso porque", p.claude.porque) : "") + (esTarea ? "" : avisosDe(p.clave).map((a) => dato("Te avisa", `${diaEnPalabras(a.dia, E.hoy)}, ${a.hora}`)).join(""))
+    + suyo + link(esTarea ? "Cambiar el día y la hora en la agenda" : "Cambiarla, avisarme o sacarla", irA("pieza", { c: p.clave, d }));
+}
+const CLASE_BLOQUE = { productivo: "trabaja", chicos: "con los chicos", libre: "tiempo personal" };
+/** Un acuerdo de tiempo entre los dos. */
+function filaBloque(b, sub) {
+  const dh = (t) => `${diaEnPalabras(String(t).slice(0, 10), E.hoy).toLowerCase()}, ${String(t).slice(11, 16)}`;
+  return plegable({ x: "blo:" + b.id, t: b.titulo || `${corto(b.uid)}: ${CLASE_BLOQUE[b.clase] || ""}`, sub, dentro: () => dato("Es de", `${b.uid === yo() ? "vos" : corto(b.uid)}, ${CLASE_BLOQUE[b.clase] || ""}`) + dato("Empieza", dh(b.desde)) + dato("Termina", dh(b.hasta))
+    + dato("Chicos:", (b.ninos || []).map((n) => (ninoPorId(n) || {}).nombre).filter(Boolean).join(" y ")) + dato("Cómo está:", estadoBloque(b, personas().map((p) => p.id), Date.now())) + dato("Lo anotó", b.creadoPor ? (b.creadoPor === yo() ? "vos" : corto(b.creadoPor)) : "") + link("Cambiarlo o borrarlo", irA("horas")) });
 }
 
 const plt = { mon: "", mes: "" };
@@ -265,9 +310,9 @@ export const PANTALLAS = {
     let h = `<div class="s-paso"><button aria-label="Semana anterior"${hace("dia", sumarDias(sem.d, -7))}>${ico("volver")}</button><span>${lunesDe(E.hoy) === l ? "Esta semana" : ""}</span><button aria-label="Semana siguiente"${hace("dia", sumarDias(sem.d, 7))}>${ico("derecha")}</button></div>`;
     h += tiraDias(dias, sem.d, (q) => (s.dias[q].length ? "con" : ""), (q) => hace("dia", q));
     h += `<h2 class="s-tit">${DIAS[d.getDay()].charAt(0).toUpperCase() + DIAS[d.getDay()].slice(1)} ${d.getDate()}${sem.d === E.hoy ? ", hoy" : ""}</h2>`;
-    h += caja("", (quien ? nota(quien) : "") + ac.map((b) => fila({ t: b.titulo || `${corto(b.uid)}: ${({ productivo: "trabaja", chicos: "con los chicos", libre: "tiempo personal" })[b.clase] || ""}`, sub: "Acordado entre los dos", accion: irA("acuerdos") })).join("")
+    h += caja("", (quien ? nota(quien) : "") + ac.map((b) => filaBloque(b, "Acordado entre los dos")).join("")
       + (ps.length ? ps.map((p) => filaPieza(p, sem.d)).join("") : nota("Día libre. No hay nada anotado.")) + `<div class="s-botones">${boton("Anotar algo ese día", hace("anotar", { tipo: "Actividad", dia: sem.d }), "s")}</div>`);
-    const pos = posiblesDelDia(E.deseos, sem.d); if (pos.length) h += caja("Ese día también se puede", pos.map((q) => fila({ t: q.titulo, sub: [q.hi, q.lugar].filter(Boolean).join(" · "), accion: irA("ideas") })).join(""));
+    const pos = posiblesDelDia(E.deseos, sem.d); if (pos.length) h += caja("Ese día también se puede", pos.map((q) => plegable({ x: "de:" + q.id, t: q.titulo, sub: [q.hi, q.lugar].filter(Boolean).join(" · "), dentro: () => (q.detalle ? `<div class="s-texto">${conEnlaces(q.detalle, esc)}</div>` : "") + dato("Dónde:", q.lugar) + dato("Cuándo:", textoFrecuencia(q)) + link("Verla en Ideas y paseos", irA("ideas")) })).join(""));
     if (s.atrasadas.length) h += caja("Quedaron de antes", s.atrasadas.map((p) => filaPieza(p, E.hoy)).join(""));
     h += caja("", link("Ver el mes", irA("mes")) + link("La semana entera, para mover cosas", irA("agenda")) + link("Mis lugares y lo que ordena Claude", irA("lugares")));
     return { titulo: "Semana", sub: tituloDeSemana(dias), cuerpo: h };
@@ -300,8 +345,8 @@ export const PANTALLAS = {
   movimientos: () => clasicaPlata("dia", "Gastos y entradas", "Uno por uno, con su boleta", { pintar: pintarPlata }),
   resumenmes: () => clasicaPlata("mes", "El mes, con detalle", "Por moneda y por tema"),
   fijos: () => { const m = E.hoy.slice(0, 7), fs = fijosDeMeses(E.conceptos, E.movs, [m]), falta = fs.filter((f) => f.celdas[0].toca && !(f.celdas[0].pagado > 0)), ya = fs.filter((f) => f.celdas[0].pagado > 0);
-    return clasicaPlata("fijos", "Pagos fijos", falta.length ? cuantas(falta.length, "falta este mes", "faltan este mes") : "Este mes está todo pago", { antes: (falta.length ? caja("Faltan", falta.map((f) => fila({ t: f.nombre, sub: f.monto > 0 ? plata(f.monto, f.moneda) : "Sin monto estimado", der: boton("Pagar", hace("pagarFijo", f.id + "|" + m), "s") })).join("")) : "")
-      + (ya.length ? caja("Pagados", ya.map((f) => fila({ t: f.nombre, hecha: false, der: `<span class="der">${plata(f.celdas[0].pagado, f.moneda)}</span>` })).join("")) : "") + `<h2 class="s-tit">Mes por mes</h2>`, despues: caja("", link("Sumar un pago fijo", irA("presupuesto"))) }); },
+    return clasicaPlata("fijos", "Pagos fijos", falta.length ? cuantas(falta.length, "falta este mes", "faltan este mes") : "Este mes está todo pago", { antes: (falta.length ? caja("Faltan", falta.map((f) => plegable({ x: "fi:" + f.id, t: f.nombre, sub: f.monto > 0 ? plata(f.monto, f.moneda) : "Sin monto estimado", dentro: () => deFijo(f), der: boton("Pagar", hace("pagarFijo", f.id + "|" + m), "s") })).join("")) : "")
+      + (ya.length ? caja("Pagados", ya.map((f) => plegable({ x: "fi:" + f.id, t: f.nombre, dentro: () => deFijo(f), der: `<span class="der">${plata(f.celdas[0].pagado, f.moneda)}</span>` })).join("")) : "") + `<h2 class="s-tit">Mes por mes</h2>`, despues: caja("", link("Sumar un pago fijo", irA("presupuesto"))) }); },
   presupuesto: () => clasicaPlata("anio", "Lo previsto del año", "Los pagos fijos y cuánto se calcula"),
   bancos: () => clasicaPlata("extractos", "Bancos", "Lo que dicen los extractos"),
   reparto: () => clasicaPlata("reparto", "Reparto", "Cuánto pone cada uno"),
@@ -361,7 +406,7 @@ export const PANTALLAS = {
     h += caja("Cuándo", `<div class="s-chips">${chip("Hoy", t.limite === hoy, pone("limite", hoy))}${chip("Mañana", t.limite === man, pone("limite", man))}${chip("Sin fecha", !t.limite, pone("limite", ""))}</div><div class="s-ed"><label class="s-et">${otroDia ? "Es el " + esc(diaEnPalabras(t.limite, hoy).toLowerCase()) : "Otro día"}<input class="s-campo" type="date" data-scampo="limite" data-sid="${esc(t.id)}" value="${otroDia ? esc(t.limite) : ""}"></label></div>`);
     h += caja("Quién", mia ? nota("Es sólo tuya: no la ve nadie más.") : `<div class="s-chips">${chip("Yo", enc.includes(yo()), pone("quien", "yo"))}${o ? chip(corto(o.id), enc.includes(o.id) || (ped && t.pedido.a === o.id), pone("quien", "otro")) : ""}${chip("Cualquiera", !enc.length && !ped, pone("quien", ""))}</div>${ped ? nota(t.pedido.a === yo() ? `Te la pidió ${corto(t.pedido.de)}.` : `Se la pediste a ${corto(t.pedido.a)}: falta que diga que sí.`) : ""}`);
     h += caja("Se repite", `<div class="s-chips">${chip("No", !rep, pone("repite", ""))}${chip("Cada semana", k === "1semanas", pone("repite", "1:semanas"))}${chip("Cada mes", k === "1meses", pone("repite", "1:meses"))}${rep && k !== "1semanas" && k !== "1meses" ? chip(textoRepite(rep), true, "") : ""}</div>`);
-    if (adentro.length) h += caja("Adentro", adentro.map((q) => { const s = subDeTarea(q, hoy); return fila({ t: q.titulo, sub: s.texto, mal: s.mal, izq: tildeHTML(hace("tildar", "f:" + q.id), false, q.titulo), accion: irA("tarea", { id: q.id }) }); }).join(""));
+    if (adentro.length) h += caja("Adentro", adentro.map((q) => { const s = subDeTarea(q, hoy), k = "f:" + q.id; return plegable({ x: k, t: q.titulo, sub: s.texto, mal: s.mal, izq: tildeHTML(hace("tildar", k), false, q.titulo), dentro: () => pliegue(k, { origen: "tareas", tareaId: q.id }) }); }).join(""));
     h += caja("Detalle", `<div class="s-ed"><textarea class="s-campo" rows="3" maxlength="2000" data-scampo="detalle" data-sid="${esc(t.id)}" aria-label="Detalle" placeholder="Lo que haga falta saber para hacerla">${esc(t.detalle || "")}</textarea></div><p></p>`);
     h += caja("Más", (av.length ? av.map((a) => fila({ t: a.tipo === "alarma" ? "Alarma" : "Te avisa", sub: `${diaEnPalabras(a.dia, hoy)}, ${a.hora}`, der: boton("Sacar", hace("sacarAviso", a.id), "s") })).join("") : fila({ t: "Avisarme", sub: t.limite && t.limite >= hoy ? "Ese día a las 8" : "Primero ponele un día", der: t.limite && t.limite >= hoy ? boton("Avisarme", pone("avisar"), "s") : " " }))
       + (t.parentId ? fila({ t: "Es parte de", sub: padre ? padre.titulo : "", accion: padre ? irA("tarea", { id: padre.id }) : "" }) : `<div class="s-ed"><label class="s-et">Tema<select class="s-campo" data-scampo="tipo" data-sid="${esc(t.id)}">${Object.entries(TEMAS).map(([q, n]) => `<option value="${q}"${tipoHeredado(t, porId) === q ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`)
@@ -375,14 +420,15 @@ export const PANTALLAS = {
     let h = `<div class="s-ed"><input class="s-campo s-busca" type="search" data-sbusca="tareas" value="${esc(buscaTareas)}" placeholder="Buscar una tarea" aria-label="Buscar una tarea"></div><div class="s-chips">${[["todo", "Todas"], ["mio", "Mías"], ...(o ? [["otro", "De " + corto(o.id)]] : []), ["sin", "Sin dueño"]].map(([k, t]) => chip(t, filtroTareas === k, hace("filtro", k))).join("")}</div>`;
     // Lo anotado en «Hoy» y lo de la escuela no son `tareas/`: van primero, para que «Ver todas» muestre las mismas que cuenta.
     h += reloj() + caja("Anotadas en Hoy", sueltas.filter((i) => i.origen !== "casaverde").map(filaItemSimple).join("")) + caja("Casa Verde", sueltas.filter((i) => i.origen === "casaverde").map(filaItemSimple).join("")) + (gs.map((g) => { const todas = x["v" + g.k] || buscaTareas, ver = todas ? g.tareas : g.tareas.slice(0, 5);
-      return caja(g.nombre, ver.map(({ t, padre }) => { const s = subDeTarea(t, E.hoy, padre); return plegable({ x: "f:" + t.id, it: { origen: "tareas", tareaId: t.id }, t: t.titulo, sub: s.texto, mal: s.mal }); }).join("") + (ver.length < g.tareas.length ? link(`Ver las ${g.tareas.length}`, hace("verTema", g.k)) : "")); }).join("") || (sueltas.length ? "" : caja("", nota("No hay tareas acá."))));
+      return caja(g.nombre, ver.map(({ t, padre }) => { const s = subDeTarea(t, E.hoy, padre); const k = "f:" + t.id; return plegable({ x: k, t: t.titulo, sub: s.texto, mal: s.mal, izq: tildeHTML(hace("tildar", k), false, t.titulo), dentro: () => pliegue(k, { origen: "tareas", tareaId: t.id }) }); }).join("") + (ver.length < g.tareas.length ? link(`Ver las ${g.tareas.length}`, hace("verTema", g.k)) : "")); }).join("") || (sueltas.length ? "" : caja("", nota("No hay tareas acá."))));
     h += caja("", (E.cv ? link("Todo lo de Casa Verde", irA("casaverde")) : "") + link("Cuentas y proyectos", irA("cuentas")) + link(`Ordenar, agrupar y ver las hechas${hechas ? ` (${hechas})` : ""}`, irA("ordenar")));
     return { titulo: "Todas las tareas", sub: cuantas(n, "para hacer", "para hacer"), cuerpo: h };
   },
   ordenar: () => ({ titulo: "Ordenar las tareas", sub: "Grupos, metas de la semana y hechas", clasica: ["ahora", "tareas"], tambien: ["t-arriba"], solapa: "tareas", pintar: () => { if (E.vistaTareas === "compras") E.vistaTareas = "todas"; S.app.pintarAhora(); S.app.pintarTareas(); } }),
   item: (x) => ({ titulo: "En Hoy", sub: "", clasica: "inicio", pintar: () => { if (!x.ya) { x.ya = true; irAItem(x.c); } S.app.pintarInicio(); } }),
   rutinas() {
-    const h0 = hechosDelDia(), cs = cotidianasDe(E.familia.cotidianasExtra), g = (k, n) => { const l = cs.filter((c) => c.grupo === k); return caja(n, l.map((c) => { const q = h0[c.id] || {}; const de = c.junto && cs.find((o) => o.id === c.junto); return fila({ t: de ? `${c.nombre} (${de.nombre.toLowerCase()})` : c.nombre, sub: q.hecho ? [q.nombre, q.hora].filter(Boolean).join(", ") : q.nota || "", hecha: q.hecho, izq: tildeHTML(hace("rutina", c.id), q.hecho, c.nombre) }); }).join("")
+    const h0 = hechosDelDia(), cs = cotidianasDe(E.familia.cotidianasExtra), g = (k, n) => { const l = cs.filter((c) => c.grupo === k); return caja(n, l.map((c) => { const q = h0[c.id] || {}; const de = c.junto && cs.find((o) => o.id === c.junto); return plegable({ x: "ru:" + c.id, t: de ? `${c.nombre} (${de.nombre.toLowerCase()})` : c.nombre, sub: q.hecho ? [q.nombre, q.hora].filter(Boolean).join(", ") : q.nota || "", hecha: q.hecho, izq: tildeHTML(hace("rutina", c.id), q.hecho, c.nombre),
+      dentro: () => escrito("ru:" + c.id, "Cómo fue hoy", 300) + dato("La hizo", q.hecho ? [q.nombre, q.hora].filter(Boolean).join(", ") : "") + (de ? dato("Va junto con", de.nombre.toLowerCase()) : "") + link("Otros días", irA("cotidianas")) }); }).join("")
       + `<form class="s-agrega s-ed" data-sform="rutina"${attr("data-sx", k)}><input class="s-campo" name="t" maxlength="60" aria-label="Agregar una rutina" placeholder="Agregar una rutina"><button class="s-b s">Agregar</button></form>`); };
     if (E.diaVisto !== E.hoy) { E.diaVisto = E.hoy; S.app.escucharDia(); }
     return { titulo: "Rutinas", sub: `${cs.filter((c) => (h0[c.id] || {}).hecho).length} de ${cs.length} hechas hoy`, cuerpo: g("comidas", "Comidas") + g("casa", "La casa") + caja("", link("Otros días y observaciones", irA("cotidianas"))) };
@@ -398,7 +444,7 @@ export const PANTALLAS = {
     const cl = (d) => { const c = conQuien(d), m = (c[yo()] || []).length, q = Object.entries(c).some(([u, n]) => u !== yo() && n.length); return (m && q ? "dos" : m ? "vos" : q ? "otro" : "") + (eventosDelDia(d, E.eventos).length ? " con" : ""); };
     let h = tiraDias(ds, "", cl, (d) => hace("diaChicos", d)) + `<div class="s-ref"><span><i class="vos"></i>Con vos</span>${o ? `<span><i class="otro"></i>Con ${esc(corto(o.id))}</span>` : ""}</div>`;
     h += caja("Con quién están", tr.map((t) => fila({ t: textoTramo(t, E.hoy), der: `<span class="der">${t.uids.length ? esc(t.uids.map((u) => (u === yo() ? "Con vos" : "Con " + corto(u))).join(" y ").replace(" y Con", " y con")) : "Sin anotar"}</span>` })).join("") + link("Cambiar un día", irA("mes")));
-    h += caja(diaEnPalabras(diaChicos, E.hoy), (evs.length ? evs.map((e) => fila({ t: e.titulo, sub: [(e.ninos || []).map((n) => (ninoPorId(n) || {}).nombre).filter(Boolean).join(" y "), e.lugar].filter(Boolean).join(" · "), izq: `<span class="hh">${esc(e.hora || "")}</span>`, accion: irA("pieza", { c: `ev:${e.id}|${diaChicos}`, d: diaChicos }) })).join("") : nota("No tienen nada anotado.")) + `<div class="s-botones">${boton("Anotar una actividad", hace("anotar", { tipo: "Actividad", dia: diaChicos, chicos: true }), "s")}</div>`);
+    h += caja(diaEnPalabras(diaChicos, E.hoy), (evs.length ? evs.map((e) => filaPieza({ clase: "chicos", clave: `ev:${e.id}|${diaChicos}`, id: e.id, dia: diaChicos, titulo: e.titulo, hora: e.hora || "", sub: [(e.ninos || []).map((n) => (ninoPorId(n) || {}).nombre).filter(Boolean).join(" y "), e.lugar].filter(Boolean).join(" · ") }, diaChicos)).join("") : nota("No tienen nada anotado.")) + `<div class="s-botones">${boton("Anotar una actividad", hace("anotar", { tipo: "Actividad", dia: diaChicos, chicos: true }), "s")}</div>`);
     if (r && (r.chicos || []).length) h += caja("Puntos", r.chicos.map((c) => fila({ t: c.nombre, sub: (c.hoy || []).length ? "Hoy: " + c.hoy.map((q) => q.nombre).join(", ") : "Hoy todavía nada", accion: irA("puntos"), der: `<span class="der">${esc(String(c.saldo).replace(".", ","))}</span>` })).join(""));
     h += caja("", link("Escuela", irA("escuela")) + link("Puntos", irA("puntos")) + link("Acuerdos", irA("acuerdos")));
     return { titulo: "Los chicos", sub: loDeLosChicos(), cuerpo: h };
@@ -411,7 +457,7 @@ export const PANTALLAS = {
     const uids = personas().map((p) => p.id), conf = decisiones().filter((d) => d.id.startsWith("blo:")), l = lunesDe(E.hoy), bs = (E.bloques || []).filter((b) => String(b.hasta) >= l).sort((a, b) => String(a.desde).localeCompare(String(b.desde))).slice(0, 10);
     const m = E.hoy.slice(0, 7), dc = diasConChicos(m + "-01", moverMes(m, 1) + "-01", E.familia.patron, E.turnos, (E.familia.ninos || []).length), sa = salidasDelMes(m);
     let h = conf.length ? caja("¿Se cumplió?", conf.map(decision).join("")) : "";
-    h += caja("Lo que viene", (bs.length ? bs.map((b) => fila({ t: b.titulo || `${corto(b.uid)}: ${({ productivo: "trabaja", chicos: "con los chicos", libre: "tiempo personal" })[b.clase] || b.clase}`, sub: `${corto(b.uid)}, del ${diaEnPalabras(String(b.desde).slice(0, 10), E.hoy).toLowerCase()} al ${diaEnPalabras(String(b.hasta).slice(0, 10), E.hoy).toLowerCase()} · ${estadoBloque(b, uids, Date.now())}` })).join("") : nota("No hay acuerdos por delante.")) + `<div class="s-botones">${boton("Proponer un acuerdo", hace("balance", "acuerdo"))}${boton("Anotar una salida", hace("balance", "salida"), "s")}</div>`);
+    h += caja("Lo que viene", (bs.length ? bs.map((b) => filaBloque(b, `${corto(b.uid)}, del ${diaEnPalabras(String(b.desde).slice(0, 10), E.hoy).toLowerCase()} al ${diaEnPalabras(String(b.hasta).slice(0, 10), E.hoy).toLowerCase()} · ${estadoBloque(b, uids, Date.now())}`)).join("") : nota("No hay acuerdos por delante.")) + `<div class="s-botones">${boton("Proponer un acuerdo", hace("balance", "acuerdo"))}${boton("Anotar una salida", hace("balance", "salida"), "s")}</div>`);
     h += caja(mesLargo(m), personas().map((p) => fila({ t: primerNombre(p.nombre), sub: `${cuantas((dc[p.id] || {}).dias || 0, "día", "días")} con los chicos`, der: `<span class="der">${esc(fmtDias((sa.por[p.id] || {}).dias || 0))} de salida</span>` })).join("") + nota(sa.aFavor ? `${corto(sa.aFavor)} tiene ${fmtDias(sa.diferencia)} de salida a favor.` : "Las salidas están parejas."));
     return { titulo: "Acuerdos", sub: "Lo que decidimos entre los dos", cuerpo: h + caja("", link("La semana acordada con los chicos", irA("loacordado")) + link("Todo, con detalle", irA("horas"))) };
   },
@@ -420,13 +466,14 @@ export const PANTALLAS = {
     if (enSuperAhora()) return { titulo: "En el súper", sub: "Tocá lo que ya está en el carro", montar: pintarCompras };
     const ls = misListas(), l = ls.find((q) => q.id === compraElegida()), cv = comprasDeCasaVerde().flatMap((g) => g.acts);
     let h = ls.length > 1 ? `<div class="s-chips">${ls.map((q) => chip(q.nombre + (q.faltan ? ` (${q.faltan})` : ""), l && q.id === l.id, hace("lista", q.id))).join("")}</div>` : "";
-    const its = l ? l.items : [], pend = its.filter((i) => !i.hecho), ya = its.filter((i) => i.hecho), ren = (i) => fila({ t: i.texto, sub: i.nota, hecha: i.hecho, izq: tildeHTML(hace("compra", l.id + "|" + i.id), i.hecho, i.texto) });
+    const its = l ? l.items : [], pend = its.filter((i) => !i.hecho), ya = its.filter((i) => i.hecho), ren = (i) => plegable({ x: `c:${l.id}|${i.id}`, t: i.texto, sub: i.nota, hecha: i.hecho, izq: tildeHTML(hace("compra", l.id + "|" + i.id), i.hecho, i.texto), dentro: () => deCompra(l, i) });
     h += caja("", (pend.length ? pend.map(ren).join("") : nota("Está todo.")) + `<form class="s-agrega s-ed" data-sform="compra"><input class="s-campo" name="t" maxlength="200" aria-label="Qué falta" placeholder="¿Qué falta?" autocomplete="off"><button class="s-b">Agregar</button></form>`);
     if (l && pend.length) h += `<div class="s-botones">${boton("Estoy en el súper", hace("super", l.id), "gr")}</div>`;
     if (ya.length) h += caja("Ya comprado", ya.slice(0, 12).map(ren).join("")) + `<div class="s-botones">${boton("Quitar las realizadas", hace("quitarCompradas", l.id))}</div>`;
     if (cv.length) {   // lo que falta, primero
       const de = cv.flatMap((a) => a.items.map((t, i) => ({ a, t, ya: a.comprados[i] }))), hay = de.some((q) => q.ya);
-      h += caja("De Casa Verde", [...de.filter((q) => !q.ya), ...de.filter((q) => q.ya)].map(({ a, t, ya: si }) => fila({ t, sub: [a.titulo.trim() !== t && a.titulo, a.lugar].filter(Boolean).join(" · "), hecha: si, izq: tildeHTML(hace("compraCV", { a: a.id, t, si: !si }), si, t) })).join(""))
+      h += caja("De Casa Verde", [...de.filter((q) => !q.ya), ...de.filter((q) => q.ya)].map(({ a, t, ya: si }) => { const x = `cvc:${a.id}|${t}`; return plegable({ x, t, sub: notaCompraCV(a.id, t) || [a.titulo.trim() !== t && a.titulo, a.lugar].filter(Boolean).join(" · "), hecha: si, izq: tildeHTML(hace("compraCV", { a: a.id, t, si: !si }), si, t),
+        dentro: () => (puedeAnotarCV() ? conTexto(x, "Marca, medida o para qué es", datos(datosCompraCV(a.id, t))) : datos(datosCompraCV(a.id, t))) + afuera("Abrir en Casa Verde", CASA_VERDE + "actividades.html?a=" + encodeURIComponent(a.id)) }); }).join(""))
         + (hay ? `<div class="s-botones">${boton("Quitar las realizadas", hace("quitarCompradasCV"))}</div>` : "");
     }
     return { titulo: "Compras", sub: l ? `${l.nombre}: ${l.faltan ? (l.faltan === 1 ? "falta 1" : "faltan " + l.faltan) : "está todo"}` : "", cuerpo: h + caja("", link("Otras listas, secciones y compartir", irA("listas"))) };
@@ -436,14 +483,14 @@ export const PANTALLAS = {
     const hoyCV = ordenarItems(deCasaVerde(), E.hoy), prox = proximosCV(), dichas = contestadasCV(), sueltas = CV && CV.Dia ? sueltasCV().sort((a, b) => (a.dia || "9").localeCompare(b.dia || "9") || a.titulo.localeCompare(b.titulo)) : [];
     const movs = dias14().flatMap((d) => movimientosDelDia(E.cvReservas, d, E.cvCabanas || {}).map((m) => ({ ...m, d }))).slice(0, 8), as = (E.cvActs || []).filter((a) => !(E.cvActs || []).some((b) => b.parentId === a.id)), mio = as.filter((a) => S.app.esMiaCV(a)), ver = mio.length ? mio : as;
     if (!E.cv) return { titulo: "Casa Verde", sub: "", cuerpo: caja("", nota("Este teléfono no está conectado a Casa Verde.") + link("Conectar", irA("conexiones"))) };
-    let h = reloj() + caja("Llegadas y salidas", movs.length ? movs.map((m) => fila({ t: `${m.tipo === "entra" ? "Llega" : "Sale"} ${m.nombre}`, sub: [diaEnPalabras(m.d, E.hoy), m.hora, m.cabana].filter(Boolean).join(" · "), href: CASA_VERDE + "reservas.html?r=" + encodeURIComponent(m.id) })).join("") : nota("Nadie en las próximas dos semanas."));
+    let h = reloj() + caja("Llegadas y salidas", movs.length ? movs.map((m) => plegable({ x: `res:${m.id}|${m.tipo}`, t: `${m.tipo === "entra" ? "Llega" : "Sale"} ${m.nombre}`, sub: [diaEnPalabras(m.d, E.hoy), m.hora, m.cabana].filter(Boolean).join(" · "), dentro: () => datos(datosReservaCV(m.id)) + abrirReserva(m.id) })).join("") : nota("Nadie en las próximas dos semanas."));
     if (CV && CV.Dia) {   // con el conector de hoy: todo se contesta acá
       const mas = x && x.mas;
       h = reloj() + caja("Para hoy", hoyCV.map(filaItemSimple).join("") || nota("No queda nada sin contestar.")) + caja("Esperan a alguien", esperanCV())
         + h.replace(reloj(), "") + caja("Los próximos días", prox.map(filaItemSimple).join(""))
         + caja("Sin apuro", (mas ? sueltas : sueltas.slice(0, 8)).map(filaItemSimple).join("") + (!mas && sueltas.length > 8 ? link(`Ver las ${sueltas.length}`, hace("masCV")) : ""))
-        + caja("Contestadas hoy", dichas.map((q) => fila({ t: q.titulo, sub: q.texto })).join(""));
-    } else h += caja(mio.length ? "Para hacer vos" : "Para hacer", ver.slice(0, 12).map((a) => { const c = E.enCursoCV && E.enCursoCV.actividadId === a.id; return fila({ t: a.titulo || a.nombre || "Tarea", sub: a.ubicacion || "", href: "", der: c ? boton("Parar", hace("parar"), "s") : boton("Empezar", hace("empezarCV", a.id), "s") }); }).join("") || nota("No hay tareas abiertas."));
+        + caja("Contestadas hoy", dichas.map((q) => plegable({ x: "dic:" + q.id, t: q.titulo, sub: q.texto, dentro: () => deActividadCV(q.id) })).join(""));
+    } else h += caja(mio.length ? "Para hacer vos" : "Para hacer", ver.slice(0, 12).map((a) => { const c = E.enCursoCV && E.enCursoCV.actividadId === a.id; return plegable({ x: "acv:" + a.id, t: a.titulo || a.nombre || "Tarea", sub: a.ubicacion || "", dentro: () => deActividadCV(a.id), der: c ? boton("Parar", hace("parar"), "s") : boton("Empezar", hace("empezarCV", a.id), "s") }); }).join("") || nota("No hay tareas abiertas."));
     return { titulo: "Casa Verde", sub: loDeCasaVerde(), cuerpo: h + caja("", ((E.cvTimon || {}).hasta >= E.hoy ? nota("Los avisos de Casa Verde te llegan por Timón, a las 9 y a las 18, los días que hay algo.") : "") + link("Todas las de Casa Verde", irA("ordenar")) + link("Horas", irA("horas")) + afuera("Abrir la app de Casa Verde", CASA_VERDE)) };
   },
   telefono() {
@@ -479,8 +526,8 @@ export const HACER = {
   masCV() { S.aqui().x.mas = 1; repintar(); },
   editarDetalle() { editando = true; repintar(); const t = document.querySelector("#s-cuerpo .s-pliegue textarea"); if (t) t.focus(); },
   guardarDetalle(x, b) {
-    const t = b.closest(".s-ed").querySelector("textarea"), it = deClave(x); if (!it) return;
-    if (!t.value.trim() && !detalleDe(it)) return aviso("Escribí algo primero.", true);
+    const t = b.closest(".s-ed").querySelector("textarea"), hay = textoDe(x);
+    if (!t.value.trim() && !hay) return aviso("Escribí algo primero.", true);
     if (document.activeElement === t) t.blur();   // al salir del cuadro se guarda (`anotado`)
     editando = false; aviso("Guardado."); setTimeout(repintar, 150);
   },
@@ -493,6 +540,7 @@ export const HACER = {
   leido: (id) => F.updateDoc(F.doc(db, "avisos", id), { leido: true }), sacarAviso: (id) => F.deleteDoc(F.doc(db, "alertas", id)).then(() => aviso("Aviso sacado.")),
   rutina: (id) => tildarRutina(id, !(hechosDelDia()[id] || {}).hecho),
   compra(x) { const [l, i] = x.split("|"), it = (misListas().find((q) => q.id === l) || { items: [] }).items.find((q) => q.id === i); if (it) return tildarCompra(l, i, !it.hecho); },
+  sacarCompra: (x) => { abierta = ""; return Promise.resolve(sacarCompra(...x.split("|"))).then(() => aviso("Sacada de la lista.")); },
   compraCV: (x) => { const d = JSON.parse(x); return CV.Core.tildarCompra(d.a, d.t, d.si); },
   quitarCompradas: (id) => quitarCompradas(id), quitarCompradasCV: () => quitarCompradasCV().then(() => aviso("Quitadas de la lista.")),
   super: (id) => { abrirSuper(id); repintar(); }, balance: (c) => { abrirFichaBalance(c); S.ir("horas"); }, ajustes: () => { location.href = location.pathname + "?app=ajustes"; }, charla: () => { location.href = location.pathname + "?app=mensajes"; },
@@ -526,7 +574,7 @@ export const MANDAR = {
 export async function comprar(t) { let l = compraElegida(); const ts = t.split(/\s*[,;\n]\s*|\s+y\s+(?=\S+$)/).map((q) => q.trim()).filter(Boolean); for (const q of l ? ts : [ts.join(", ")]) await agregarCompra(l, q.charAt(0).toUpperCase() + q.slice(1)); return ts.length; }
 export const CAMPOS = {
   cvNota: (x, v) => { notasCV[x] = v; },
-  anotado: (x, v) => { const it = deClave(x); return it && guardarDetalle(it, v); },
+  anotado: (x, v) => guardarTexto(x, v),
   limite: (id, v) => cambiarTarea(id, { limite: v || null }), detalle: (id, v) => cambiarTarea(id, { detalle: v.slice(0, 2000) }), tipo: (id, v) => (TIPOS[v] ? cambiarTarea(id, { tipo: v }) : null),
 };
 export const BUSCAR = { todo: (t) => { buscaTodo = t; }, tareas: (t) => { buscaTareas = t; } };

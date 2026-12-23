@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// compras.js — La lista de compras de la casa. Sello: compras-9 (23-dic-2026: «Quitar las realizadas», también las de Casa Verde) · compras-8 (23-dic-2026: agregar y tildar se exportan; el enlace al modo súper espera a que lleguen las listas) · compras-7 (18-nov: las de Casa Verde)
+// compras.js — La lista de compras de la casa. Sello: compras-10 (23-dic-2026: una nota y «Sacarla de la lista» en cada cosa) · compras-9 (23-dic-2026: «Quitar las realizadas», también las de Casa Verde) · compras-8 (23-dic-2026: agregar y tildar se exportan; el enlace al modo súper espera a que lleguen las listas) · compras-7 (18-nov: las de Casa Verde)
 //
 // Pedido de Mauro, 30-sep-2026, desde el globo 💡: «Falta la lista de compras.
 // En categorías editables —súper, ferretería, o alimentos, materiales—;
@@ -144,7 +144,7 @@ function nuevaLista(nombre) {
 /* compras-8 (23-dic-2026, el Timón simple): agregar y tildar, con la misma escritura que la pantalla de siempre. */
 export const misListas = () => listasDeCompras(E.compras, E.compartidas);
 export function agregarCompra(listaId, texto, seccion = "") {
-  const it = { texto: texto.slice(0, 80), hecho: false, por: E.yo.uid, orden: Date.now(), ...(seccion ? { seccion } : {}) }, k = idNuevo("i");
+  const it = { texto: texto.slice(0, 80), hecho: false, por: E.yo.uid, de: E.yo.uid, orden: Date.now(), ...(seccion ? { seccion } : {}) }, k = idNuevo("i");
   if (!listaId) { const id = idNuevo("l"); return guardar({ [id]: { nombre: "Súper", orden: Date.now(), items: { [k]: it } } }); }
   return escribirLista(misListas().find((l) => l.id === listaId) || { id: listaId }, { items: { [k]: it } });
 }
@@ -153,6 +153,14 @@ export function tildarCompra(listaId, itemId, hecho) {
   const l = misListas().find((x) => x.id === listaId) || { id: listaId };
   return escribirLista(l, { items: { [itemId]: { hecho, por: E.yo.uid, porNombre: l.compartida ? nombreDe(E.yo.uid) : F.deleteField() } } });
 }
+const notaCV = (a, t) => (CV && CV.Detalle ? CV.Detalle.notaDeCompra((E.cvTodas || []).find((x) => x.id === a.id), t) : "");
+/* compras-10 (23-dic-2026): lo que se despliega en la flechita de cada cosa: una nota (marca, medida, para qué) y sacarla de la lista. */
+const itemDe = (listaId, itemId) => { const l = misListas().find((x) => x.id === listaId); return l && l.items.some((i) => i.id === itemId) ? l : null; };
+export function anotarCompra(listaId, itemId, nota) {
+  const l = itemDe(listaId, itemId), v = String(nota || "").trim().slice(0, 300); if (!l) return Promise.resolve();
+  return escribirLista(l, { items: { [itemId]: { nota: v || F.deleteField() } } });
+}
+export function sacarCompra(listaId, itemId) { const l = itemDe(listaId, itemId); return l ? escribirLista(l, { items: { [itemId]: F.deleteField() } }) : Promise.resolve(); }
 /** «Quitar las realizadas» (Mauro, 23-dic): saca de la lista lo ya comprado; lo que falta queda igual. */
 export function quitarCompradas(listaId) {
   const l = misListas().find((x) => x.id === listaId), ya = l ? l.items.filter((i) => i.hecho) : [];
@@ -327,7 +335,7 @@ function pintarCasaVerde() {
       for (const a of g.acts) {
         const sola = a.items.length === 1 && a.items[0] === a.titulo.trim();
         h += a.items.map((t, i) => `<div class="item-compra${a.comprados[i] ? " hecho" : ""}">
-          <label class="check"><input type="checkbox" data-cv-compra="${esc(a.id)}|${i}"${a.comprados[i] ? " checked" : ""}> ${esc(t)}${!sola && i === 0 ? ` <small class="gris">· ${esc(a.titulo)}</small>` : ""}</label>
+          <label class="check"><input type="checkbox" data-cv-compra="${esc(a.id)}|${i}"${a.comprados[i] ? " checked" : ""}> ${esc(t)}${!sola && i === 0 ? ` <small class="gris">· ${esc(a.titulo)}</small>` : ""}${notaCV(a, t) ? ` <small class="gris">· ${esc(notaCV(a, t))}</small>` : ""}</label>
           <a class="mini nota" href="${esc(CASA_VERDE + "actividades.html?a=" + encodeURIComponent(a.id))}" target="_blank" rel="noopener" title="Abrir en Casa Verde">↗</a></div>`).join("");
       }
       h += `</div>`;
