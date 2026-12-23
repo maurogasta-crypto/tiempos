@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-59 (23-dic-2026: escuelaComoItems con lo ya marcado en Timón y la ficha de cada uno) · nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -2573,7 +2573,9 @@ export function conReemplazos(propuestas) {
    El chico de la escuela se busca por el NOMBRE (los ids de las dos bases no coinciden y los nombres no van al código), como agendaParaPuntos.
    El tilde no escribe en la escuela (eso lo hace el chico al entregar y el adulto al revisar): en la app abre la guía o la revisión; en el
    widget sólo lo saca de la lista del día (`accion` sobre `hoy/{uid}` mismo, ver materializarHoy). */
-export function escuelaComoItems(r, { ninosTimon = [], patron = {}, turnos = {}, uid, hoy, dias = 7, escuela = "" } = {}) {
+// nucleo-59: `anotado` = familia/escuela.anotado ({ "<id del ítem>": { hecho, por, dia, nota } }): lo que un adulto ya marcó acá como hecho no vuelve a salir.
+export function escuelaComoItems(r, { ninosTimon = [], patron = {}, turnos = {}, uid, hoy, dias = 7, escuela = "", anotado = {} } = {}) {
+  const yaEsta = (id) => !!(anotado && anotado[id] && anotado[id].hecho);
   if (!r || !uid || !esISO(hoy)) return [];
   const norm = (s) => String(s || "").trim().toLowerCase();
   const idTimon = Object.fromEntries((ninosTimon || []).map((n) => [norm(n.nombre), n.id]));
@@ -2586,16 +2588,16 @@ export function escuelaComoItems(r, { ninosTimon = [], patron = {}, turnos = {},
   };
   const out = [];
   for (const a of r.programadas || []) {
-    if (a.hecha || !esISO(a.fecha) || a.fecha < hoy || a.fecha > hasta) continue;
+    if (a.hecha || yaEsta("es:" + a.id) || !esISO(a.fecha) || a.fecha < hoy || a.fecha > hasta) continue;
     const espacio = destino(a.fecha, a.alias); if (!espacio) continue;
     out.push({ id: "es:" + a.id, tipo: "tarea", origen: "escuela", titulo: `📘 Acompañar a ${a.alias} con «${a.titulo}»`.slice(0, 120), espacio, importancia: 1, dia: a.fecha, hora: null, hecho: false,
-      proyecto: null, enlace: a.fichaId && escuela ? escuela + "guia.html?ficha=" + encodeURIComponent(a.fichaId) : escuela ? escuela + "padres.html" : "" });
+      proyecto: null, fichaId: a.fichaId || "", enlace: a.fichaId && escuela ? escuela + "guia.html?ficha=" + encodeURIComponent(a.fichaId) : escuela ? escuela + "padres.html" : "" });
   }
   for (const t of r.porRevisar || []) {
-    if (!esISO(t.fecha) || t.fecha > hoy) continue;
+    if (yaEsta("esr:" + t.id) || !esISO(t.fecha) || t.fecha > hoy) continue;
     const espacio = destino(t.fecha, t.alias); if (!espacio) continue;
     out.push({ id: "esr:" + t.id, tipo: "tarea", origen: "escuela", titulo: `📘 Revisar lo que entregó ${t.alias}: «${t.titulo}»`.slice(0, 120), espacio, importancia: 1, dia: t.fecha, hora: null, hecho: false,
-      proyecto: null, enlace: escuela ? escuela + "padres.html" : "" });
+      proyecto: null, fichaId: t.fichaId || "", enlace: escuela ? escuela + "padres.html" : "" });
   }
   return out;
 }

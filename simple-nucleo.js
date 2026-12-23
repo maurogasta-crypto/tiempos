@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // simple-nucleo.js — Las cuentas del Timón simple, sin pantalla ni base.
-// Sello: simple-nucleo-1 (23-dic-2026). Mauro: «Timón no es muy atractivo ni claro aún, trae muchas
+// Sello: simple-nucleo-2 (23-dic-2026). Mauro: «Timón no es muy atractivo ni claro aún, trae muchas
 //   herramientas y es compleja de comprender» → la maqueta «Timón más simple» → «Hazlo en la app, desarrolla la
 //   app completa, simplificada de Timón, con todas las propuestas que has mostrado en la maqueta».
 // Acá vive lo que se puede probar solo (pruebas.mjs): cómo se lee lo que se anota, qué es lo próximo, el mes de
@@ -12,6 +12,14 @@ import { CATEGORIAS, MONEDAS, MESES, DIAS, sumarDias, arbol, tipoHeredado, TIPOS
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export const sinTildes = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Un texto escrito por una persona, con sus direcciones (http/https) que se tocan. Todo lo demás va escapado. */
+export function conEnlaces(texto, esc) {
+  return String(texto || "").split(/(https?:\/\/[^\s<>"']+)/).map((p, i) => {
+    if (i % 2 === 0) return esc(p);
+    const fin = (p.match(/[.,;:!?)\]]+$/) || [""])[0], url = p.slice(0, p.length - fin.length);
+    return `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>${esc(fin)}`;
+  }).join("");
+}
 export const cuantas = (n, una, varias) => `${n} ${n === 1 ? una : varias}`;
 
 /* ── Los días, en palabras ── */

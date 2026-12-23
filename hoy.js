@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-11 (23-dic-2026: salir de la cuenta con un cambio en camino) · hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
+// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-12 (23-dic-2026: el detalle de cada renglón, también lo de la escuela) · hoy-11 (23-dic-2026: salir de la cuenta con un cambio en camino) · hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
 //
 // Plan «Timón», etapa 4 (16-nov-2026; prototipo aprobado por Mauro ese día):
 // «Hoy» junta lo de todos los espacios de la persona en UNA lista —tildás,
@@ -52,27 +52,42 @@ const misItems = () => (E.items || []).filter((i) => esEspacioMio(i.espacio, E.y
 /* hoy-4: lo de Hoy = mis ítems + las tareas de siempre (de sólo lectura, sin copiar). Todo junto:
    para una persona no importa si es suya o de la familia, importa el foco del día. */
 const lasTareas = () => tareasComoItems(E.tareas, cuentas(), E.yo.uid, E.hoy);
+/* hoy-12 (Mauro, 23-dic-2026: «marcar en el punto realizado y en la flechita la ampliación… y si no trae nada, el lugar disponible para escribir algo»):
+   lo que se anota acá sobre algo de la escuela —ya lo acompañé, una nota— vive en `familia/escuela`, un MAPA por id. La ficha la sigue entregando el chico allá. */
+const anotadoEscuela = () => (E.escuelaDoc && E.escuelaDoc.anotado) || {};
+const anotarEscuela = (id, x) => F.setDoc(F.doc(db, "familia", "escuela"), { anotado: { [id]: x }, actualizadoEn: F.serverTimestamp() }, { merge: true });
+/** Lo escrito en un renglón de «Hoy», venga de donde venga, y dónde se guarda. */
+export const detalleDe = (it) => String((it.origen === "tareas" ? ((E.tareas || []).find((t) => t.id === it.tareaId) || {}).detalle : it.origen === "escuela" ? (anotadoEscuela()[it.id] || {}).nota : it.detalle) || "");
+export function guardarDetalle(it, texto) {
+  const v = String(texto || "").trim().slice(0, 2000);
+  if (it.origen === "escuela") return anotarEscuela(it.id, { nota: v });
+  return F.updateDoc(it.origen === "tareas" ? F.doc(db, "tareas", it.tareaId) : F.doc(db, "items", it.id), { detalle: v, actualizadoEn: F.serverTimestamp() });
+}
 /* hoy-8: lo de la escuela que me toca por el calendario de los chicos (escuelaComoItems; de sólo lectura, sin copiar). */
-const deLaEscuela = () => { arrancarEscuela(); return escuelaComoItems(resumenEscuela(), { ninosTimon: E.familia.ninos, patron: E.familia.patron, turnos: E.turnos, uid: E.yo.uid, hoy: E.hoy, escuela: ESCUELA }); };
+const deLaEscuela = () => { arrancarEscuela(); return escuelaComoItems(resumenEscuela(), { ninosTimon: E.familia.ninos, patron: E.familia.patron, turnos: E.turnos, uid: E.yo.uid, hoy: E.hoy, escuela: ESCUELA, anotado: anotadoEscuela() }); };
 ganchos.alCambiarEscuela = () => publicarHoy();
 export const todos = () => [...misItems(), ...lasTareas(), ...deLaEscuela()];
 const visibles = () => todos().filter(delProyecto);
 const FOCO = 5;            // lo primero de la lista es el foco del día; el resto espera
 let verTodo = false;
 
+const campoDetalle = (it, titulo = "Detalle") => `<label>${titulo} <textarea data-a="detalle" rows="3" maxlength="2000" placeholder="Lo que haga falta saber">${esc(detalleDe(it))}</textarea></label>`;
+const engancharDetalle = (d, it) => { d.querySelector('[data-a="detalle"]').onchange = (ev) => guardarDetalle(it, ev.target.value).catch(fallo); };
 /* hoy-8: el detalle de algo de la escuela: de dónde viene y adónde se va a hacerlo. */
 function fichaEscuela(it) {
-  const d = document.createElement("div"); d.className = "ficha-item";
-  d.innerHTML = `<p class="gris">Viene de la escuela de los chicos: te toca porque ese día los tenés vos según el calendario de Chicos${it.espacio === "familia" ? " (ese día no hay nadie anotado, por eso lo ven los dos)" : ""}. Se da por hecho solo cuando el chico entrega la ficha o cuando un adulto revisa lo que entregó.</p>
+  const d = document.createElement("div"); d.className = "ficha ficha-item";
+  d.innerHTML = `<p class="gris">Viene de la escuela de los chicos: te toca porque ese día los tenés vos según el calendario de Chicos${it.espacio === "familia" ? " (ese día no hay nadie anotado, por eso lo ven los dos)" : ""}. Se da por hecho solo cuando el chico entrega la ficha o cuando un adulto revisa lo que entregó; el ○ la saca de la lista si ya lo hiciste.</p>
+    ${campoDetalle(it, "Notas")}
     <div class="botones">${it.enlace ? `<a class="mini" href="${esc(it.enlace)}" target="_blank" rel="noopener">${it.id.startsWith("esr:") ? "Ir a Revisión" : "Abrir la guía"}</a>` : ""}<button type="button" class="mini" data-a="chicos">Ver en Chicos</button></div>`;
+  engancharDetalle(d, it);
   d.querySelector('[data-a="chicos"]').onclick = () => ganchos.irAChicos && ganchos.irAChicos();
   return d;
 }
 
 /* hoy-10: el tilde de un renglón, para «Hoy» de siempre y para el Timón simple. Devuelve lo que hay que decir ("" = nada). */
 export async function tildar(it) {
-  // hoy-8: lo de la escuela se hace allá (el chico entrega, el adulto revisa): el botón abre la guía o la revisión.
-  if (it.origen === "escuela") { if (it.enlace) window.open(it.enlace, "_blank", "noopener"); return ""; }
+  // hoy-12: el punto marca que VOS ya lo hiciste (acompañar o mirar la entrega) y sale de la lista de los dos; la guía se abre desde el detalle.
+  if (it.origen === "escuela") { await anotarEscuela(it.id, { hecho: !it.hecho, por: E.yo.uid, dia: E.hoy }); return ""; }
   // hoy-6: la tarea que se repite no se cierra: vuelve sola en su próxima vez.
   if (it.origen === "tareas" && it.repite && !it.hecho) {
     await F.updateDoc(F.doc(db, "tareas", it.tareaId), { ...cuerpoHecha(it, E.yo.uid, E.hoy), actualizadoEn: F.serverTimestamp() });
@@ -82,6 +97,8 @@ export async function tildar(it) {
   await F.updateDoc(F.doc(db, it.origen === "tareas" ? "tareas" : "items", it.origen === "tareas" ? it.tareaId : it.id), x);
   return "";
 }
+/** Deshacer el tilde que se acaba de dar. */
+export const reabrir = (it) => tildar({ ...it, hecho: true });
 
 function filaItem(it) {
   const f = document.createElement("div");
@@ -95,7 +112,7 @@ function filaItem(it) {
     : it.rama ? esc(it.rama) : "";
   const sub = [origen, cuando && `<span class="${vencido ? "mal" : ""}">${esc(cuando)}</span>`, it.repite && "🔁 " + esc(textoRepite(it.repite))].filter(Boolean).join(" · ");
   f.innerHTML = `<div class="fila">
-      <button class="tilde" aria-label="${it.origen === "escuela" ? "Abrir en la escuela" : it.hecho ? "Volver a pendiente" : "Marcar hecha"}">${it.origen === "escuela" ? "↗" : it.hecho ? "✓" : "○"}</button>
+      <button class="tilde" aria-label="${it.hecho ? "Volver a pendiente" : "Marcar hecha"}">${it.hecho ? "✓" : "○"}</button>
       <button class="txt abrir" aria-expanded="${esta}">${esc(it.titulo)}${it.importancia === 2 && !it.hecho ? ` <b class="alta" title="Importante">!</b>` : ""}
         ${sub ? `<small class="gris sub">${sub}</small>` : ""}</button></div>`;
   f.querySelector(".tilde").onclick = () => tildar(it).then((m) => m && aviso(m)).catch(fallo);
@@ -115,7 +132,9 @@ function fichaTarea(it) {
     ${t.alcance !== "personal" ? `<div class="botones"><button type="button" class="mini${t.meta ? " on" : ""}" data-a="meta">${t.meta ? "★" : "☆"} Meta de la semana</button></div>` : ""}
     <label>Para cuándo <input type="date" data-a="limite" value="${esc(t.limite || "")}"> <small class="gris">sin fecha, flota en hoy</small></label>
     ${it.repite ? `<p class="gris">🔁 Se repite ${esc(textoRepite(it.repite))}: al tildarla vuelve sola. Se cambia en Tareas.</p>` : ""}
+    ${campoDetalle(it)}
     <div class="botones"><button type="button" class="mini" data-a="abrir">Abrir en Tareas</button></div>`;
+  engancharDetalle(d, it);
   const up = (x) => F.updateDoc(F.doc(db, "tareas", it.tareaId), { ...x, actualizadoEn: F.serverTimestamp() }).catch(fallo);
   const m = d.querySelector('[data-a="meta"]');
   if (m) m.onclick = () => up({ meta: t.meta ? null : lunes });
@@ -141,6 +160,7 @@ function fichaItem(it) {
     </select></label>
     <label>El día <input type="date" data-a="dia" value="${esc(it.dia || "")}"> <small class="gris">sin día, flota en hoy</small></label>
     <label>Hora <input type="time" data-a="hora" value="${esc(it.hora || "")}"></label>
+    ${campoDetalle(it)}
     <div class="botones">${it.hecho ? `<button class="mini" data-a="reabrir">Volver a pendiente</button>` : ""}
       <button class="mini" data-a="borrar">Borrar</button></div>`;
   const up = (x) => F.updateDoc(F.doc(db, "items", it.id), { ...x, actualizadoEn: F.serverTimestamp() }).catch(fallo);
@@ -153,6 +173,7 @@ function fichaItem(it) {
   d.querySelector('[data-a="proyecto"]').onchange = (ev) => up({ proyecto: ev.target.value || null });
   d.querySelector('[data-a="dia"]').onchange = (ev) => up({ dia: ev.target.value || null });
   d.querySelector('[data-a="hora"]').onchange = (ev) => up({ hora: ev.target.value || null });
+  engancharDetalle(d, it);
   const re = d.querySelector('[data-a="reabrir"]');
   if (re) re.onclick = () => up({ hecho: false, hechoPor: null });
   d.querySelector('[data-a="borrar"]').onclick = () => {

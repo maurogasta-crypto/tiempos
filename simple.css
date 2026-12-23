@@ -1,4 +1,4 @@
-/* simple.css — el Timón simple. Sello: simple-css-2 (23-dic-2026). Todo cuelga de `body.nuevo`: apagado, no cambia nada.
+/* simple.css — el Timón simple. Sello: simple-css-3 (23-dic-2026). Todo cuelga de `body.nuevo`: apagado, no cambia nada.
    Los colores salen de la maqueta «Timón más simple»; las pantallas de siempre se ven con ellos porque usan las variables. */
 @font-face { font-family:"Figtree"; src:url("figtree.woff2") format("woff2"); font-weight:300 900; font-display:swap; }
 #s-cab, #s-cuerpo, #s-barra, #s-hoja { display:none; }
@@ -50,6 +50,12 @@ body.nuevo svg.s-i { width:24px; height:24px; fill:none; stroke:currentColor; st
 .s-tilde { flex:none; width:48px; height:48px; margin-left:-10px; border:0; background:none; display:grid; place-items:center; color:transparent; }
 .s-tilde i { width:28px; height:28px; border-radius:50%; border:2px solid var(--s-aro); display:grid; place-items:center; } .s-tilde .s-i { width:18px; height:18px; stroke-width:3; }
 .s-tilde[aria-pressed="true"] i { background:var(--s-hecho); border-color:var(--s-hecho); color:#FFFFFD; }
+/* El detalle de un renglón, debajo (simple-css-3): se abre con el texto o con la flecha */
+.s-flecha { flex:none; width:48px; min-height:48px; margin-right:-14px; border:0; background:none; color:var(--gris); display:grid; place-items:center; } .s-flecha .s-i { width:20px; height:20px; transition:transform .15s; } .s-fila.abierta .s-flecha .s-i { transform:rotate(90deg); }
+.s-pliegue { padding:0 0 10px 50px; font-size:16px; overflow-wrap:anywhere; } .s-pliegue p { margin:6px 0; } .s-pliegue .s-et { margin-top:0; } .s-pliegue .s-nota { margin:6px 0; } .s-pliegue h3 { font-size:16px; margin:14px 0 4px; }
+.s-pliegue ul, .s-pliegue ol { margin:0; padding-left:20px; } .s-pliegue li { margin:4px 0; } .s-texto { white-space:pre-line; } .s-texto a, .s-pliegue li a { color:var(--acento); font-weight:600; }
+.s-pliegue .s-mas-link { padding:0; margin-top:6px; } .s-dato { color:var(--texto); } .s-dato span { color:var(--gris); } .s-pliegue .s-fila { border-top:0; min-height:48px; }
+.s-pliegue summary { min-height:44px; padding:10px 0; font-weight:600; cursor:pointer; } .s-pliegue details { border-top:1px solid var(--linea); } .s-pliegue figure { margin:10px 0; } .s-pliegue figure img { width:100%; height:auto; border-radius:14px; display:block; } .s-pliegue figcaption { font-size:14px; color:var(--gris); margin-top:4px; }
 .s-mas-link { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:52px; border:0; border-top:1px solid var(--linea); background:none; color:var(--acento); font-size:16px; font-weight:700; text-align:left; text-decoration:none; }
 .s-b { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 20px; border-radius:24px; border:0; background:var(--acento); color:#FFFFFD; font-size:16px; font-weight:700; text-decoration:none; }
 .noche .s-b { color:#08242B; } .s-b.s { background:var(--tinta3); color:var(--texto); } .s-b.x { background:none; color:var(--mal); padding:0; } .s-b.gr { width:100%; }

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-8 (12-dic-2026: fichasPorRevisar, sesionEscuela y entrarEscuela). escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-9 (23-dic-2026: fichaParaVer) · escuela-8 (12-dic-2026: fichasPorRevisar, sesionEscuela y entrarEscuela). escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -45,6 +45,18 @@ export function arrancarEscuela() { arrancar(); }
 /* conexiones-1: ¿hay sesión de la escuela?, y entrar con el mail y la contraseña de siempre (sin guardarla). */
 /* hoy-9: las fichas que esperan revisión, para «Para decidir» de Hoy. */
 export const fichasPorRevisar = () => { arrancar(); return (S.estado === "listo" && S.r && S.r.enRevision) || []; };
+/* escuela-9 (23-dic-2026): lo que trae una ficha, para desplegarla en «Hoy» sin salir de Timón. Se pide al abrir el renglón, una vez por ficha y por visita
+   (son la ficha, su guía con las fotos, los fundamentos y los objetivos: unas decenas de lecturas). Devuelve { estado: "cargando" | "lista" | "error", ficha, guia, fundamentos, imagenes }. */
+const vistas = new Map();
+export function fichaParaVer(id) {
+  arrancar();
+  if (!id || !S.api) return { estado: id ? "cargando" : "error" };
+  if (!vistas.has(id)) {
+    vistas.set(id, { estado: "cargando" });
+    S.api.abrirFicha(id).then((r) => vistas.set(id, { ...r, estado: "lista" })).catch(() => { vistas.set(id, { estado: "error" }); setTimeout(() => vistas.delete(id), 15000); }).then(pintar);
+  }
+  return vistas.get(id);
+}
 export const sesionEscuela = () => { arrancar(); return !!S.sesion; };
 export async function entrarEscuela(mail, clave) { arrancar(); const api = S.api || await escuelaApi(); await api.entrar(mail, clave); }
 function arrancar() {

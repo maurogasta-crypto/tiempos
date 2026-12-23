@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-1 (23-dic-2026).
+// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-2 (23-dic-2026).
 // Cada pantalla es una función que devuelve lo que se ve: { titulo, sub, cuerpo } (dibujada acá), { montar(v) } (la dibuja otro
 // módulo adentro) o { clasica: "plata", pintar() } (la pantalla de siempre, con la cabecera y los colores nuevos). Nada se copió:
 // las cuentas son de nucleo.js y simple-nucleo.js, y cada escritura es la del módulo dueño (hoy, agenda, plata, compras, familia…).
@@ -10,7 +10,7 @@ import { esc, DIAS, MESES, TIPOS, CATEGORIAS, lunesDe, sumarDias, semanaISO, arb
   ordenarItems, chicosDelDia, eventosDelDia, movimientosDelDia, cotidianasDe, automaticosPendientes, bloquesPorConfirmar, estadoBloque, actividadDePropuesta, diasConChicos, posiblesDelDia,
   cuentasDe, idsDeCuenta, fijosDeMeses, serieMensual, pendientesComoMovs, tareasComoItems, esISO } from "./nucleo.js";
 import { E, $, aviso, repintar, nombreDe, otro, personas, ninoPorId, fallo } from "./estado.js";
-import { todos, irAItem, tildar } from "./hoy.js";
+import { todos, irAItem, tildar, reabrir, detalleDe, guardarDetalle } from "./hoy.js";
 import { semanaDeAgenda, montarPieza, piezaAbierta, abrirPieza, acuerdosDelDia, avisosDe, avisarmeDe, guardarEnAgenda, agendaUnida, diaDePieza, pintarAgenda, montarActividad, actividadAbierta, abrirActividad } from "./agenda.js";
 import { pintarHoy, pintarChicos, hechosDelDia, tildarRutina, agregarRutina, verParteChicos } from "./familia.js";
 import { pintarPlata, verPlata, abrirMovimiento, propuestasDePlata, aprobarGasto, aprobarOtra, descartarPropuesta, pagarAutomatico, saltarAutomatico } from "./plata.js";
@@ -25,8 +25,8 @@ import { pintarDeseos, htmlPosibles, enganchar as engancharDeseos } from "./dese
 import { pintarAgente, pintarLugares } from "./lugares.js";
 import { abrirProyecto } from "./proyecto.js";
 import { htmlPuntos, engancharPuntos, resumenPuntos, propuestasPuntos, decidirPuntos } from "./puntos.js";
-import { htmlEscuela, engancharEscuela, fichasPorRevisar } from "./escuela.js";
-import { diaEnPalabras, tituloDeSemana, loProximo, tramosDe, textoTramo, plata, NOMBRE_MONEDA, temaCorto, mesDePlata, monedasDe, monedaHabitual, promedioPorMes, tareasPorTema, subDeTarea, filtrarTodo, TEMAS, cuantas } from "./simple-nucleo.js";
+import { htmlEscuela, engancharEscuela, fichasPorRevisar, fichaParaVer } from "./escuela.js";
+import { diaEnPalabras, tituloDeSemana, loProximo, tramosDe, textoTramo, plata, NOMBRE_MONEDA, temaCorto, mesDePlata, monedasDe, monedaHabitual, promedioPorMes, tareasPorTema, subDeTarea, filtrarTodo, TEMAS, cuantas, conEnlaces, sinTildes } from "./simple-nucleo.js";
 
 /** Lo que pone simple.js: ir, volver, app (los relojes y la tarea hecha, de app.js), anotar. */
 export const S = { ir() {}, volver() {}, app: {}, aqui: () => ({ p: "hoy", x: {} }) };
@@ -117,8 +117,50 @@ function filaItemSimple(it) {
   const s = t ? subDeTarea(t, E.hoy, "") : { texto: it.dia ? diaEnPalabras(it.dia, E.hoy) : "", mal: it.dia && it.dia < E.hoy };
   const sub = [it.hora ? "A las " + it.hora : "", s.texto === "Hoy" || s.texto === "Sin fecha" ? "" : s.texto, it.rama || ""].filter(Boolean).join(" · ");
   const x = esc8 ? "e:" + it.id : t ? "f:" + t.id : "it:" + it.id;
-  return fila({ t: String(it.titulo).replace(/^📘 /, ""), sub, mal: s.mal, izq: tildeHTML(hace("tildar", x), it.hecho, it.titulo),
-    ...(esc8 ? { href: it.enlace || ESCUELA_PADRES } : { accion: t ? irA("tarea", { id: t.id }) : irA("item", { c: "it:" + it.id }) }) });
+  return plegable({ x, it, t: String(it.titulo).replace(/^📘 /, ""), sub, mal: s.mal });
+}
+/* simple-pantallas-2 (Mauro, 23-dic-2026: «marcar en el punto realizado y en la flechita la ampliación, el despliegue debajo de todo lo que traiga esa actividad, y si no trae
+   nada, el lugar disponible para escribir algo»): el punto marca hecha; el texto y la flecha abren el detalle AHÍ, debajo. Uno abierto por vez. */
+let abierta = "", editando = false;
+const deClave = (x) => (x.startsWith("f:") ? { origen: "tareas", id: x, tareaId: x.slice(2) } : todos().find((i) => (i.origen === "escuela" ? "e:" : "it:") + i.id === x));
+function plegable({ x, it, t, sub, mal }) {
+  const si = abierta === x, a = ` aria-expanded="${si}"${hace("desplegar", x)}`;
+  return `<div class="s-fila${si ? " abierta" : ""}">${tildeHTML(hace("tildar", x), it.hecho, t)}<button class="t"${a}><span>${esc(t)}</span>${sub ? `<small${mal ? ' class="mal"' : ""}>${esc(sub)}</small>` : ""}</button><button class="s-flecha"${a} aria-label="${si ? "Cerrar" : "Ver"} el detalle: ${esc(t)}">${ico("derecha")}</button></div>${si ? `<div class="s-pliegue">${pliegue(x, it)}</div>` : ""}`;
+}
+const dato = (k, v) => (v ? `<p class="s-dato"><span>${esc(k)}</span> ${esc(v)}</p>` : "");
+const lista = (h, xs, orden) => ((xs || []).length ? `<h3>${esc(h)}</h3><${orden ? "ol" : "ul"}>${xs.map((q) => `<li>${conEnlaces(q, esc)}</li>`).join("")}</${orden ? "ol" : "ul"}>` : "");
+/** Lo escrito (o el lugar para escribirlo). Se guarda al salir del cuadro, y con el botón. */
+function escrito(x, it, que) {
+  const v = detalleDe(it);
+  if (v && !editando) return `<div class="s-texto">${conEnlaces(v, esc)}</div><div class="s-botones">${boton("Cambiar el texto", hace("editarDetalle", x), "s")}</div>`;
+  return `<div class="s-ed"><label class="s-et">${esc(que)}<textarea class="s-campo" rows="3" maxlength="2000" data-scampo="anotado" data-sid="${esc(x)}" placeholder="Escribí lo que haga falta saber">${esc(v)}</textarea></label><div class="s-botones">${boton("Guardar", hace("guardarDetalle", x), "s")}</div></div>`;
+}
+function pliegue(x, it) {
+  if (it.origen === "escuela") return deEscuela(it) + escrito(x, it, "Tus notas");
+  if (it.origen === "tareas") {
+    const t = tareaDe(it.tareaId); if (!t) return "";
+    const { porId, hijos } = arbol(E.tareas), rep = leerRepite(t.repite), padre = porId[t.parentId], ped = t.pedido && t.pedido.estado === "pendiente" ? t.pedido : null, adentro = (hijos[t.id] || []).filter((q) => !q.hecho);
+    return (ped && ped.texto ? dato(`${corto(ped.de)} pide:`, ped.texto) : "") + escrito(x, it, "Detalle")
+      + dato("Para", t.limite ? diaEnPalabras(t.limite, E.hoy) : "") + dato("Se repite", rep ? textoRepite(rep) : "") + dato("Quién:", (t.encargados || []).map((u) => (u === yo() ? "vos" : corto(u))).join(" y ")) + dato("Es parte de", padre ? padre.titulo : "")
+      + avisosDe("f:" + t.id).map((a) => dato("Te avisa", `${diaEnPalabras(a.dia, E.hoy)}, ${a.hora}`)).join("")
+      + adentro.map((q) => fila({ t: q.titulo, izq: tildeHTML(hace("tildar", "f:" + q.id), false, q.titulo), accion: irA("tarea", { id: q.id }) })).join("") + link("Cambiar el día, quién y más", irA("tarea", { id: t.id }));
+  }
+  return escrito(x, it, "Detalle") + dato("Para", it.dia ? diaEnPalabras(it.dia, E.hoy) + (it.hora ? ", " + it.hora : "") : "") + dato("Proyecto", (cuentasDe(E.cuentasDoc).find((c) => c.id === it.proyecto) || {}).nombre) + dato("Anotada por", it.creadoPor ? (it.creadoPor === yo() ? "vos" : corto(it.creadoPor)) : "") + link("Cambiar el día, el nombre y más", irA("item", { c: "it:" + it.id }));
+}
+/* Lo que trae la ficha de la escuela: la guía entera, para acompañar sin salir de acá. Las fotos son las de la guía (sólo imágenes incrustadas). */
+function deEscuela(it) {
+  const revisar = it.id.startsWith("esr:"), r = it.fichaId ? fichaParaVer(it.fichaId) : { estado: "nada" }, g = r.guia || {}, fu = r.fundamentos || {};
+  const foto = (im) => { const f = (r.imagenes || []).find((q) => q.id === im.id); return f && /^data:image\/(png|jpe?g|webp|gif);/.test(f.datos || "") ? `<figure><img src="${esc(f.datos)}" alt="${esc(im.pie || f.nombre || "")}">${im.pie ? `<figcaption>${esc(im.pie)}</figcaption>` : ""}</figure>` : ""; };
+  let h = revisar ? `<p>Miren juntos lo que entregó. La observación se escribe en Revisión.</p>` : "";
+  if (r.estado === "cargando") h += nota("Trayendo la guía…"); else if (r.estado === "error") h += nota("No se pudo traer la guía. Se puede abrir con el botón.");
+  if (r.estado === "lista") {
+    if (!r.guia) h += nota("Esta ficha todavía no tiene una guía escrita.");
+    if (g.intro) h += `<div class="s-texto">${conEnlaces(g.intro, esc)}</div>`;
+    h += lista("Materiales", g.materiales) + lista("Cuidados", g.seguridad);
+    if ((g.etapas || []).length) h += `<h3>Paso a paso</h3>` + g.etapas.map((e, i) => `<details><summary>${i + 1}. ${esc(e.titulo)}</summary>${e.texto ? `<div class="s-texto">${conEnlaces(e.texto, esc)}</div>` : ""}${lista("", e.pasos, true).replace("<h3></h3>", "")}${e.aviso ? `<p><b>Atención:</b> ${esc(e.aviso)}</p>` : ""}${(e.imagenes || []).map(foto).join("")}</details>`).join("");
+    if (fu.enfoque || (fu.orientaciones || []).length || (fu.observar || []).length) h += `<details><summary>Para vos, que acompañás</summary>${fu.enfoque ? `<div class="s-texto">${esc(fu.enfoque)}</div>` : ""}${lista("Cómo acompañar", fu.orientaciones)}${lista("Qué mirar", fu.observar)}</details>`;
+  }
+  return h + `<div class="s-botones"><a class="s-b s" href="${esc(it.enlace || ESCUELA_PADRES)}" target="_blank" rel="noopener">${revisar ? "Ir a Revisión" : "Abrir la guía"}</a></div>`;
 }
 
 const loDeLosChicos = () => {
@@ -298,10 +340,11 @@ export const PANTALLAS = {
     return { titulo: t.titulo, sub: subDeTarea(t, hoy, padre ? padre.titulo : "").texto, cuerpo: h, overlayTarea: true };
   },
   tareas(x) {
-    const o = otro(), gs = tareasPorTema(E.tareas, { filtro: filtroTareas, yo: yo(), otro: o && o.id, hoy: E.hoy, buscar: buscaTareas }), n = gs.reduce((a, g) => a + g.tareas.length, 0), hechas = (E.tareas || []).filter((t) => t.hecho).length;
+    const o = otro(), sueltas = ordenarItems(todos().filter((i) => !i.hecho && i.origen !== "tareas" && (filtroTareas === "todo" || filtroTareas === (i.espacio === "familia" ? "sin" : "mio")) && sinTildes(i.titulo).includes(sinTildes(buscaTareas))), E.hoy), gs = tareasPorTema(E.tareas, { filtro: filtroTareas, yo: yo(), otro: o && o.id, hoy: E.hoy, buscar: buscaTareas }), n = sueltas.length + gs.reduce((a, g) => a + g.tareas.length, 0), hechas = (E.tareas || []).filter((t) => t.hecho).length;
     let h = `<div class="s-ed"><input class="s-campo s-busca" type="search" data-sbusca="tareas" value="${esc(buscaTareas)}" placeholder="Buscar una tarea" aria-label="Buscar una tarea"></div><div class="s-chips">${[["todo", "Todas"], ["mio", "Mías"], ...(o ? [["otro", "De " + corto(o.id)]] : []), ["sin", "Sin dueño"]].map(([k, t]) => chip(t, filtroTareas === k, hace("filtro", k))).join("")}</div>`;
-    h += reloj() + (gs.map((g) => { const todas = x["v" + g.k] || buscaTareas, ver = todas ? g.tareas : g.tareas.slice(0, 5);
-      return caja(g.nombre, ver.map(({ t, padre }) => { const s = subDeTarea(t, E.hoy, padre); return fila({ t: t.titulo, sub: s.texto, mal: s.mal, izq: tildeHTML(hace("tildar", "f:" + t.id), false, t.titulo), accion: irA("tarea", { id: t.id }) }); }).join("") + (ver.length < g.tareas.length ? link(`Ver las ${g.tareas.length}`, hace("verTema", g.k)) : "")); }).join("") || caja("", nota("No hay tareas acá.")));
+    // Lo anotado en «Hoy» y lo de la escuela no son `tareas/`: van primero, para que «Ver todas» muestre las mismas que cuenta.
+    h += reloj() + caja("Anotadas en Hoy", sueltas.map(filaItemSimple).join("")) + (gs.map((g) => { const todas = x["v" + g.k] || buscaTareas, ver = todas ? g.tareas : g.tareas.slice(0, 5);
+      return caja(g.nombre, ver.map(({ t, padre }) => { const s = subDeTarea(t, E.hoy, padre); return plegable({ x: "f:" + t.id, it: { origen: "tareas", tareaId: t.id }, t: t.titulo, sub: s.texto, mal: s.mal }); }).join("") + (ver.length < g.tareas.length ? link(`Ver las ${g.tareas.length}`, hace("verTema", g.k)) : "")); }).join("") || (sueltas.length ? "" : caja("", nota("No hay tareas acá."))));
     h += caja("", (E.cv ? link("Las de Casa Verde", irA("casaverde")) : "") + link("Cuentas y proyectos", irA("cuentas")) + link(`Ordenar, agrupar y ver las hechas${hechas ? ` (${hechas})` : ""}`, irA("ordenar")));
     return { titulo: "Todas las tareas", sub: cuantas(n, "para hacer", "para hacer"), cuerpo: h };
   },
@@ -383,9 +426,20 @@ export const HACER = {
   si: decide("si"), no: decide("no"),
   tildar(c) {
     const it = c.startsWith("f:") ? null : todos().find((i) => (i.origen === "escuela" ? "e:" : "it:") + i.id === c);
-    if (it) return tildar(it).then((m) => m && aviso(m));
+    if (it) { const p = tildar(it); S.conDeshacer("Hecha", () => reabrir(it)); return p; }   // se dice ya: sin señal, la base contesta después
     const t = tareaDe(c.slice(2)); if (!t) return;
     return S.app.hechaTarea(t.id).then((m) => (leerRepite(t.repite) ? aviso(m) : S.conDeshacer("Hecha", () => cambiarTarea(t.id, { hecho: false, hechoPor: null }))));
+  },
+  desplegar(x) {
+    abierta = abierta === x ? "" : x; editando = false; repintar();
+    const b = document.querySelector(`#s-cuerpo .s-flecha[data-sx="${CSS.escape(x)}"]`); if (b) b.focus({ preventScroll: true });   // el renglón se redibujó: quien usa teclado no pierde el lugar
+  },
+  editarDetalle() { editando = true; repintar(); const t = document.querySelector("#s-cuerpo .s-pliegue textarea"); if (t) t.focus(); },
+  guardarDetalle(x, b) {
+    const t = b.closest(".s-ed").querySelector("textarea"), it = deClave(x); if (!it) return;
+    if (!t.value.trim() && !detalleDe(it)) return aviso("Escribí algo primero.", true);
+    if (document.activeElement === t) t.blur();   // al salir del cuadro se guarda (`anotado`)
+    editando = false; aviso("Guardado."); setTimeout(repintar, 150);
   },
   parar: () => (E.enCursoCV ? S.app.frenarCV(false) : S.app.frenarFamilia(false)), terminar: () => (E.enCursoCV ? S.app.frenarCV(true) : S.app.frenarFamilia(true)), finCuidado: () => S.app.terminarCuidado(),
   empezarCV: (id) => S.app.arrancarCV((E.cvActs || []).find((a) => a.id === id)),
@@ -428,6 +482,7 @@ export const MANDAR = {
 /** «Huevos, pan y leche» → tres cosas. Van de a una para que cada escritura toque sólo la suya. */
 export async function comprar(t) { let l = compraElegida(); const ts = t.split(/\s*[,;\n]\s*|\s+y\s+(?=\S+$)/).map((q) => q.trim()).filter(Boolean); for (const q of l ? ts : [ts.join(", ")]) await agregarCompra(l, q.charAt(0).toUpperCase() + q.slice(1)); return ts.length; }
 export const CAMPOS = {
+  anotado: (x, v) => { const it = deClave(x); return it && guardarDetalle(it, v); },
   limite: (id, v) => cambiarTarea(id, { limite: v || null }), detalle: (id, v) => cambiarTarea(id, { detalle: v.slice(0, 2000) }), tipo: (id, v) => (TIPOS[v] ? cambiarTarea(id, { tipo: v }) : null),
 };
 export const BUSCAR = { todo: (t) => { buscaTodo = t; }, tareas: (t) => { buscaTareas = t; } };

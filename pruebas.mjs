@@ -2976,7 +2976,7 @@ prueba("costo-3: el comparativo suma los fijos de Casa Verde en cada escenario, 
 
 console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
 {
-  const SN = await import("./simple-nucleo.js");
+  const SN = await import("./simple-nucleo.js"), N59 = await import("./nucleo.js");
   const lee = (f) => fs.readFileSync(path.join(import.meta.dirname, f), "utf8");
   const sj = lee("simple.js"), sp = lee("simple-pantallas.js"), sc = lee("simple.css"), sa = lee("app.js"), si = lee("index.html"), sw2 = lee("sw.js");
   prueba("simple-nucleo: de lo escrito sale la hora, el monto, la moneda y el tema; lo que no se entiende no se inventa", () => {
@@ -3020,11 +3020,24 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     for (const m of new Set([...sp.matchAll(/data-sform="(\w+)"/g)].map((q) => q[1]))) assert.match(sp.slice(sp.indexOf("export const MANDAR")), new RegExp(`\\b${m}:`), m);
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
-    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=2", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=56"/); assert.match(si, /app\.js\?v=56/); assert.match(si, /simple\.css\?v=2/);
+    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=3", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
+    assert.match(sw2, /"app\.js\?v=57"/); assert.match(si, /app\.js\?v=57/); assert.match(si, /simple\.css\?v=3/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
+  });
+  prueba("simple-pantallas-2: cada pendiente se marca en el punto y despliega su detalle ahí; las direcciones se tocan y el resto va escapado", () => {
+    const e = (x) => String(x).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+    assert.equal(SN.conEnlaces("Ver https://www.ejemplo.com/a/. Listo", e), 'Ver <a href="https://www.ejemplo.com/a/" target="_blank" rel="noopener">ejemplo.com/a</a>. Listo');
+    assert.ok(!/<img|<script/.test(SN.conEnlaces("<img src=x onerror=1> <script>", e))); assert.ok(!/href/.test(SN.conEnlaces("javascript:alert(1)", e))); assert.equal(SN.conEnlaces("", e), "");
+    const hj = lee("hoy.js"); assert.match(hj, /"familia", "escuela"/); assert.ok(!/window\.open/.test(hj), "el punto marca, no abre otra página");
+    assert.match(lee("app.js"), /E\.escuelaDoc = /); assert.ok((sp.match(/plegable\(\{/g) || []).length >= 3, "Hoy y Todas las tareas, con el mismo renglón");
+  });
+  prueba("nucleo-59: lo de la escuela que ya marcó un adulto no vuelve, y cada renglón sabe de qué ficha es", () => {
+    const r = { programadas: [{ id: "2026-12-23_a", fecha: "2026-12-23", alias: "Ana", titulo: "Muros", fichaId: "muros" }], porRevisar: [{ id: "t1", fecha: "2026-12-22", alias: "Ana", titulo: "Mapa", fichaId: "mapa" }] };
+    const o = { uid: "u", hoy: "2026-12-23", escuela: "https://e/" }, l = N59.escuelaComoItems(r, o);
+    assert.deepEqual(l.map((i) => [i.id, i.fichaId]), [["es:2026-12-23_a", "muros"], ["esr:t1", "mapa"]]);
+    assert.deepEqual(N59.escuelaComoItems(r, { ...o, anotado: { "es:2026-12-23_a": { hecho: true }, "esr:t1": { nota: "x" } } }).map((i) => i.id), ["esr:t1"]);
   });
   prueba("simple: el tilde pasa por la cuenta de siempre (lo que se repite no se cierra) y la agenda por guardarEnAgenda", () => {
     assert.match(sp, /S\.app\.hechaTarea\(t\.id\)/); assert.ok(!/hecho: true/.test(sp) && !/hecho: true/.test(sj));
