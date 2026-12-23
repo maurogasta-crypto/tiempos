@@ -766,8 +766,9 @@ prueba("Casa Verde entra SÓLO por su conector, y sólo con lo que el conector o
       assert.ok(!t.includes("CASA_VERDE + \"" + interno), f + " importa " + interno + " de Casa Verde por adentro");
     }
   }
+  assert.ok(!/CV\.mod\.(?:setDoc|updateDoc|addDoc|deleteDoc)|\bM\.(?:setDoc|updateDoc|addDoc|deleteDoc)/.test(fs.readFileSync("casaverde.js", "utf8")), "casaverde.js escribe allá sólo por el contrato");
   const usa = (k) => new Set(todos.flatMap(([, t]) => [...t.matchAll(new RegExp("CV\\." + k + "\\.(\\w+)", "g"))].map((m) => m[1])));
-  const usaCore = usa("Core"), usaCV2 = usa("CV2");
+  const usaCore = usa("Core"), usaCV2 = usa("CV2"), usaDia = usa("Dia");
   // y también «const CV2 = CV.CV2; … CV2.algo»
   for (const [, t] of todos) if (/const CV2 = CV(?: && CV)?\.CV2/.test(t)) for (const m of t.matchAll(/\bCV2\.(\w+)/g)) usaCV2.add(m[1]);
   const cv = path.join("..", "casaverdecanas", "interno", "conector-1.js");
@@ -775,6 +776,8 @@ prueba("Casa Verde entra SÓLO por su conector, y sólo con lo que el conector o
   const con = fs.readFileSync(cv, "utf8");
   const ofrece = (k) => JSON.parse(con.match(new RegExp(k + ": Object\\.freeze\\((\\[[^\\]]*\\])"))[1].replace(/'/g, '"'));
   for (const n of usaCore) assert.ok(ofrece("Core").includes(n), "Core." + n + " no está en el conector");
+  for (const n of usaDia) assert.ok(ofrece("Dia").includes(n), "Dia." + n + " no está en el conector");
+  assert.ok(usaDia.size >= 6);
   for (const n of usaCV2) assert.ok(ofrece("CV2").includes(n), "CV2." + n + " no está en el conector");
 });
 prueba("la dirección del servidor no está escrita en ninguna pantalla: va por servidor-1.js de datos (init-6)", () => {
@@ -2349,7 +2352,7 @@ prueba("hoy.js: ficha con «Proyecto», chips de proyecto y el alta que hereda e
   assert.match(hoy, /data-a="proyecto"/);
   assert.match(hoy, /tiempos:proyecto/);
   assert.match(hoy, /it\.proyecto = filtroProy/);
-  assert.match(hoy, /materializarHoy\(todos\(\), E\.yo\.uid, E\.hoy, \{ cuentas: cuentas\(\) \}\)/);
+  assert.match(hoy, /materializarHoy\(\[\.\.\.todos\(\), \.\.\.proximosCV\(\)\], E\.yo\.uid, E\.hoy, \{ cuentas: cuentas\(\) \}\)/);
   const pr = fs.readFileSync(path.join(import.meta.dirname, "proyecto.js"), "utf8");
   assert.match(pr, /data-p-item/);
   assert.match(pr, /itemsDeProyecto/);
@@ -2402,7 +2405,7 @@ prueba("hoy-4 / hoy-5: la lista junta ítems y tareas, tildar escribe donde est�
   assert.match(hoy, /tareasComoItems\(E\.tareas, cuentas\(\), E\.yo\.uid, E\.hoy\)/);
   assert.match(hoy, /it\.origen === "tareas" \? "tareas" : "items"/);
   assert.match(hoy, /function fichaTarea\(it\)/);
-  assert.match(hoy, /materializarHoy\(todos\(\), E\.yo\.uid, E\.hoy, \{ cuentas: cuentas\(\) \}\)/, "hoy-5: hoy/{uid} (el widget) se arma con lo mismo que muestra la pantalla");
+  assert.match(hoy, /materializarHoy\(\[\.\.\.todos\(\), \.\.\.proximosCV\(\)\], E\.yo\.uid, E\.hoy, \{ cuentas: cuentas\(\) \}\)/, "hoy-5: hoy/{uid} (el widget) se arma con lo mismo que muestra la pantalla");
   const html = fs.readFileSync(path.join(import.meta.dirname, "index.html"), "utf8");
   assert.ok(html.lastIndexOf("data-salir") > html.indexOf('id="mas-panel"') && html.includes('class="mas-pie"'), "los links y Salir viven en «Más»");
   assert.ok(!/<p class="pie">/.test(html), "ninguna pantalla lleva pie");
@@ -3021,7 +3024,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
     for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=3", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=57"/); assert.match(si, /app\.js\?v=57/); assert.match(si, /simple\.css\?v=3/);
+    assert.match(sw2, /"app\.js\?v=58"/); assert.match(si, /app\.js\?v=58/); assert.match(si, /simple\.css\?v=3/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
@@ -3038,6 +3041,40 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     const o = { uid: "u", hoy: "2026-12-23", escuela: "https://e/" }, l = N59.escuelaComoItems(r, o);
     assert.deepEqual(l.map((i) => [i.id, i.fichaId]), [["es:2026-12-23_a", "muros"], ["esr:t1", "mapa"]]);
     assert.deepEqual(N59.escuelaComoItems(r, { ...o, anotado: { "es:2026-12-23_a": { hecho: true }, "esr:t1": { nota: "x" } } }).map((i) => i.id), ["esr:t1"]);
+  });
+  const DIA = fs.existsSync("../casaverdecanas/interno/hoy-core.js") ? { ...await import("../casaverdecanas/interno/hoy-core.js"), ...await import("../casaverdecanas/interno/recorridos-core.js"), ...await import("../casaverdecanas/interno/pendientes.js") } : null;
+  if (DIA) {
+    const H = "2026-12-23", act = (id, x) => ({ id, titulo: id, alcance: "equipo", ...x });   // miércoles
+    const acts = [act("patio", { recurrenciaDias: 2, fechaInicio: "2026-12-22", parentId: "afuera" }), act("afuera", { titulo: "Afuera" }), act("loft", { reservaId: "r", fase: "entrada", fechaInicio: H }), act("filtros", { recurrenciaDias: 7, fechaInicio: "2026-12-25" }), act("suelta", {})];
+    const pedidos = [{ id: "p1", titulo: "Llaves", creadoNombre: "Beto", creadoPor: "b", para: "todos", respuestas: {} }];
+    const base = { dia: DIA, esEntrada: (a) => a.fase === "entrada", acts, pedidos, uid: "a", yo: "u", hoy: H };
+    prueba("nucleo-60: lo de Casa Verde sale en «Hoy» con lo que toca, lo pedido y lo atrasado; lo contestado en camino no", () => {
+      const l = N59.itemsDeCasaVerde(base);
+      assert.deepEqual(l.map((i) => [i.id, i.dia, i.rama, !!i.control]), [["cvp:p1", "", "", false], ["cv:patio", "2026-12-22", "Afuera", false], ["cv:loft", H, "", true]]);
+      assert.match(l[0].titulo, /^Beto te pide: Llaves/);
+      const cola = { a: { id: "patio" }, b: { id: "pedido:p1" }, c: null, creadoEn: 1 };
+      assert.deepEqual(N59.itemsDeCasaVerde({ ...base, cola, hasta: "2026-12-29" }).map((i) => i.id), ["cv:loft", "cv:filtros"]);
+    });
+    prueba("nucleo-60: el widget deja el tilde de Casa Verde en la cola con campos que la app de Android acepta; el control y los pedidos no se marcan ahí", () => {
+      const r = N59.materializarHoy(N59.itemsDeCasaVerde(base), "u", H).renglones, de = (k) => r.find((x) => x.clave === "it:" + k);
+      const a = de("cv:patio").accion, k = Object.keys(a.campos)[0];
+      assert.equal(a.coleccion + "/" + a.doc, "familia/casaverde"); assert.match(k, /^[A-Za-z_][A-Za-z0-9_]{0,60}$/); assert.deepEqual(a.campos[k], { id: "patio", uid: "u", dia: H, de: "2026-12-22", estado: "hecha" }); assert.deepEqual(a.deshacer, { [k]: null });
+      assert.equal(de("cv:patio").proyecto, "Casa Verde"); assert.equal(de("cv:loft").accion.coleccion, "hoy"); assert.equal(de("cvp:p1").accion.coleccion, "hoy");
+      assert.match(N59.claveCola("Uid-28.largo", "a-b/c".repeat(20)), /^[A-Za-z_][A-Za-z0-9_]{0,60}$/);
+    });
+    prueba("nucleo-60: los avisos los da Timón: a la mañana y a la tarde de cada día con algo, los recorridos a su hora, ya marcados para que no vayan por WhatsApp", () => {
+      const items = N59.itemsDeCasaVerde({ ...base, hasta: "2026-12-29" }), rec = DIA.agendaPara([{ id: "ronda", titulo: "Ronda", hora: "21:30", dias: [4], para: "todos" }], "a");
+      const l = N59.alertasDeCasaVerde({ items, recorridos: rec, horas: DIA.HORAS, uid: "u", hoy: H });
+      assert.deepEqual(l.map((a) => a.dia + " " + a.hora), [H + " 09:00", H + " 18:00", "2026-12-24 21:30", "2026-12-25 09:00", "2026-12-25 18:00"]);
+      assert.match(l[0].texto, /^Casa Verde hoy: patio, loft/); assert.ok(l.every((a) => a.avisada && a.uid === "u" && a.tipo === "recordatorio" && a.texto.length <= 200));
+      const c = N59.cambiosDeAlertas(l, [], H, "10:00"); assert.equal(c.poner.length, 4, "la de las 9 ya pasó");
+      const hay = [...l.slice(1), { id: "cv-u-2026-12-22-m", dia: "2026-12-22", hora: "09:00" }, { id: "cv-u-2026-12-26-m", dia: "2026-12-26", hora: "09:00" }];
+      assert.deepEqual(N59.cambiosDeAlertas(l, hay, H, "10:00"), { poner: [], sacar: ["cv-u-2026-12-22-m", "cv-u-2026-12-26-m"] });
+    });
+  }
+  prueba("casaverde-1: primero se guardan los avisos y después se le dice a Casa Verde que se calle; la cola la escribe un solo teléfono", () => {
+    const t = lee("casaverde.js"); assert.ok(t.indexOf("await b.commit()") < t.indexOf("CV.Dia.avisosPorTimon")); assert.match(t, /F\.runTransaction/); assert.match(t, /enApp\(\) && \(E\.cvTimon/);
+    assert.match(lee("app.js"), /E\.alertas = l\.filter\(\(a\) => a\.origen !== "casaverde"\)/);
   });
   prueba("simple: el tilde pasa por la cuenta de siempre (lo que se repite no se cierra) y la agenda por guardarEnAgenda", () => {
     assert.match(sp, /S\.app\.hechaTarea\(t\.id\)/); assert.ok(!/hecho: true/.test(sp) && !/hecho: true/.test(sj));

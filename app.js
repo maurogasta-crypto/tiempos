@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -124,6 +124,7 @@ import { montarGlobo, abrirConsulta } from "./sugerir.js";
 import { pintarPizarra } from "./pizarra.js";
 import { pintarInicio, publicarHoy, irAItem } from "./hoy.js";
 import * as simple from "./simple.js";
+import { alCambiarCV, escucharCV, escucharCola, traerEsperanCV } from "./casaverde.js";
 
 const SOLAPAS = ["inicio", "pizarra", "tareas", "hoy", "agenda", "chicos", "plata", "balance", "conexiones"];
 const mostrar = (id) => { for (const s of ["cargando", "entrar", "acceso", "app"]) $(s).hidden = s !== id; };
@@ -239,7 +240,7 @@ async function entrarAlaApp() {
     // Pasada la medianoche, «hoy» es otro día: sin esto, la app abierta
     // desde anoche tildaría el desayuno de ayer.
     const h = isoDe();
-    if (h !== E.hoy) { if (E.diaVisto === E.hoy) { E.diaVisto = h; escucharDia(); } E.hoy = h; publicarHoy(); pintar(); }
+    if (h !== E.hoy) { if (E.diaVisto === E.hoy) { E.diaVisto = h; escucharDia(); } E.hoy = h; publicarHoy(); alCambiarCV(); pintar(); }
   }, 1000);
 }
 
@@ -270,6 +271,7 @@ for (const b of document.querySelectorAll("[data-salir]")) b.onclick = async () 
 };
 
 /* ── La familia ───────────────────────────────────────────────────────────── */
+document.addEventListener("visibilitychange", () => { if (!document.hidden && E.cv) { alCambiarCV(); traerEsperanCV(); } });   // app-58: al volver a Timón, lo último de Casa Verde
 function escucharFamilia() {
   const c = F.collection(db, "tareas");
   let comunes = [], mias = [];
@@ -314,6 +316,7 @@ function escucharFamilia() {
   F.onSnapshot(F.doc(db, "familia", "escuela"), (d) => {
     E.escuelaDoc = d.exists() ? d.data() : {}; publicarHoy(); pintar();
   }, mal("lo anotado de la escuela"));
+  escucharCola();   // app-58: lo contestado de Casa Verde que todavía no se escribió allá
   // app-25 (tiempos:V11): las cuentas —lugares, vehículos y sus depósitos—.
   F.onSnapshot(F.doc(db, "familia", "cuentas"), (d) => {
     E.cuentasDoc = d.exists() ? d.data() : {}; pintar();
@@ -354,7 +357,10 @@ function escucharFamilia() {
   }, mal("tu agenda"));
   // app-13: mis alertas (recordatorios y alarmas) y la lista de deseos de los dos.
   F.onSnapshot(F.query(F.collection(db, "alertas"), F.where("uid", "==", E.yo.uid)), (s) => {
-    E.alertas = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
+    // app-58: los de Casa Verde los arma y los corrige casaverde.js; no se mezclan con los que puso la persona.
+    const l = s.docs.map((d) => ({ id: d.id, ...d.data() })), antes = E.alertasCV;
+    E.alertas = l.filter((a) => a.origen !== "casaverde"); E.alertasCV = l.filter((a) => a.origen === "casaverde");
+    if (!antes) alCambiarCV(); else pintar();
   }, mal("tus alertas"));
   F.onSnapshot(F.collection(db, "deseos"), (s) => {
     E.deseos = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
@@ -449,11 +455,13 @@ async function conectarCasaVerde() {
   const M = CV.mod;
   const p = await M.getDoc(M.doc(M.db, "usuarios", u.uid)).catch(() => null);
   E.cvNombre = (p && p.exists() && p.data().nombre) || "";
+  E.cvPerfil = (p && p.exists() && p.data()) || {};
   E.cv = { uid: u.uid, nombre: E.cvNombre };
   if (E.miembro.cvUid !== u.uid)
     await F.updateDoc(F.doc(db, "miembros", E.yo.uid), { cvUid: u.uid, actualizadoEn: F.serverTimestamp() }).catch(() => {});
   M.getDocs(M.collection(M.db, "usuarios")).then((s) => {
     E.cvNombres = Object.fromEntries(s.docs.map((d) => [d.id, d.data().nombre || ""]));
+    E.cvEquipo = s.docs.map((d) => ({ uid: d.id, ...d.data() })).filter((x) => x.activo !== false && x.nombre).map((x) => ({ uid: x.uid, nombre: x.nombre }));
   }).catch(() => {});
   M.onSnapshot(CV.Core.consultaActividades(E.cv, false), (s) => {
     const todas = s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -462,8 +470,9 @@ async function conectarCasaVerde() {
     // proyecto borrado aparecían sueltos (pasó con el cumple).
     const porId = Object.fromEntries(todas.map((a) => [a.id, a]));
     const borrada = (a) => { for (let x = a, n = 0; x && n < 30; x = porId[x.parentId], n++) if (x.eliminado) return true; return false; };
+    E.cvTodas = todas;
     E.cvActs = todas.filter((a) => !a.hecho && !borrada(a) && !CV.Core.limpiezaLatente(a));
-    pintar();
+    alCambiarCV();
   }, (e) => aviso("Casa Verde no deja leer sus tareas: " + e.message, true));
   M.onSnapshot(M.query(M.collection(M.db, "sesiones"), M.where("uid", "==", u.uid),
     M.where("estado", "==", "en_curso"), M.limit(1)), (s) => {
@@ -483,8 +492,9 @@ async function conectarCasaVerde() {
   }, () => { E.cvReservas = []; });
   // La agenda de Casa Verde es la MISMA que se ordena acá (ver agenda.js).
   M.onSnapshot(M.doc(M.db, "estado_usuario", u.uid), (d) => {
-    E.cvAgenda = (d.exists() && d.data().agenda) || {}; pintar();
+    E.cvAgenda = (d.exists() && d.data().agenda) || {}; E.cvTimon = (d.exists() && d.data().timon) || null; pintar();
   }, () => {});
+  if (CV.Dia) escucharCV();
 }
 
 async function arrancarCV(a) {

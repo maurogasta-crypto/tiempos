@@ -115,7 +115,7 @@ export function cargar({ casaVerde = true } = {}) {
       // Tiempos anda igual: sólo no hay fotos ni lectura automática.
       const { cargar: cargarCasaVerde } = await import(CASA_VERDE + CONECTOR);
       const c = await cargarCasaVerde();
-      CV = { mod: c.mod, Core: c.Core, CV2: c.CV2 };
+      CV = { mod: c.mod, Core: c.Core, CV2: c.CV2, Dia: c.Dia || null };   // Dia (23-dic-2026): lo del día; falta si todavía bajó el conector anterior
     } catch (e) {
       CV = null;
       errorCasaVerde = "No se pudo cargar Casa Verde: " + (e && e.message || e);

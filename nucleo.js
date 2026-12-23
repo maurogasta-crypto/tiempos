@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-59 (23-dic-2026: escuelaComoItems con lo ya marcado en Timón y la ficha de cada uno) · nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-60 (23-dic-2026: Casa Verde adentro de «Hoy», del widget y de los avisos) · nucleo-59 (23-dic-2026: escuelaComoItems con lo ya marcado en Timón y la ficha de cada uno) · nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -2389,7 +2389,7 @@ export function materializarHoy(items, uid, hoy, { dias = 7, tope = 70, cuentas 
       texto: String(i.titulo || "").slice(0, 160),
       espacio: i.espacio === "familia" ? "fam" : "mio",
       // nucleo-48: el NOMBRE del proyecto, ya resuelto: el widget sólo lo pinta.
-      proyecto: ((cuentas || []).find((c) => c.id === i.proyecto) || {}).nombre || null,
+      proyecto: i.origen === "casaverde" ? "Casa Verde" : ((cuentas || []).find((c) => c.id === i.proyecto) || {}).nombre || null,
       hora: cuandoItem(i, hoy) || null,
       clave: "it:" + i.id,
       // nucleo-47 (etapa 5): y cómo DESHACERLO, por si fue un dedo de más. El
@@ -2402,7 +2402,11 @@ export function materializarHoy(items, uid, hoy, { dias = 7, tope = 70, cuentas 
         ? { coleccion: "tareas", doc: String(i.tareaId), campos: cuerpoHecha(i, uid, hoy), deshacer: { limite: esISO(i.dia) ? i.dia : null, ultimaVez: i.ultimaVez || null, hechoPor: null } }
         // nucleo-55: lo de la escuela no se escribe acá ni allá desde el widget: el tilde sólo lo saca de la lista del día
         // (reescribe `desde` de hoy/{uid} con el mismo valor y la transformación del widget quita el renglón; al rearmar vuelve si sigue pendiente).
-        : i.origen === "escuela"
+        // nucleo-60: el widget no puede escribir en la base de Casa Verde: deja el tilde en la cola y Timón lo pasa al abrirse. Los pedidos y la
+        // limpieza que pide contar el inventario se contestan adentro: el tilde sólo los saca de la lista del día, como lo de la escuela.
+        : i.origen === "casaverde" && i.cvId && !i.control
+        ? { coleccion: "familia", doc: "casaverde", campos: { [claveCola(uid, i.cvId)]: { id: i.cvId, uid: String(uid), dia: hoy, de: i.dia || "", estado: "hecha" } }, deshacer: { [claveCola(uid, i.cvId)]: null } }
+        : i.origen === "escuela" || i.origen === "casaverde"
         ? { coleccion: "hoy", doc: String(uid), campos: { desde: hoy }, deshacer: { desde: hoy } }
         : i.origen === "tareas"
         ? { coleccion: "tareas", doc: String(i.tareaId), campos: { hecho: true, hechoPor: uid }, deshacer: { hecho: false, hechoPor: null } }
@@ -2600,4 +2604,47 @@ export function escuelaComoItems(r, { ninosTimon = [], patron = {}, turnos = {},
       proyecto: null, fichaId: t.fichaId || "", enlace: escuela ? escuela + "padres.html" : "" });
   }
   return out;
+}
+
+/* ── Casa Verde adentro de Timón (nucleo-60, 23-dic-2026) ────────────────────
+   Mauro: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la aplicación
+   de Timón, la aplicación de Casa Verde es un accesorio, no se tienen que superponer las notificaciones». Qué toca cada día lo dice Casa
+   Verde (`Dia.sinResponder` de su contrato); acá sólo se le da la forma de un renglón de «Hoy» y de un recordatorio del teléfono. */
+/** Dónde espera, en `familia/casaverde`, un tilde que todavía no se escribió en Casa Verde (el widget sólo puede escribir en esta base). */
+export const claveCola = (uid, id) => `t_${String(uid).slice(0, 8)}_${String(id).slice(0, 40)}`.replace(/[^A-Za-z0-9_]/g, "_");
+/** Una actividad de Casa Verde como renglón. `control`: la limpieza de una entrada, que antes pide contar el inventario allá. */
+export function itemDeActividad(a, porId = {}, esEntrada = () => false) {
+  const ruta = [];
+  for (let p = porId[a.parentId], n = 0; p && n < 6; p = porId[p.parentId], n++) ruta.unshift(p.titulo);
+  return { id: "cv:" + a.id, tipo: "tarea", origen: "casaverde", cvId: a.id, espacio: "familia", importancia: 1, hecho: false, titulo: String(a.titulo || "Sin título"),
+    dia: a.dia || "", hora: a.hora || "", rama: ruta.join(" › "), detalle: a.detalle || "", ubicacion: a.ubicacion || "", control: !!esEntrada(a) && !a.controlEntradaHecho };
+}
+/** Lo de Casa Verde hasta `hasta`: lo que espera respuesta y lo que alguien del equipo me pidió. Lo ya contestado acá y en camino no sale. */
+export function itemsDeCasaVerde({ dia, esEntrada, acts = [], pedidos = [], uid, hoy, hasta, cola = {}, yo = "" }) {
+  const van = new Set(Object.values(cola || {}).map((v) => v && v.id).filter(Boolean)), porId = Object.fromEntries(acts.map((a) => [a.id, a]));
+  return [
+    ...dia.pendientesMios(pedidos, uid, hoy).filter((p) => !van.has("pedido:" + p.id)).map((p) => ({ id: "cvp:" + p.id, tipo: "tarea", origen: "casaverde", pedido: p.id, espacio: "p-" + yo, importancia: 2, hecho: false,
+      titulo: `${p.creadoNombre || "Casa Verde"} te pide: ${p.titulo || ""}`, dia: esISO(p.vence) ? p.vence : "", hora: "", rama: "", detalle: p.texto || "", ruta: p.ruta || "" })),
+    ...dia.sinResponder(acts, uid, hasta || hoy).filter((a) => !van.has(a.id)).map((a) => itemDeActividad(a, porId, esEntrada)),
+  ];
+}
+/** Los recordatorios que Timón deja programados en el teléfono: a la mañana qué hay, a la tarde qué quedó, y los recorridos a su hora.
+ *  Siete días por adelante, así suenan aunque no se abra. `avisada` nace en true: la ronda no los manda además por WhatsApp. */
+export function alertasDeCasaVerde({ items = [], recorridos = [], horas = [[9, 0], [18, 0]], uid, hoy, dias = 7 }) {
+  const out = [], hhmm = (h, m) => String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0"), suyos = items.filter((i) => !i.pedido && i.dia);
+  const poner = (d, k, hora, texto) => out.push({ id: `cv-${uid}-${d}-${k}`, uid, tipo: "recordatorio", origen: "casaverde", dia: d, hora, texto: texto.slice(0, 200), avisada: true });
+  for (let n = 0; n < dias; n++) {
+    const d = sumarDias(hoy, n), l = suyos.filter((i) => (n ? i.dia === d : i.dia <= hoy)).map((i) => i.titulo.trim());
+    const cuales = l.length > 4 ? l.slice(0, 4).join(", ") + ` y ${l.length - 4} más` : l.join(", ");
+    if (l.length) { poner(d, "m", hhmm(...horas[0]), "Casa Verde hoy: " + cuales); poner(d, "t", hhmm(...horas[1]), "Casa Verde, ¿quedó algo sin contestar? " + cuales); }
+    const sem = new Date(d + "T12:00:00Z").getUTCDay() || 7;
+    for (const r of recorridos) if (!(r.dias || []).length || r.dias.includes(sem)) poner(d, "r" + r.id, hhmm(r.h, r.m), `Casa Verde: ${r.titulo}${r.texto ? ". " + r.texto : ""}`);
+  }
+  return out;
+}
+/** Qué hay que escribir y qué borrar para que en `alertas/` queden ésas. Lo de hoy que ya pasó de hora no se toca. */
+export function cambiosDeAlertas(quiero, hay, hoy, hora) {
+  const paso = (a) => a.dia < hoy || (a.dia === hoy && a.hora <= hora), ya = Object.fromEntries((hay || []).map((a) => [a.id, a])), ids = new Set(quiero.map((a) => a.id));
+  return { poner: quiero.filter((a) => !paso(a) && !(ya[a.id] && ya[a.id].texto === a.texto && ya[a.id].hora === a.hora)),
+    sacar: (hay || []).filter((a) => a.dia < hoy || (!ids.has(a.id) && !paso(a))).map((a) => a.id) };
 }
