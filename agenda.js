@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
+// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
 //
 // La tomamos de la agenda de Casa Verde (`interno/agenda.html`), con sus
 // mismas decisiones:
@@ -602,8 +602,19 @@ export function pintarAgenda() {
   for (const b of v.querySelectorAll("[data-cerrar-act]")) b.onclick = () => { formActividad = false; delete borrador.nueva; repintar(); };
   // agenda-13: un toque sobre cualquier pieza abre su editor; el ⠿ arrastra.
   for (const el of v.querySelectorAll("[data-abrir]")) el.onclick = () => { const c = el.dataset.abrir; editando = editando === c ? null : c; repintar(); };
+  engancharPiezas(v, piezasVistas);
+  const fa = v.querySelector("#form-actividad");
+  if (fa) { seguirBorrador(fa, "nueva"); fa.onsubmit = (ev) => { ev.preventDefault(); guardarActividad(fa); }; }
+  for (const b of v.querySelectorAll("[data-agregar-dia]")) b.onclick = () => { hoja = { dia: b.dataset.agregarDia, texto: "", cat: "personal", dudas: null }; pintarHoja(); };
+  if (hoja) pintarHoja();
+  for (const g of v.querySelectorAll("[data-agarre]")) g.addEventListener("pointerdown", (ev) => arrastrar(ev, g.dataset.agarre));
+}
+
+/* agenda-27 (23-dic-2026, el Timón simple): el editor de una pieza, enganchado igual desde la Agenda de siempre y desde
+   la semana nueva (simple.js). Una sola copia de cómo se guarda, se saca y se avisa. */
+function engancharPiezas(v, piezas) {
   for (const f of v.querySelectorAll("[data-pieza-form]")) {
-    const p = piezasVistas[f.dataset.piezaForm]; if (!p) continue;
+    const p = piezas[f.dataset.piezaForm]; if (!p) continue;
     seguirBorrador(f, p.clave);
     f.onsubmit = (ev) => { ev.preventDefault(); guardarPieza(p, f).catch(fallo); };
     f.querySelector("[data-pieza-cerrar]").onclick = () => { delete borrador[p.clave]; editando = null; repintar(); };
@@ -612,11 +623,35 @@ export function pintarAgenda() {
     f.querySelector("[data-pieza-sacar]").onclick = () => sacarPieza(p).catch(fallo);
     for (const b of f.querySelectorAll("[data-aviso-borrar]")) b.onclick = () => F.deleteDoc(F.doc(db, "alertas", b.dataset.avisoBorrar)).then(() => aviso("Aviso sacado.")).catch(fallo);
   }
-  const fa = v.querySelector("#form-actividad");
-  if (fa) { seguirBorrador(fa, "nueva"); fa.onsubmit = (ev) => { ev.preventDefault(); guardarActividad(fa); }; }
-  for (const b of v.querySelectorAll("[data-agregar-dia]")) b.onclick = () => { hoja = { dia: b.dataset.agregarDia, texto: "", cat: "personal", dudas: null }; pintarHoja(); };
-  if (hoja) pintarHoja();
-  for (const g of v.querySelectorAll("[data-agarre]")) g.addEventListener("pointerdown", (ev) => arrastrar(ev, g.dataset.agarre));
+}
+/** Las piezas de una semana, ya juntas y en orden: { dias: { iso: [piezas] }, atrasadas }. Las mismas de la Agenda. */
+export function semanaDeAgenda(l) {
+  const agenda = agendaUnida(), { dias: ub, atrasadas } = ubicarEnSemana(candidatas(), agenda, E.hoy, l), dias = {};
+  for (const d of semanaISO(l)) { const p = piezasDelDia(d, ub[d], agenda); dias[d] = [...p.manana, ...p.tarde, ...p.noche]; }
+  return { dias, atrasadas: atrasadas.map((x) => ({ ...x, clase: "tarea", sub: NOMBRE_CAT(x.cat) })) };
+}
+export const piezaAbierta = () => editando;
+export function abrirPieza(clave) { editando = clave; if (clave) { const d = diaDePieza(clave); if (d) lunes = lunesDe(d); } }
+/** El editor de una pieza en `v` (el mismo formulario de la Agenda). */
+export function montarPieza(v, p) { v.innerHTML = editorPieza(p); engancharPiezas(v, { [p.clave]: p }); }
+/** La ficha de una actividad mía (qué, cuándo, dónde y qué es), con datos ya puestos. */
+export function abrirActividad(datos = null) { formActividad = !!datos; if (datos) borrador.nueva = { ...datos }; else delete borrador.nueva; }
+export const actividadAbierta = () => formActividad;
+export function montarActividad(v) {
+  v.innerHTML = formActividadHTML();
+  const f = v.querySelector("#form-actividad");
+  seguirBorrador(f, "nueva"); f.onsubmit = (ev) => { ev.preventDefault(); guardarActividad(f); };
+  f.querySelector("[data-cerrar-act]").onclick = () => { abrirActividad(null); repintar(); };
+}
+/** Lo que se acuerda y no se arrastra: los bloques de tiempo que tocan un día. */
+export const acuerdosDelDia = (d) => bloquesDelDia(d);
+export const avisosDe = (clave) => alertasDe(clave);
+/** Un aviso nuevo sobre algo, `antes` minutos antes (agenda-14). Devuelve lo que hay que decir. */
+export async function avisarmeDe(clave, { dia, hora = "", antes = 60, titulo, tipo = "recordatorio" }) {
+  const n = horaDelAviso(dia, hora, antes);
+  if (!n) return "";
+  await F.addDoc(F.collection(db, "alertas"), { uid: E.yo.uid, tipo, texto: String(titulo).slice(0, 200), ...n, antes, sobre: clave, ...deEvento(clave), avisada: false, creadoEn: F.serverTimestamp() });
+  return `Te avisa el ${n.dia.split("-").reverse().slice(0, 2).join("/")} a las ${n.hora}.`;
 }
 
 function marcasChicos(chicos) {

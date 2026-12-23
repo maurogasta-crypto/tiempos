@@ -2,8 +2,8 @@
 // si cambia un archivo de SHELL, sube VERSION (si no, los teléfonos sirven
 // una mezcla de viejo y nuevo). Los DATOS no pasan por acá: van por la caché
 // persistente de Firestore.
-const VERSION = "tiempos-106";
-const SHELL = ["./", "index.html", "app.js?v=53", "estado.js", "agenda.js", "familia.js", "compras.js", "plata.js", "balance.js", "sugerir.js", "propone.js", "deseos.js", "pizarra.js", "lugares.js", "proyecto.js", "explorar.js", "finanzas.js", "extractos.js", "proyectos.js", "cifras.js", "costo.js", "costo-datos.js", "costo-vida.html", "global.js", "conexiones.js", "hoy.js", "puntos.js", "escuela.js", "nucleo.js", "firebase-init.js", "estilos.css?v=49", "manifest.json"];
+const VERSION = "tiempos-107";
+const SHELL = ["./", "index.html", "app.js?v=54", "estado.js", "agenda.js", "familia.js", "compras.js", "plata.js", "balance.js", "sugerir.js", "propone.js", "deseos.js", "pizarra.js", "lugares.js", "proyecto.js", "explorar.js", "finanzas.js", "extractos.js", "proyectos.js", "cifras.js", "costo.js", "costo-datos.js", "costo-vida.html", "global.js", "conexiones.js", "hoy.js", "puntos.js", "escuela.js", "nucleo.js", "firebase-init.js", "estilos.css?v=49", "simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=1", "figtree.woff2", "manifest.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// familia.js — Lo de la casa que ven los dos. Sello: familia-9 (12-dic-2026: Chicos en tres partes —Hoy, Calendario, Acuerdos—) · familia-8
+// familia.js — Lo de la casa que ven los dos. Sello: familia-10 (23-dic-2026: tildar y agregar una rutina se exportan) · familia-9 (12-dic-2026: Chicos en tres partes —Hoy, Calendario, Acuerdos—) · familia-8
 //
 // familia-8 (1-dic-2026): arriba de Chicos, la tarjeta de Casa de Puntos (`puntos.js`): lo que hacen los chicos hoy en su app.
 //
@@ -54,6 +54,16 @@ export function escucharDia() {
   }, (e) => aviso("No se pudo leer el día: " + (e.code || e.message), true));
 }
 
+/* familia-11 (23-dic-2026, el Timón simple): lo del día y sus tildes, para dibujarlos en otra pantalla sin copiar la escritura. */
+export const hechosDelDia = () => dia.hechos;
+export function tildarRutina(id, si) {
+  const antes = dia.hechos[id] || {};
+  return guardarDia({ hechos: { [id]: si
+    ? { ...antes, hecho: true, por: E.yo.uid, nombre: E.miembro.nombre || "", hora: E.diaVisto === E.hoy ? new Date().toTimeString().slice(0, 5) : "" }
+    : (antes.nota ? { nota: antes.nota, hecho: false } : F.deleteField()) } });
+}
+export const agregarRutina = (nombre, grupo) => guardarConfig({ cotidianasExtra: { [idNuevo("c")]: { nombre: nombre.slice(0, 60), grupo, orden: Date.now() } } });
+export const verParteChicos = (k) => { if (k in PARTES_CHICOS) parteC = k; };
 const guardarDia = (datos) =>
   F.setDoc(F.doc(db, "dias", E.diaVisto), { ...datos, actualizadoEn: F.serverTimestamp() }, { merge: true }).catch(fallo);
 
@@ -97,12 +107,7 @@ export function pintarHoy() {
     escucharDia(); repintar();
   };
   for (const c of v.querySelectorAll("[data-c]")) c.onchange = () => {
-    const id = c.dataset.c, antes = dia.hechos[id] || {};
-    const hora = new Date().toTimeString().slice(0, 5);
-    // Destildar no borra la observación: se escribió por algo.
-    guardarDia({ hechos: { [id]: c.checked
-      ? { ...antes, hecho: true, por: E.yo.uid, nombre: E.miembro.nombre || "", hora: iso === E.hoy ? hora : "" }
-      : (antes.nota ? { nota: antes.nota, hecho: false } : F.deleteField()) } });
+    tildarRutina(c.dataset.c, c.checked);   // destildar no borra la observación: se escribió por algo
   };
   for (const b of v.querySelectorAll("[data-abrir-nota]")) b.onclick = () => {
     notasAbiertas.add(b.dataset.abrirNota); repintar();
@@ -117,7 +122,7 @@ export function pintarHoy() {
   for (const f of v.querySelectorAll("[data-agregar-cot]")) f.onsubmit = (ev) => {
     ev.preventDefault();
     const nombre = f.nombre.value.trim(); if (!nombre) return;
-    guardarConfig({ cotidianasExtra: { [idNuevo("c")]: { nombre: nombre.slice(0, 60), grupo: f.dataset.agregarCot, orden: Date.now() } } });
+    agregarRutina(nombre, f.dataset.agregarCot);
   };
   for (const b of v.querySelectorAll("[data-quitar-cot]")) b.onclick = () => {
     const c = lista.find((x) => x.id === b.dataset.quitarCot);

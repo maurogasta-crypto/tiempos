@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// puntos.js — Casa de Puntos dentro de Timón (la solapa Chicos). Sello: puntos-2 (12-dic-2026: propuestasPuntos y decidirPuntos, para Hoy y la Agenda; sesionPuntos y entrarPuntos, para Conexiones) · puntos-1
+// puntos.js — Casa de Puntos dentro de Timón (la solapa Chicos). Sello: puntos-3 (23-dic-2026: resumenPuntos se exporta) · puntos-2 (12-dic-2026: propuestasPuntos y decidirPuntos, para Hoy y la Agenda; sesionPuntos y entrarPuntos, para Conexiones) · puntos-1
 //
 // puntos-1 (1-dic-2026, Mauro: «conectá Timón con Casa de Puntos»). Lo que hacen los chicos HOY en su app de puntos, en vivo:
 // los puntos de cada uno, qué marcaron, la tele, si hoy se juega y qué premio alcanzan; las actividades que PROPUSIERON, para
@@ -56,6 +56,8 @@ export async function entrarPuntos(mail, clave) { arrancar(); const api = P.api 
 
 /* hoy-9 / agenda-26: lo que los chicos proponen, para decidirlo desde «Hoy» y la Agenda (la misma api que la tarjeta de Chicos). */
 export const propuestasPuntos = () => { arrancar(); return (P.estado === "listo" && P.r && P.r.propuestas) || []; };
+/** puntos-3 (el Timón simple): lo de hoy de cada chico, el juego y la tele, tal como lo da el contrato; null si no hay sesión. */
+export const resumenPuntos = () => { arrancar(); return P.estado === "listo" ? P.r : null; };
 export function decidirPuntos(id, aprobar, pts = 0) {
   if (!P.api) return Promise.reject(new Error("Casa de Puntos no está conectada."));
   return aprobar ? P.api.aprobar(id, pts ? { pts } : {}) : P.api.rechazar(id);

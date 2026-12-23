@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// finanzas.js — Fijos, el año y el reparto, adentro de Plata. Sello: finanzas-7 (12-dic-2026: el «Mes por mes» arriba del Año) · finanzas-6
+// finanzas.js — Fijos, el año y el reparto, adentro de Plata. Sello: finanzas-8 (23-dic-2026: «Registrar el pago» anda también sin la sesión de Casa Verde) · finanzas-7 (12-dic-2026: el «Mes por mes» arriba del Año) · finanzas-6
 //
 // app-19 (8-oct-2026, tiempos:V9). Mauro, con la captura de su planilla
 // «Gastos Uruguay»: «la misma idea que en Casa Verde pero para las finanzas
@@ -108,7 +108,8 @@ function engancharPago(fp) {
     pago.leyendo = false; repintar();
   };
   for (const inp of fp.querySelectorAll("[data-foto-fijo]")) inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) leer(f); };
-  fp.querySelector("[data-leer-fijo]").onclick = () => leer(null);
+  // finanzas-8: sin la sesión de Casa Verde ese botón no está, y al no encontrarlo «Registrar el pago» quedaba sin enganchar.
+  const bLeer = fp.querySelector("[data-leer-fijo]"); if (bLeer) bLeer.onclick = () => leer(null);
   fp.onsubmit = async (ev) => {
     ev.preventDefault();
     guardarBorrador();

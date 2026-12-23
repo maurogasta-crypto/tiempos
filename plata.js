@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// plata.js — Lo disponible y los gastos de la familia. Sello: plata-25 (13-dic-2026: «Costo de vida» avisa si entraron datos nuevos) · plata-24 (13-dic-2026: «Costo de vida» detrás de «Más…») · plata-23 (12-dic-2026: una fila corta —Día a día, Año, Mes, Global, Cuentas— y el resto detrás de «Más…»; la solapa «Mes») · plata-22 (12-dic-2026: solapa «Global», los costos de Uruguay, Brasil y Argentina por moneda; «Año» antes que «Proyectos») · plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
+// plata.js — Lo disponible y los gastos de la familia. Sello: plata-26 (23-dic-2026: anotar, aprobar y descartar se exportan; los deseos ya no salen en «Por aprobar») · plata-25 (13-dic-2026: «Costo de vida» avisa si entraron datos nuevos) · plata-24 (13-dic-2026: «Costo de vida» detrás de «Más…») · plata-23 (12-dic-2026: una fila corta —Día a día, Año, Mes, Global, Cuentas— y el resto detrás de «Más…»; la solapa «Mes») · plata-22 (12-dic-2026: solapa «Global», los costos de Uruguay, Brasil y Argentina por moneda; «Año» antes que «Proyectos») · plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
 //
 // Pedido de Mauro, 29-sep-2026: «una parte donde se ingrese el dinero
 // disponible y se registren los gastos, usando los mismos recursos que tiene
@@ -70,7 +70,7 @@
 import { db, F, CV, servidor } from "./firebase-init.js";
 import { esc, MONEDAS, CATEGORIAS, validarMovimiento, disponible, automaticosPendientes,
          leerSugerencia, esISO, MESES, TIPOS, MEDIOS_PAGO, imagenNuestra } from "./nucleo.js";
-import { E, $, aviso, repintar, nombreDe, personas, fallo, confirmarGuardado } from "./estado.js";
+import { E, $, aviso, ganchos, repintar, nombreDe, personas, fallo, confirmarGuardado } from "./estado.js";
 import { cuentasDe, idsDeCuenta, balanceDe, CLASES_CUENTA, idNuevo, balanceDelMes, firmaBalance, estadoCierre, trimestreDe } from "./nucleo.js";
 import { pedirAnalisis, mandarReporte } from "./sugerir.js";
 import { pintarFijos, pintarAnio, pintarReparto, pintarTrimestre } from "./finanzas.js";
@@ -131,7 +131,7 @@ export async function abrirGasto(imagen = "", cuenta = "") {
   // proyecto-1: desde la pantalla de un proyecto, el gasto ya lleva su cuenta.
   form = { tipo: "salio", datos: { categoria: "", ...(cuenta ? { cuenta } : {}) } };
   const b = document.querySelector('[data-solapa="plata"]');
-  if (b) b.click(); else repintar();
+  if (ganchos.verMovimientos) ganchos.verMovimientos(); else if (b) b.click(); else repintar();
   setTimeout(() => { const f = $("form-mov"); if (f) f.scrollIntoView({ block: "start" }); }, 80);
   // La foto de una factura compartida desde la Pizarra ya viene subida; se
   // baja para que la lea la IA. Sólo de nuestra cuenta de Cloudinary.
@@ -142,6 +142,43 @@ export async function abrirGasto(imagen = "", cuenta = "") {
     } catch (e) { aviso("No pude traer la foto: cargala de nuevo acá.", true); }
   }
 }
+
+/* plata-25 (23-dic-2026, el Timón simple): elegir qué parte de Plata se dibuja, y abrir la ficha con datos ya puestos. */
+export function verPlata(k, mes = "") { if (k in SUBS) sub = k; if (/^\d{4}-\d{2}$/.test(mes)) mesVisto = mes; }
+export function abrirMovimiento({ tipo = "salio", datos = {}, archivo = null } = {}) {
+  sub = "dia"; form = { tipo, datos: { categoria: tipo === "entro" ? "ingreso" : "", ...datos } };
+  if (ganchos.verMovimientos) ganchos.verMovimientos(); else repintar();
+  if (archivo) return leerFoto(archivo);
+}
+/** Lo que propone el agente sobre plata, tareas y actividades (lo de `propone.js` va aparte). */
+export const propuestasDePlata = () => (E.propuestas || []).filter((p) => p.estado === "pendiente" && ["gasto", "tarea", "evento"].includes(p.clase));
+/** Aprobar un gasto propuesto TAL CUAL. "" = hecho; si le falta algo, dice qué (y se completa a mano). */
+export async function aprobarGasto(id) {
+  const p = (E.propuestas || []).find((x) => x.id === id); if (!p) return "";
+  const x = p.datos || {}, d = { monto: Math.round(Number(x.monto) * 100) / 100, moneda: x.moneda, fecha: x.fecha, categoria: x.categoria,
+    comercio: String(x.comercio || "").trim(), detalle: String(x.detalle || "").trim(), uid: x.uid || E.yo.uid, cuenta: x.cuenta || "", para: x.para || "" };
+  const err = validarMovimiento({ ...d, tipo: (CATEGORIAS[d.categoria] || {}).tipo });
+  if (err.length) return err.join("; ");
+  const r = await F.addDoc(F.collection(db, "movimientos"), { ...d, comprobanteUrl: null, automatico: null,
+    origen: "propuesta", propuestaId: id, creadoPor: E.yo.uid, creadoEn: F.serverTimestamp() });
+  await decidir(id, "aprobada", r.id);
+  return "";
+}
+/** Un gasto escrito en «＋ Anotar»: la misma forma y la misma validación que la ficha. "" = guardado. */
+export async function anotarGasto(x) {
+  const d = { monto: x.monto, moneda: x.moneda, fecha: x.fecha || E.hoy, categoria: x.categoria, comercio: String(x.que || "").slice(0, 80), detalle: "", uid: E.yo.uid, cuenta: "", para: "" };
+  const err = validarMovimiento({ ...d, tipo: "salio" });
+  if (err.length) return err.join("; ");
+  const ok = await confirmarGuardado(F.setDoc(F.doc(F.collection(db, "movimientos")), { ...d, comprobanteUrl: null, automatico: null, origen: "app",
+    creadoPor: E.yo.uid, creadoEn: F.serverTimestamp(), actualizadoEn: F.serverTimestamp() }));
+  if (!ok) aviso("Guardado en el teléfono: se sube solo cuando haya señal.");
+  return "";
+}
+export const descartarPropuesta = (id) => decidir(id, "descartada");
+/** El pago automático de este mes: se registra (con el monto dado) o «este mes no». */
+export const pagarAutomatico = (r, monto = Number(r.monto)) => F.addDoc(F.collection(db, "movimientos"), { monto: Math.round(monto * 100) / 100, moneda: r.moneda, fecha: r.fecha, categoria: r.categoria || "casa",
+  comercio: r.titulo || "", detalle: "pago automático", uid: E.yo.uid, automatico: r.id, comprobanteUrl: null, origen: "automatico", creadoPor: E.yo.uid, creadoEn: F.serverTimestamp() });
+export const saltarAutomatico = (id) => F.updateDoc(F.doc(db, "recurrentes", id), { saltados: F.arrayUnion(E.hoy.slice(0, 7)) });
 
 export function pintarPlata() {
   const v = $("v-plata");
@@ -177,7 +214,7 @@ export function pintarPlata() {
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   const total = disponible(movs);
   const mes = disponible(movs, { desde: mesVisto + "-01", hasta: mesVisto + "-31" });
-  const props = (E.propuestas || []).filter((p) => p.estado === "pendiente" && p.clase !== "agenda" && p.clase !== "consulta" && p.clase !== "analisis");   // plata-3: ésas van en Pizarra (app-16)
+  const props = propuestasDePlata();   // plata-3: las otras (agenda, consultas, análisis y, desde plata-26, los deseos) se deciden en su lugar
   const autos = automaticosPendientes(E.recurrentes, movs, E.hoy);
 
   let h = nav;
@@ -501,12 +538,10 @@ function enganchar(v, autos) {
     const r = autos.find((x) => x.id === b.dataset.autoOk);
     const monto = Math.round(Number(v.querySelector(`[data-auto-monto="${r.id}"]`).value) * 100) / 100;
     if (!(monto > 0)) return aviso("Poné el monto que se pagó.", true);
-    F.addDoc(F.collection(db, "movimientos"), { monto, moneda: r.moneda, fecha: r.fecha, categoria: r.categoria || "casa",
-      comercio: r.titulo || "", detalle: "pago automático", uid: E.yo.uid, automatico: r.id, comprobanteUrl: null,
-      origen: "automatico", creadoPor: E.yo.uid, creadoEn: F.serverTimestamp() }).then(() => aviso("Registrado.")).catch(fallo);
+    pagarAutomatico(r, monto).then(() => aviso("Registrado.")).catch(fallo);
   });
   todos("[data-auto-no]", (b) => b.onclick = () =>
-    F.updateDoc(F.doc(db, "recurrentes", b.dataset.autoNo), { saltados: F.arrayUnion(E.hoy.slice(0, 7)) }).catch(fallo));
+    saltarAutomatico(b.dataset.autoNo).catch(fallo));
   todos("[data-rec-pausa]", (b) => b.onclick = () => {
     const r = E.recurrentes.find((x) => x.id === b.dataset.recPausa);
     F.updateDoc(F.doc(db, "recurrentes", r.id), { activo: r.activo === false }).catch(fallo);

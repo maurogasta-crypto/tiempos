@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // sugerir.js — El globo flotante: preguntarle a la IA, una sugerencia o una
-// falla. Sello: sugerir-26 (2-dic-2026: capturas de pantalla o fotos, hasta tres, en la sugerencia y en la falla; se suben al mandar); sugerir-25 (22-nov-2026: el ❓ vive en «Más», no flota: el ＋ de Tareas es el único botón redondo)
+// falla. Sello: sugerir-27 (23-dic-2026: abrirHoja se exporta) · sugerir-26 (2-dic-2026: capturas de pantalla o fotos, hasta tres, en la sugerencia y en la falla; se suben al mandar); sugerir-25 (22-nov-2026: el ❓ vive en «Más», no flota: el ＋ de Tareas es el único botón redondo)
 //
 // Pedido de Mauro, 29-sep-2026: «un cuadro flotante con una sugerencia que
 // llegue al chat para que sea tomado en las rutinas diarias, como en los
@@ -309,6 +309,8 @@ async function hacerPregunta(texto) {
   preguntando = false; pintarHoja();
 }
 
+/** Abrir la hoja en un modo: "consulta" (preguntar), "pedido" (una sugerencia) o "falla". */
+export function abrirHoja(m) { if (m in MODOS) modo = m; abierta = true; escucharMios(); pintarHoja(); }
 /* Abrir el globo con una pregunta ya escrita: la que se dictó en la app del
    teléfono (`?dictar=`) o en la Pizarra de Tiempos. Se pregunta sola. */
 export function abrirConsulta(texto) {

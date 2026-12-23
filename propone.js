@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// propone.js — Lo que Claude propone para TU agenda, en Pizarra (desde app-16). Sello: propone-9
+// propone.js — Lo que Claude propone para TU agenda, en Pizarra (desde app-16). Sello: propone-10 (23-dic-2026: aceptar, responder y decidir se exportan) · propone-9
 //
 // 5-oct-2026, pedido de Mauro: que lo dictado (o la captura de un flyer)
 // vuelva «en la misma interfaz, para que el usuario dé ok». Claude lo
@@ -133,7 +133,7 @@ export function tarjetasPropone(v) {
 const leer = (f) => ({ titulo: f.titulo.value.trim(), dia: f.dia.value, lugar: f.lugar.value.trim(), hi: f.hi.value, hf: f.hf.value,
   tipo: (f.querySelector('[name="tipo"]:checked') || {}).value || "", recordar: f.recordar.checked });
 
-async function decidir(id, estado, resultadoId = null) {
+export async function decidir(id, estado, resultadoId = null) {
   delete editando[id];
   await F.updateDoc(F.doc(db, "propuestas", id), { estado, decididoPor: E.yo.uid, decididoEn: F.serverTimestamp(), resultadoId });
 }
@@ -156,7 +156,7 @@ export async function agendarMio(datos, extra = {}) {
   return nuevo;
 }
 
-async function aceptarAgenda(id, corregido) {
+export async function aceptarAgenda(id, corregido) {
   const p = (E.propuestas || []).find((x) => x.id === id); if (!p) return;
   const nuevo = await agendarMio({ ...(p.datos || {}), ...corregido }, { propuesta: id });
   if (!nuevo) return;
@@ -165,7 +165,7 @@ async function aceptarAgenda(id, corregido) {
 }
 
 /* La respuesta vuelve a Claude como un pedido: así la lee en vivo o en la ronda. */
-async function responder(id, texto) {
+export async function responder(id, texto) {
   if (!texto) return aviso("Escribí algo, o tocá «Ahora no».", true);
   const p = (E.propuestas || []).find((x) => x.id === id); if (!p) return;
   await mandarReporte({ texto: `Respuesta a «${String((p.datos || {}).pregunta || "").slice(0, 200)}»: ${texto}`, agenda: true, respondeA: id });
@@ -184,7 +184,7 @@ const nombreMiembro = (uid) => ((E.miembros || []).find((m) => m.id === uid) || 
    que vienen (hoy y las dos semanas siguientes), y cada una se cambia de día
    y hora o se saca. Una alerta es de su dueño: la regla deja editarla sólo a él. */
 let editandoAlerta = null;
-export function alertasYDeseos(v) {
+export function alertasYDeseos(v, { soloAlertas = false } = {}) {
   const hasta = sumarDias(E.hoy, 14);
   const vienen = (E.alertas || []).filter((a) => a.dia >= E.hoy && a.dia <= hasta)
     .sort((a, b) => String(a.dia).localeCompare(String(b.dia)) || String(a.hora).localeCompare(String(b.hora)));
@@ -210,6 +210,7 @@ export function alertasYDeseos(v) {
       F.updateDoc(F.doc(db, "alertas", f.dataset.alertaForm), { dia: f.dia.value, hora: f.hora.value, avisada: false }).then(repintar).catch(fallo);
     };
   }
+  if (soloAlertas) return;                         // propone-10: la pantalla «Recordatorios» del Timón simple
   // Los deseos tienen su módulo desde deseos-1: lo de hoy arriba, la lista
   // entera para editar abajo.
   const hoyDeseos = htmlPosibles(E.hoy, "⭐ Hoy se puede");

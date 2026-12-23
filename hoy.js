@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
+// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
 //
 // Plan «Timón», etapa 4 (16-nov-2026; prototipo aprobado por Mauro ese día):
 // «Hoy» junta lo de todos los espacios de la persona en UNA lista —tildás,
@@ -55,7 +55,7 @@ const lasTareas = () => tareasComoItems(E.tareas, cuentas(), E.yo.uid, E.hoy);
 /* hoy-8: lo de la escuela que me toca por el calendario de los chicos (escuelaComoItems; de sólo lectura, sin copiar). */
 const deLaEscuela = () => { arrancarEscuela(); return escuelaComoItems(resumenEscuela(), { ninosTimon: E.familia.ninos, patron: E.familia.patron, turnos: E.turnos, uid: E.yo.uid, hoy: E.hoy, escuela: ESCUELA }); };
 ganchos.alCambiarEscuela = () => publicarHoy();
-const todos = () => [...misItems(), ...lasTareas(), ...deLaEscuela()];
+export const todos = () => [...misItems(), ...lasTareas(), ...deLaEscuela()];
 const visibles = () => todos().filter(delProyecto);
 const FOCO = 5;            // lo primero de la lista es el foco del día; el resto espera
 let verTodo = false;
@@ -67,6 +67,20 @@ function fichaEscuela(it) {
     <div class="botones">${it.enlace ? `<a class="mini" href="${esc(it.enlace)}" target="_blank" rel="noopener">${it.id.startsWith("esr:") ? "Ir a Revisión" : "Abrir la guía"}</a>` : ""}<button type="button" class="mini" data-a="chicos">Ver en Chicos</button></div>`;
   d.querySelector('[data-a="chicos"]').onclick = () => ganchos.irAChicos && ganchos.irAChicos();
   return d;
+}
+
+/* hoy-10: el tilde de un renglón, para «Hoy» de siempre y para el Timón simple. Devuelve lo que hay que decir ("" = nada). */
+export async function tildar(it) {
+  // hoy-8: lo de la escuela se hace allá (el chico entrega, el adulto revisa): el botón abre la guía o la revisión.
+  if (it.origen === "escuela") { if (it.enlace) window.open(it.enlace, "_blank", "noopener"); return ""; }
+  // hoy-6: la tarea que se repite no se cierra: vuelve sola en su próxima vez.
+  if (it.origen === "tareas" && it.repite && !it.hecho) {
+    await F.updateDoc(F.doc(db, "tareas", it.tareaId), { ...cuerpoHecha(it, E.yo.uid, E.hoy), actualizadoEn: F.serverTimestamp() });
+    return avisoHecha(it, E.hoy);
+  }
+  const x = { hecho: !it.hecho, hechoPor: it.hecho ? null : E.yo.uid, actualizadoEn: F.serverTimestamp() };
+  await F.updateDoc(F.doc(db, it.origen === "tareas" ? "tareas" : "items", it.origen === "tareas" ? it.tareaId : it.id), x);
+  return "";
 }
 
 function filaItem(it) {
@@ -84,16 +98,7 @@ function filaItem(it) {
       <button class="tilde" aria-label="${it.origen === "escuela" ? "Abrir en la escuela" : it.hecho ? "Volver a pendiente" : "Marcar hecha"}">${it.origen === "escuela" ? "↗" : it.hecho ? "✓" : "○"}</button>
       <button class="txt abrir" aria-expanded="${esta}">${esc(it.titulo)}${it.importancia === 2 && !it.hecho ? ` <b class="alta" title="Importante">!</b>` : ""}
         ${sub ? `<small class="gris sub">${sub}</small>` : ""}</button></div>`;
-  f.querySelector(".tilde").onclick = () => {
-    // hoy-8: lo de la escuela se hace allá (el chico entrega, el adulto revisa): el botón abre la guía o la revisión.
-    if (it.origen === "escuela") { if (it.enlace) window.open(it.enlace, "_blank", "noopener"); return; }
-    // hoy-6: la tarea que se repite no se cierra: vuelve sola en su próxima vez.
-    if (it.origen === "tareas" && it.repite && !it.hecho)
-      return F.updateDoc(F.doc(db, "tareas", it.tareaId), { ...cuerpoHecha(it, E.yo.uid, E.hoy), actualizadoEn: F.serverTimestamp() })
-        .then(() => aviso(avisoHecha(it, E.hoy))).catch(fallo);
-    const x = { hecho: !it.hecho, hechoPor: it.hecho ? null : E.yo.uid, actualizadoEn: F.serverTimestamp() };
-    F.updateDoc(F.doc(db, it.origen === "tareas" ? "tareas" : "items", it.origen === "tareas" ? it.tareaId : it.id), x).catch(fallo);
-  };
+  f.querySelector(".tilde").onclick = () => tildar(it).then((m) => m && aviso(m)).catch(fallo);
   f.querySelector(".abrir").onclick = () => { abierto = esta ? null : it.id; repintar(); };
   if (esta) f.append(it.origen === "tareas" ? fichaTarea(it) : it.origen === "escuela" ? fichaEscuela(it) : fichaItem(it));
   return f;

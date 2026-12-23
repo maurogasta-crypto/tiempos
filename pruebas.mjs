@@ -2959,6 +2959,63 @@ prueba("costo-3: el comparativo suma los fijos de Casa Verde en cada escenario, 
   assert.match(h, /if\(b==='Fijos'&&esCV\(cur,c\)\)o\.cv\+=v;else o\[b\]\+=v;/, "viviendo allá, Casa Verde no se cuenta dos veces");
 });
 
+console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
+{
+  const SN = await import("./simple-nucleo.js");
+  const lee = (f) => fs.readFileSync(path.join(import.meta.dirname, f), "utf8");
+  const sj = lee("simple.js"), sp = lee("simple-pantallas.js"), sc = lee("simple.css"), sa = lee("app.js"), si = lee("index.html"), sw2 = lee("sw.js");
+  prueba("simple-nucleo: de lo escrito sale la hora, el monto, la moneda y el tema; lo que no se entiende no se inventa", () => {
+    assert.deepEqual({ ...SN.leerConHora("Dentista de Ana, 15:00") }.hora, "15:00");
+    assert.equal(SN.leerConHora("Dentista de Ana, 15:00").titulo, "Dentista de Ana");
+    assert.ok(!SN.leerConHora("Cambiar la lamparita").hora);
+    const g = SN.leerGastoEscrito("850 en la panadería");
+    assert.equal(g.monto, 850); assert.ok(!g.moneda, "sin decirla, la moneda la pone la de siempre, no el lector");
+    assert.equal(SN.leerGastoEscrito("120 reales feria").moneda, "BRL"); assert.equal(SN.leerGastoEscrito("u$s 40 repuesto").moneda, "USD");
+    assert.equal(SN.leerGastoEscrito("1.250,50 súper").monto, 1250.5);
+    assert.ok(!SN.leerGastoEscrito("panadería").monto);
+    assert.deepEqual(SN.chicosNombrados("Dentista de Ana", [{ id: "a", nombre: "Ana" }, { id: "b", nombre: "Leo" }]), ["a"]);
+    assert.deepEqual(SN.chicosNombrados("Comprar bananas", [{ id: "a", nombre: "Ana" }]), [], "la palabra entera, no un pedazo");
+  });
+  prueba("simple-nucleo: el mes de Plata es de UNA moneda, y las otras no entran", () => {
+    const ms = [{ monto: 100, moneda: "UYU", categoria: "comida", fecha: "2026-12-02" }, { monto: 900, moneda: "UYU", categoria: "ingreso", fecha: "2026-12-03" }, { monto: 50, moneda: "BRL", categoria: "comida", fecha: "2026-12-03" }, { monto: 7, moneda: "UYU", categoria: "comida", fecha: "2026-11-03" }];
+    const r = SN.mesDePlata(ms, "2026-12", "UYU"); assert.equal(r.salio, 100); assert.equal(r.entro, 900); assert.equal(r.queda, 800);
+    assert.equal(SN.mesDePlata(ms, "2026-12", "BRL").salio, 50);
+  });
+  prueba("simple: se prende por teléfono, con ida y vuelta, y apagado no cambia nada", () => {
+    assert.match(sj, /localStorage\.setItem|guardar\(CLAVE, "1"\)/); assert.match(sj, /q\.has\("nuevo"\)/);
+    assert.match(si, /id="mas-simple"/); assert.match(sa, /\$\("mas-simple"\)\.onclick = simple\.prender/); assert.match(sp, /Volver al Timón de antes/);
+    assert.match(sc, /^#s-cab, #s-cuerpo, #s-barra, #s-hoja \{ display:none; \}/m, "apagado, lo nuevo no se ve");
+    assert.match(sa, /if \(simple\.encendido\(\)\) \{ simple\.pintar\(\)/); assert.match(sj, /if \(!prendido\) return;/);
+  });
+  prueba("simple: cada pantalla de siempre tiene su lugar, y todo destino existe", () => {
+    const pant = new Set([...sp.matchAll(/^  (\w+)(?:\(x?\) \{|: \(x?\) =>)/gm)].map((m) => m[1]));
+    for (const m of si.matchAll(/data-solapa="(\w+)"/g)) assert.ok(SN.PANTALLA_DE_SOLAPA[m[1]] && pant.has(SN.PANTALLA_DE_SOLAPA[m[1]]), "la solapa " + m[1] + " no tiene pantalla");
+    for (const m of sp.matchAll(/irA\("(\w+)"/g)) assert.ok(pant.has(m[1]), "va a «" + m[1] + "», que no existe");
+    for (const m of sp.matchAll(/\{ p: "(\w+)", n: "/g)) assert.ok(pant.has(m[1]), "«Todo» ofrece " + m[1]);
+    for (const m of sp.matchAll(/S\.ir\("(\w+)"/g)) assert.ok(pant.has(m[1]), m[1]);
+    for (const v of ["pizarra", "ahora", "inicio", "hoy", "agenda", "tareas", "chicos", "plata", "balance", "conexiones"]) assert.ok(new RegExp(`"${v}"`).test(sj), v);
+  });
+  prueba("simple: cada botón tiene quien lo atienda, y lo que se manda también", () => {
+    const h = sp.slice(sp.indexOf("export const HACER = {"));
+    for (const m of new Set([...sp.matchAll(/hace\("(\w+)"/g)].map((q) => q[1]))) assert.match(h, new RegExp(`(^|[\\s,{])(async )?${m}(:|\\()`, "m"), "nadie atiende «" + m + "»");
+    for (const m of new Set([...sp.matchAll(/data-sform="(\w+)"/g)].map((q) => q[1]))) assert.match(sp.slice(sp.indexOf("export const MANDAR")), new RegExp(`\\b${m}:`), m);
+  });
+  prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
+    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=1", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
+    assert.match(sw2, /"app\.js\?v=54"/); assert.match(si, /app\.js\?v=54/); assert.match(si, /simple\.css\?v=1/);
+    for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
+    assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
+    assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
+  });
+  prueba("simple: el tilde pasa por la cuenta de siempre (lo que se repite no se cierra) y la agenda por guardarEnAgenda", () => {
+    assert.match(sp, /S\.app\.hechaTarea\(t\.id\)/); assert.ok(!/hecho: true/.test(sp) && !/hecho: true/.test(sj));
+    assert.match(sj, /guardarEnAgenda\("f:" \+ r\.id/); assert.ok(!/"agendas"/.test(sp + sj));
+  });
+  prueba("finanzas-8 / compras-8: «Registrar el pago» anda sin Casa Verde, y el enlace al súper espera las listas", () => {
+    assert.match(lee("finanzas.js"), /if \(bLeer\) bLeer\.onclick/); assert.match(lee("compras.js"), /enSuper && !lSuper && E\.compras\.listas/);
+  });
+}
+
 await Promise.all(esperando);
 console.log(`\n  ${pasadas} pasadas, ${fallidas} fallidas\n`);
 process.exit(fallidas ? 1 : 0);

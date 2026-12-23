@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// compras.js — La lista de compras de la casa. Sello: compras-7 (18-nov: las de Casa Verde)
+// compras.js — La lista de compras de la casa. Sello: compras-8 (23-dic-2026: agregar y tildar se exportan; el enlace al modo súper espera a que lleguen las listas) · compras-7 (18-nov: las de Casa Verde)
 //
 // Pedido de Mauro, 30-sep-2026, desde el globo 💡: «Falta la lista de compras.
 // En categorías editables —súper, ferretería, o alimentos, materiales—;
@@ -139,7 +139,21 @@ function nuevaLista(nombre) {
   const id = idNuevo("l");
   abiertas.add(id);
   guardar({ [id]: { nombre: nombre.slice(0, 40), orden: Date.now(), items: {} } });
+  return id;
 }
+/* compras-8 (23-dic-2026, el Timón simple): agregar y tildar, con la misma escritura que la pantalla de siempre. */
+export const misListas = () => listasDeCompras(E.compras, E.compartidas);
+export function agregarCompra(listaId, texto, seccion = "") {
+  const it = { texto: texto.slice(0, 80), hecho: false, por: E.yo.uid, orden: Date.now(), ...(seccion ? { seccion } : {}) }, k = idNuevo("i");
+  if (!listaId) { const id = idNuevo("l"); return guardar({ [id]: { nombre: "Súper", orden: Date.now(), items: { [k]: it } } }); }
+  return escribirLista(misListas().find((l) => l.id === listaId) || { id: listaId }, { items: { [k]: it } });
+}
+// En una compartida va también el nombre: quien la abrió sin cuenta no puede leer `miembros/` para saber quién es el uid.
+export function tildarCompra(listaId, itemId, hecho) {
+  const l = misListas().find((x) => x.id === listaId) || { id: listaId };
+  return escribirLista(l, { items: { [itemId]: { hecho, por: E.yo.uid, porNombre: l.compartida ? nombreDe(E.yo.uid) : F.deleteField() } } });
+}
+export const enSuperAhora = () => enSuper;
 
 function pintarSuper(l) {
   const grupos = recorridoDeCompra(l);
@@ -176,7 +190,7 @@ export const enlaceSuper = (id, base = location.origin + location.pathname) => `
 export function pintarCompras(v) {
   const listas = listasDeCompras(E.compras, E.compartidas);
   const lSuper = enSuper && listas.find((l) => l.id === enSuper);
-  if (enSuper && !lSuper) { enSuper = null; mantenerDespierta(false); }
+  if (enSuper && !lSuper && E.compras.listas) { enSuper = null; mantenerDespierta(false); }
   let h = "";
   if (lSuper) h = pintarSuper(lSuper);
   else {
@@ -230,10 +244,7 @@ export function pintarCompras(v) {
   });
   todos("[data-item]", (c) => c.onchange = () => {
     const [lid, iid] = c.dataset.item.split("|");
-    const l = lista(lid) || { id: lid };
-    // En una compartida va también el nombre: quien la abrió sin cuenta no
-    // puede leer `miembros/` para saber quién es el uid.
-    escribirLista(l, { items: { [iid]: { hecho: c.checked, por: E.yo.uid, porNombre: l.compartida ? nombreDe(E.yo.uid) : F.deleteField() } } });
+    tildarCompra(lid, iid, c.checked);
   });
   todos("[data-cv-compra]", (c) => c.onchange = () => {
     const [actId, i] = c.dataset.cvCompra.split("|");
@@ -245,9 +256,7 @@ export function pintarCompras(v) {
   todos("[data-nuevo-item]", (f) => f.onsubmit = (ev) => {
     ev.preventDefault();
     const t = f.texto.value.trim(); if (!t) return;
-    const it = { texto: t.slice(0, 80), hecho: false, por: E.yo.uid, orden: Date.now() };
-    if (f.seccion && f.seccion.value) it.seccion = f.seccion.value;
-    escribirLista(lista(f.dataset.nuevoItem) || { id: f.dataset.nuevoItem }, { items: { [idNuevo("i")]: it } });
+    agregarCompra(f.dataset.nuevoItem, t, (f.seccion && f.seccion.value) || "");
   });
   todos("[data-sacar]", (b) => b.onclick = () => {
     const [lid, iid] = b.dataset.sacar.split("|");

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// balance.js — El balance del tiempo, los acuerdos y la auditoría. Sello: balance-5
+// balance.js — El balance del tiempo, los acuerdos y la auditoría. Sello: balance-6 (23-dic-2026: abrirFichaBalance se exporta) · balance-5
 //
 // BALANCE    cuánta carga tuvo cada uno y cuánto tiempo liberado gastó, con la
 //            regla del 29-sep (`balanceTiempo` en nucleo.js). Lo que cuenta es
@@ -30,6 +30,8 @@ import { E, $, aviso, repintar, nombreDe, personas, ninoPorId, fallo } from "./e
 let periodo = "semana";           // "semana" | "mes"
 let formBloque = false;
 let formSalida = false;
+/** balance-N (el Timón simple): abrir la pantalla con la ficha de un acuerdo o de una salida ya a la vista. */
+export function abrirFichaBalance(cual) { formBloque = cual === "acuerdo"; formSalida = cual === "salida"; }
 let pedido = 0;                   // para descartar una suma vieja que llega tarde
 
 const uids = () => personas().map((p) => p.id);
@@ -152,7 +154,7 @@ function rango() {
   const d = E.hoy.slice(0, 8) + "01"; const [a, m] = d.split("-").map(Number);
   return { desde: d, hasta: `${m === 12 ? a + 1 : a}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01` };
 }
-const fmtDias = (x) => { const n = Math.round(x * 4) / 4; return (n === 1 ? "1 día" : String(n).replace(".", ",") + " días"); };
+export const fmtDias = (x) => { const n = Math.round(x * 4) / 4; return (n === 1 ? "1 día" : String(n).replace(".", ",") + " días"); };
 // Si nunca se cargó con quién están los chicos, no se descuenta nada por
 // «no estaban»: sin el dato, se supone que estaban.
 function conChicosFn() {

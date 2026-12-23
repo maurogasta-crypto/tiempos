@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -123,6 +123,7 @@ import { pintarCompras, abrirSuper, escucharCompartidas } from "./compras.js";
 import { montarGlobo, abrirConsulta } from "./sugerir.js";
 import { pintarPizarra } from "./pizarra.js";
 import { pintarInicio, publicarHoy, irAItem } from "./hoy.js";
+import * as simple from "./simple.js";
 
 const SOLAPAS = ["inicio", "pizarra", "tareas", "hoy", "agenda", "chicos", "plata", "balance", "conexiones"];
 const mostrar = (id) => { for (const s of ["cargando", "entrar", "acceso", "app"]) $(s).hidden = s !== id; };
@@ -191,6 +192,8 @@ async function entrarAlaApp() {
   // Android —el mismo del micrófono del teclado, que sí anda— y abre Tiempos
   // con ?dictar=<texto>. Se saca de la dirección para que recargar no lo repita.
   const params = new URLSearchParams(location.search);
+  // app-54 (23-dic-2026): el Timón simple, si este teléfono lo prendió, atiende él lo que pide la dirección.
+  if (simple.encendido()) { simple.entrar(params); for (const k of [...params.keys()]) params.delete(k); }
   const superId = params.get("super");
   if (superId) {
     history.replaceState(null, "", location.pathname);
@@ -531,7 +534,9 @@ $("btn-mas").onclick = () => {
   const panel = $("mas-panel"), abrir = panel.hidden;
   panel.hidden = !abrir; $("btn-mas").setAttribute("aria-expanded", String(abrir));
 };
+$("mas-simple").onclick = simple.prender;
 for (const b of document.querySelectorAll("[data-solapa]")) b.onclick = () => {
+  if (simple.encendido()) return simple.irASolapa(b.dataset.solapa);
   E.solapa = b.dataset.solapa; E.abierta = null;
   for (const x of document.querySelectorAll("[data-solapa]")) x.setAttribute("aria-selected", String(x === b));
   cerrarMas(); marcarMas();
@@ -553,7 +558,7 @@ function pintarReloj() {
    (el otro tildó algo) borraría lo que se está tecleando. Se redibuja al
    soltar el campo. */
 let esperandoFoco = false;
-const ZONAS_EDICION = ".ficha, .dia-notas, .evento-form, .pas-ed, .chicos-ed";
+const ZONAS_EDICION = ".ficha, .dia-notas, .evento-form, .pas-ed, .chicos-ed, .s-ed";
 /* app-29 (tiempos:A25): si el foco pasa a otro elemento del MISMO formulario
    —el botón Guardar, otro campo— no se redibuja todavía: se espera a que salga
    del formulario. Redibujar en el medio del toque hacía que el Guardar cayera
@@ -575,6 +580,7 @@ function pintar() {
     return;
   }
   esperandoFoco = false;
+  if (simple.encendido()) { simple.pintar(); pintarExploracion(); pintarProyecto(); pintarFichaTarea(); return; }
   for (const s of SOLAPAS) $("v-" + s).hidden = s !== E.solapa;
   $("v-ahora").hidden = E.solapa !== "tareas";   // app-16: el reloj y lo tomado van arriba de Tareas
   $("t-arriba").hidden = E.solapa !== "tareas";  // app-29: el cuadro para agregar, lo primero de Tareas
@@ -609,6 +615,10 @@ ganchos.irAAgenda = () => irA("agenda");
 ganchos.irAPizarra = () => irA("pizarra");
 ganchos.irAChicos = () => irA("chicos");   // app-51: desde lo de la escuela en «Hoy»
 ganchos.irADeseos = () => { irA("pizarra"); setTimeout(() => { const h = document.querySelector("[data-lista-deseos]"); if (h) h.scrollIntoView({ block: "start" }); }, 60); };
+
+// app-54: lo de acá que usan las pantallas del Timón simple.
+simple.conectar({ arrancarFamilia, frenarFamilia, arrancarCV, frenarCV, hechaTarea, terminarCuidado, pintarReloj, pintarAhora, pintarTareas, pintarInicio, escucharDia,
+  esMiaCV: (a) => pasaFiltroQuien({ a }, "mio", E.yo.uid, null, E.cv && E.cv.uid) });
 
 function pintarCrono() {
   const s = E.enCursoCV || E.enCursoFam;

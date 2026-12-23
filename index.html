@@ -8,6 +8,7 @@
 <title>Timón</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="estilos.css?v=49">
+<link rel="stylesheet" href="simple.css?v=1">
 </head>
 <body>
 <header id="barra"><span class="marca">Timón</span><span id="quien" class="gris"></span></header>
@@ -58,15 +59,20 @@
       <button data-solapa="conexiones" role="tab" aria-selected="false">Conexiones</button>
       <!-- Sólo dentro de la app de Android (user agent «PizarraApp/…»): pide ?app=ajustes y la app lo atrapa. -->
       <!-- sugerir-25 (22-nov-2026): el ❓ vive acá; ya no flota sobre la pantalla. -->
+      <button id="mas-simple" type="button">Probar el Timón simple</button>
       <button id="mas-ayuda" type="button">❓ Preguntar, sugerir o avisar una falla</button>
       <button id="mas-ajustes" type="button" hidden>Ajustes de la app</button>
       <!-- estilos-33: lo que estaba al pie de todas las pantallas vive acá. -->
       <div class="mas-pie">
         <a class="link" href="https://casaverdecanas.com.br/interno/avisos.html" target="_blank" rel="noopener">Avisos de Claude por WhatsApp</a>
         <a class="link" href="https://maurogasta-crypto.github.io/datos/pizarra.html" target="_blank" rel="noopener">📲 Timón en Android (widgets y avisos)</a>
-        <span><button class="link" data-salir>Salir</button> <span class="gris">· app-47</span></span>
+        <span><button class="link" data-salir>Salir</button> <span class="gris">· app-54</span></span>
       </div>
     </div>
+    <!-- El Timón simple (simple.js, 23-dic-2026): prendido en este teléfono, su cabecera y su cuerpo van arriba; las pantallas
+         de siempre (v-…) se muestran abajo de ella cuando hacen falta. Apagado, nada de esto se ve. -->
+    <header id="s-cab"></header>
+    <div id="s-cuerpo"></div>
     <div id="crono" class="tarjeta"></div>
     <div id="cuidado" class="tarjeta chica"></div>
     <p id="cv-estado" class="gris"></p>
@@ -125,9 +131,12 @@
          consentimiento viven en «Mis avisos» de Casa Verde, porque la gente
          de Tiempos es la misma y el número cargado dos veces sería un dato en
          dos lugares. Ver protocolos/PROTOCOLO-AVISOS.md de datos. -->
+    <div id="s-pie"></div>
+    <nav id="s-barra" aria-label="Pantallas"></nav>
+    <div id="s-hoja" hidden></div>
 </section>
 </main>
-<script type="module" src="app.js?v=53"></script>
+<script type="module" src="app.js?v=54"></script>
 <script>
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
