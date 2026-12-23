@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-3 (23-dic-2026).
+// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-4 (23-dic-2026).
 // Cada pantalla es una función que devuelve lo que se ve: { titulo, sub, cuerpo } (dibujada acá), { montar(v) } (la dibuja otro
 // módulo adentro) o { clasica: "plata", pintar() } (la pantalla de siempre, con la cabecera y los colores nuevos). Nada se copió:
 // las cuentas son de nucleo.js y simple-nucleo.js, y cada escritura es la del módulo dueño (hoy, agenda, plata, compras, familia…).
@@ -104,7 +104,10 @@ const decision = (x) => `<div class="s-dec"><div class="k">${esc(x.k)}</div><div
 export const cuantasSinLeer = () => (E.sAvisos || []).filter((a) => !a.leido).length + mensajesNuevos().length;
 const visto = () => { try { return Number(localStorage.getItem("tiempos:mensajes-vistos")) || 0; } catch { return 0; } };
 const msDe = (x) => (x && x.toMillis ? x.toMillis() : 0);
-const mensajesNuevos = () => (E.sMensajes || []).filter((m) => m.de !== yo() && msDe(m.creadoEn) > visto() && (!m.para || String(m.para).startsWith(yo())));
+/* simple-pantallas-4 (Mauro, 23-dic-2026: «es muy complicado entender lo que sucede»): acá se ve sólo lo mío: lo que mandé, lo que es para mí y lo de todos.
+   Lo que Claude le escribe a otro, o lo que otro se pasa entre sus teléfonos, no aparece. Misma cuenta que `claveDeMensaje` de Conversaciones.kt (pizarra). */
+export const esMensajeMio = (m, y) => !m.para || m.de === y || String(m.para).startsWith(y + "|");
+const mensajesNuevos = () => (E.sMensajes || []).filter((m) => m.de !== yo() && msDe(m.creadoEn) > visto() && esMensajeMio(m, yo()));
 
 /* ── Lo que corre ── */
 function reloj() {
@@ -338,12 +341,13 @@ export const PANTALLAS = {
   mensajes() {
     const av = (E.sAvisos || []).slice().sort((a, b) => msDe(b.creadoEn) - msDe(a.creadoEn)), nuevos = new Set(mensajesNuevos().map((m) => m.id)), o = otro();
     const cuando = (x) => { const ms = msDe(x); if (!ms) return "recién"; const d = new Date(ms), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return `${diaEnPalabras(iso, E.hoy)}, ${d.toTimeString().slice(0, 5)}`; };
-    const ms = (E.sMensajes || []).slice().sort((a, b) => (msDe(a.creadoEn) || 9e15) - (msDe(b.creadoEn) || 9e15)).slice(-20);
-    let h = av.length ? caja("Avisos nuevos", av.map((a) => `<div class="s-msj nuevo"><div class="k">${esc(cuando(a.creadoEn))}</div><p>${esc(a.texto || "")}</p><div class="s-botones">${boton("Ya lo vi", hace("leido", a.id), "s")}</div></div>`).join("")) : "";
+    const enApp = Number((navigator.userAgent.match(/PizarraApp\/pizarra-(\d+)/) || [])[1]) >= 94;   // antes de la 94 la app no sabe abrirla
+    const ms = (E.sMensajes || []).filter((m) => esMensajeMio(m, yo())).sort((a, b) => (msDe(a.creadoEn) || 9e15) - (msDe(b.creadoEn) || 9e15)).slice(-20);
+    let h = enApp ? caja("", link("Abrir los mensajes", hace("charla")) + nota("Con voz, fotos y documentos.")) : "";
+    h += av.length ? caja("Avisos nuevos", av.map((a) => `<div class="s-msj nuevo"><div class="k">${esc(cuando(a.creadoEn))}</div><p>${esc(a.texto || "")}</p><div class="s-botones">${boton("Ya lo vi", hace("leido", a.id), "s")}</div></div>`).join("")) : "";
     h += caja("La charla", (ms.length ? ms.map((m) => `<div class="s-msj${nuevos.has(m.id) ? " nuevo" : ""}"><div class="k">${esc(m.de === yo() ? "Vos" : primerNombre(m.nombre) || corto(m.de))} · ${esc(cuando(m.creadoEn))}</div><p>${esc(m.audio ? "Mensaje de voz: se escucha en los mensajes de la app" : m.archivo ? "Archivo: " + (m.nombreArchivo || "") : m.texto || "")}</p></div>`).join("") : nota("Todavía no hay mensajes."))
       + `<form class="s-agrega s-ed" data-sform="mensaje"><input class="s-campo" name="t" maxlength="2000" aria-label="Escribir un mensaje" placeholder="Escribirle a ${esc(o ? corto(o.id) : "la familia")}"><button class="s-b">Mandar</button></form>`);
     h += nota("Claude lee la charla para ayudar a coordinar.");
-    if (/PizarraApp\//.test(navigator.userAgent)) h += caja("", link("Mensajes de voz y llamadas", hace("ajustes")));
     return { titulo: "Mensajes y avisos", sub: "Entre ustedes y Claude", cuerpo: h, alEntrar: () => { const u = Math.max(0, ...(E.sMensajes || []).map((m) => msDe(m.creadoEn))); if (u > visto()) try { localStorage.setItem("tiempos:mensajes-vistos", String(u)); } catch { /* sin memoria: igual anda */ } } };
   },
   recordatorios: () => ({ titulo: "Recordatorios", sub: "Lo que te va a avisar el teléfono", montar(v) { v.innerHTML = ""; const c = document.createElement("div"); alertasYDeseos(c, { soloAlertas: true }); if (c.children.length) v.append(c); else v.innerHTML = caja("", nota("No hay avisos en las próximas dos semanas. Se ponen desde una tarea o una actividad.")); if ((E.alertasCV || []).some((a) => a.dia >= E.hoy)) v.insertAdjacentHTML("beforeend", caja("", nota("De Casa Verde te avisa solo, a las 9 y a las 18, los días que hay algo.") + link("Ver lo de Casa Verde", irA("casaverde")))); } }),
@@ -491,7 +495,7 @@ export const HACER = {
   compra(x) { const [l, i] = x.split("|"), it = (misListas().find((q) => q.id === l) || { items: [] }).items.find((q) => q.id === i); if (it) return tildarCompra(l, i, !it.hecho); },
   compraCV: (x) => { const d = JSON.parse(x); return CV.Core.tildarCompra(d.a, d.t, d.si); },
   quitarCompradas: (id) => quitarCompradas(id), quitarCompradasCV: () => quitarCompradasCV().then(() => aviso("Quitadas de la lista.")),
-  super: (id) => { abrirSuper(id); repintar(); }, balance: (c) => { abrirFichaBalance(c); S.ir("horas"); }, ajustes: () => { location.href = location.pathname + "?app=ajustes"; },
+  super: (id) => { abrirSuper(id); repintar(); }, balance: (c) => { abrirFichaBalance(c); S.ir("horas"); }, ajustes: () => { location.href = location.pathname + "?app=ajustes"; }, charla: () => { location.href = location.pathname + "?app=mensajes"; },
   pagarFijo: (k) => { const b = document.querySelector(`#v-plata [data-pagar="${CSS.escape(k)}"]`); if (b) { b.click(); setTimeout(() => { const f = $("form-fijo"); if (f) f.scrollIntoView({ block: "center" }); }, 60); } },
   fichaEntera: (id) => { E.solapa = "tareas"; E.abierta = "f:" + id; repintar(); },
   noche: (k) => S.ponerNoche(k), antes: () => S.apagar(), salir: () => { if (confirm("¿Salir de la cuenta en este teléfono?")) document.querySelector("#app [data-salir]").click(); },

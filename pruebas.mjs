@@ -3029,6 +3029,14 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
   });
+  prueba("simple-pantallas-4: en Mensajes se ve sólo lo mío, y en la app se abre la charla de verdad", () => {
+    const src = fs.readFileSync("simple-pantallas.js", "utf8");
+    const esMensajeMio = new Function("return " + src.match(/export const esMensajeMio = (.*);/)[1])();
+    assert.equal(esMensajeMio({ de: "b" }, "a"), true, "a todos"); assert.equal(esMensajeMio({ de: "b", para: "a|*" }, "a"), true);
+    assert.equal(esMensajeMio({ de: "b", para: "a|15" }, "a"), true); assert.equal(esMensajeMio({ de: "a", para: "b|*" }, "a"), true);
+    assert.equal(esMensajeMio({ de: "claude", para: "b|15" }, "a"), false, "lo que Claude le dice a otro"); assert.equal(esMensajeMio({ de: "c", para: "ab|*" }, "a"), false);
+    assert.match(src, /\?app=mensajes/);
+  });
   prueba("simple-pantallas-2: cada pendiente se marca en el punto y despliega su detalle ahí; las direcciones se tocan y el resto va escapado", () => {
     const e = (x) => String(x).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
     assert.equal(SN.conEnlaces("Ver https://www.ejemplo.com/a/. Listo", e), 'Ver <a href="https://www.ejemplo.com/a/" target="_blank" rel="noopener">ejemplo.com/a</a>. Listo');
