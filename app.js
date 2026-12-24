@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -111,7 +111,7 @@ import { TIPOS, TIPO_CASA_VERDE, arbolOrganizado, puedeSoltar, tipoHeredado, arb
          alternarEncargado, pedir, responderPedido, pedidosPara, metasDeLaSemana,
          separarEnCurso, chicosDelDia, eventosDelDia, cuerpoHecha, avisoHecha, leerRepite, textoRepite, proximaVez,
          COLORES_TAREA, colorHeredado, estaCorriendo, idNuevo, conReloj, pasaFiltroQuien, clavesVisibles, FILTROS_QUIEN } from "./nucleo.js";
-import { E, $, aviso, ganchos, nombreDe, otro, personas, ninoPorId, fallo } from "./estado.js";
+import { E, $, aviso, ganchos, nombreDe, otro, personas, ninoPorId, fallo, explicar } from "./estado.js";
 import { pintarAgenda, irAPieza, alternarEnAgenda, estaEnAgenda, guardarEnAgenda, agendaUnida } from "./agenda.js";
 import { pintarHoy, pintarChicos, escucharDia } from "./familia.js";
 import { pintarPlata, abrirGasto } from "./plata.js";
@@ -137,10 +137,29 @@ async function arrancar() {
   F.onAuthStateChanged(auth, (u) => { E.yo = u; if (u) entrarAlaApp(); else { simple.desvestir(); mostrar("entrar"); } });
 }
 
+/* «Crear mi cuenta» (app-61, Mauro 24-dic): el mismo formulario, con otra acción. */
+let creando = false;
+function modoCrear(si) {
+  creando = si; aviso("");
+  $("entrar-titulo").textContent = si ? "Crear mi cuenta" : "Entrar";
+  $("entrar-nota").textContent = si ? "Elegí tu mail y una contraseña (6 letras o más). Después pedís acceso y te lo dan." : "Con tu mail de siempre: entra a Timón, Casa Verde, la escuela y Casa de Puntos (si usan la misma contraseña).";
+  $("btn-entrar").textContent = si ? "Crear mi cuenta" : "Entrar";
+  $("alta").textContent = si ? "Ya tengo cuenta" : "Crear mi cuenta";
+  $("clave").autocomplete = si ? "new-password" : "current-password";
+}
+$("alta").onclick = () => modoCrear(!creando);
+
 $("form-entrar").onsubmit = async (ev) => {
   ev.preventDefault();
   const mail = $("mail").value.trim(), clave = $("clave").value;
   $("btn-entrar").disabled = true; aviso("");
+  if (creando) {
+    // app-61: la cuenta sola no abre nada; entrar lleva a «Pedir acceso», y el resto se crea en Más → Conexiones.
+    try { await F.createUserWithEmailAndPassword(auth, mail, clave); $("clave").value = ""; modoCrear(false); }
+    catch (e) { aviso(e.code === "auth/email-already-in-use" ? "Ese mail ya tiene cuenta. Entrá con su contraseña, o tocá «Olvidé la contraseña»." : explicar(e), true); }
+    finally { $("btn-entrar").disabled = false; }
+    return;
+  }
   try {
     // Casa Verde PRIMERO: entrar a Tiempos dispara el armado de la pantalla,
     // y hasta app-1 eso pasaba antes de que Casa Verde terminara de entrar.
@@ -627,6 +646,7 @@ ganchos.abrirGasto = abrirGasto;
 // app-50: desde «Hoy», a la lista de deseos (Más → Pizarra), con el título a la vista.
 ganchos.irAAgenda = () => irA("agenda");
 ganchos.irAPizarra = () => irA("pizarra");
+ganchos.irAConexiones = () => irA("conexiones");
 ganchos.irAChicos = () => irA("chicos");   // app-51: desde lo de la escuela en «Hoy»
 ganchos.irADeseos = () => { irA("pizarra"); setTimeout(() => { const h = document.querySelector("[data-lista-deseos]"); if (h) h.scrollIntoView({ block: "start" }); }, 60); };
 

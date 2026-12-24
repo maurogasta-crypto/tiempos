@@ -253,7 +253,7 @@ export function conectar(app) {
   // Quien quería ir a una solapa, va a la pantalla que ahora la reemplaza.
   ganchos.irATarea = (c) => (/^f:/.test(c || "") ? S.ir("tarea", { id: c.slice(2) }) : S.ir("tareas"));
   ganchos.irAItem = (c) => (/^it:/.test(c || "") ? S.ir("item", { c }) : S.ir("hoy"));
-  ganchos.irAAgenda = () => S.ir("semana"); ganchos.irAPizarra = () => S.ir("decidir"); ganchos.irAChicos = () => S.ir("chicos"); ganchos.irADeseos = () => S.ir("ideas");
+  ganchos.irAAgenda = () => S.ir("semana"); ganchos.irAPizarra = () => S.ir("decidir"); ganchos.irAConexiones = () => S.ir("conexiones"); ganchos.irAChicos = () => S.ir("chicos"); ganchos.irADeseos = () => S.ir("ideas");
   ganchos.verMovimientos = () => S.ir("movimientos");
 }
 let charla = false;

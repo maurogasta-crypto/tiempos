@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-9 (23-dic-2026: fichaParaVer) · escuela-8 (12-dic-2026: fichasPorRevisar, sesionEscuela y entrarEscuela). escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-10 (24-dic-2026: crear la cuenta desde Timón) · escuela-9 (23-dic-2026: fichaParaVer) · escuela-8 (12-dic-2026: fichasPorRevisar, sesionEscuela y entrarEscuela). escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -59,13 +59,17 @@ export function fichaParaVer(id) {
 }
 export const sesionEscuela = () => { arrancar(); return !!S.sesion; };
 export async function entrarEscuela(mail, clave) { arrancar(); const api = S.api || await escuelaApi(); await api.entrar(mail, clave); }
+/* conexiones-2 (24-dic-2026): crear la cuenta ahí mismo y elegir otra contraseña; `esperaEscuela` = el mail que aguarda permiso, o "". */
+export async function registrarEscuela(mail, clave, nombre) { arrancar(); if (!S.api) await escuelaApi().then((a) => { S.api = a; }); return S.api.registrar(mail, clave, nombre); }
+export async function olvideEscuela(mail) { arrancar(); if (!S.api) await escuelaApi().then((a) => { S.api = a; }); return S.api.olvide(mail); }
+export const esperaEscuela = () => { arrancar(); return S.espera || ""; };
 function arrancar() {
   if (S.estado !== "nada") return;
   S.estado = "cargando";
   escuelaApi().then((api) => {
     S.api = api;
-    S.dejarEstado = api.estado((u) => {
-      S.sesion = u;
+    S.dejarEstado = api.estado((u, x) => {
+      S.sesion = u; S.espera = (x && x.mail) || ""; S.error = "";   // la cuenta está creada y falta que le den permiso: cuando se lo dan, el contrato avisa solo
       if (S.dejarDatos) { S.dejarDatos(); S.dejarDatos = null; }
       if (!u) { S.estado = "sin-sesion"; S.r = null; pintar(); return; }
       S.estado = "conectando";
@@ -82,10 +86,11 @@ export function htmlEscuela() {
   if (S.error) h += `<p class="aviso">${esc(S.error)}</p>`;
   if (S.estado === "cargando" || S.estado === "conectando") h += `<p class="gris">Conectando con la escuela…</p>`;
   else if (S.estado === "sin-sesion") {
-    h += `<p class="gris">Entrá una vez con <b>tu cuenta de la escuela</b> (la de padres.html; tiene que ser de administrador o adulto). Queda guardada en este dispositivo y lo que apruebes queda a tu nombre.</p>
+    if (S.espera) h += `<p class="gris">Tu cuenta <b>${esc(S.espera)}</b> ya está creada. Falta que un administrador le dé permiso en la escuela (Chicos y accesos → Piden entrar); cuando lo haga, esto se conecta solo.</p>`;
+    else h += `<p class="gris">Entrá una vez con <b>tu cuenta de la escuela</b> (la de padres.html; tiene que ser de administrador o adulto). Queda guardada en este dispositivo y lo que apruebes queda a tu nombre.</p>
       <div class="pc-form"><input type="email" id="es-mail" placeholder="Tu mail de la escuela" autocomplete="username">
       <input type="password" id="es-clave" placeholder="Contraseña" autocomplete="current-password">
-      <button class="mini on" data-es="entrar">Entrar a la escuela</button></div>`;
+      <button class="mini on" data-es="entrar">Entrar a la escuela</button><button class="mini" data-es="cuenta">No tengo cuenta, o no me la acepta</button></div>`;
   } else if (S.estado === "listo" && S.r) h += cuerpo(S.r);
   h += `</div>`;
   return h;
@@ -269,6 +274,7 @@ export function engancharEscuela(v) {
       else if (a === "ed-sacarfoto") et[i].imagenes.splice(j, 1);
       pintar(); return;
     }
+    if (a === "cuenta") { if (ganchos.irAConexiones) ganchos.irAConexiones(); return; }
     if (a === "entrar") {
       const mail = (q("es-mail").value || "").trim(), clave = q("es-clave").value || "";
       if (!mail || !clave) return aviso("Completá tu mail y tu contraseña de la escuela.", true);

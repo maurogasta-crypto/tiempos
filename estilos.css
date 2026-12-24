@@ -579,3 +579,9 @@ select option { font-weight:400; color:var(--texto); }
 .costo-mal { color:#b3261e; margin:4px 0; }
 .costo-botones { display:flex; gap:8px; margin:8px 0; }
 .costo-sin ul { margin:6px 0; padding-left:1.1rem; font-size:.85rem; }
+/* conexiones-2 / app-61 */
+.fila-entrar { display:flex; flex-wrap:wrap; gap:.2rem 1.4rem; margin-top:.4rem; }
+.fila.cx { flex-wrap:wrap; }
+.fila.cx .cx-dice, .fila.cx .cx-botones { flex:1 0 100%; margin:0; }
+.fila.cx .cx-dice:empty { display:none; }
+.cx-botones { display:flex; flex-wrap:wrap; gap:.5rem; }

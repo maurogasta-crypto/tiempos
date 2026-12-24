@@ -19,14 +19,14 @@
   <section id="cargando"><p class="gris">Cargando…</p></section>
 
   <section id="entrar" hidden>
-    <h1>Entrar</h1>
-    <p class="gris">Con tu mail de siempre: entra a Timón, Casa Verde, la escuela y Casa de Puntos (si usan la misma contraseña).</p>
+    <h1 id="entrar-titulo">Entrar</h1>
+    <p class="gris" id="entrar-nota">Con tu mail de siempre: entra a Timón, Casa Verde, la escuela y Casa de Puntos (si usan la misma contraseña).</p>
     <form id="form-entrar">
       <label>Mail <input id="mail" type="email" autocomplete="username" required></label>
       <label>Contraseña <input id="clave" type="password" autocomplete="current-password" required></label>
       <button class="boton" id="btn-entrar">Entrar</button>
     </form>
-    <button class="link" id="olvide">Olvidé la contraseña</button>
+    <div class="fila-entrar"><button class="link" id="alta" type="button">Crear mi cuenta</button><button class="link" id="olvide" type="button">Olvidé la contraseña</button></div>
   </section>
 
   <section id="acceso" hidden>
@@ -67,7 +67,7 @@
       <div class="mas-pie">
         <a class="link" href="https://casaverdecanas.com.br/interno/avisos.html" target="_blank" rel="noopener">Avisos de Claude por WhatsApp</a>
         <a class="link" href="https://maurogasta-crypto.github.io/datos/pizarra.html" target="_blank" rel="noopener">📲 Timón en Android (widgets y avisos)</a>
-        <span><button class="link" data-salir>Salir</button> <span class="gris">· app-60</span></span>
+        <span><button class="link" data-salir>Salir</button> <span class="gris">· app-61</span></span>
       </div>
     </div>
     <!-- El Timón simple (simple.js, 23-dic-2026): prendido en este teléfono, su cabecera y su cuerpo van arriba; las pantallas
@@ -137,7 +137,7 @@
     <div id="s-hoja" hidden></div>
 </section>
 </main>
-<script type="module" src="app.js?v=60"></script>
+<script type="module" src="app.js?v=61"></script>
 <script>
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

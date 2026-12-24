@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// puntos.js — Casa de Puntos dentro de Timón (la solapa Chicos). Sello: puntos-3 (23-dic-2026: resumenPuntos se exporta) · puntos-2 (12-dic-2026: propuestasPuntos y decidirPuntos, para Hoy y la Agenda; sesionPuntos y entrarPuntos, para Conexiones) · puntos-1
+// puntos.js — Casa de Puntos dentro de Timón (la solapa Chicos). Sello: puntos-4 (24-dic-2026: crear la cuenta desde Timón) · puntos-3 (23-dic-2026: resumenPuntos se exporta) · puntos-2 (12-dic-2026: propuestasPuntos y decidirPuntos, para Hoy y la Agenda; sesionPuntos y entrarPuntos, para Conexiones) · puntos-1
 //
 // puntos-1 (1-dic-2026, Mauro: «conectá Timón con Casa de Puntos»). Lo que hacen los chicos HOY en su app de puntos, en vivo:
 // los puntos de cada uno, qué marcaron, la tele, si hoy se juega y qué premio alcanzan; las actividades que PROPUSIERON, para
@@ -27,8 +27,8 @@ function arrancar() {
   P.estado = "cargando";
   casaDePuntos().then((api) => {
     P.api = api;
-    P.dejarEstado = api.estado((u) => {
-      P.sesion = u;
+    P.dejarEstado = api.estado((u, x) => {
+      P.sesion = u; P.espera = (x && x.mail) || ""; P.error = "";   // la cuenta está creada y falta que le den permiso: cuando se lo dan, el contrato avisa solo
       if (P.dejarDatos) { P.dejarDatos(); P.dejarDatos = null; }
       if (!u) { P.estado = "sin-sesion"; P.r = null; pintar(); return; }
       P.estado = "conectando";
@@ -53,6 +53,10 @@ function sincronizarAgenda() {
 /* conexiones-1: ¿hay sesión de Casa de Puntos?, y entrar con el mail y la contraseña dados (sin guardarla). */
 export const sesionPuntos = () => { arrancar(); return !!P.sesion; };
 export async function entrarPuntos(mail, clave) { arrancar(); const api = P.api || await casaDePuntos(); await api.entrar(mail, clave); }
+/* conexiones-2 (24-dic-2026): crear la cuenta ahí mismo y elegir otra contraseña; `esperaPuntos` = el mail que aguarda permiso, o "". */
+export async function registrarPuntos(mail, clave, nombre) { arrancar(); if (!P.api) await casaDePuntos().then((a) => { P.api = a; }); return P.api.registrar(mail, clave, nombre); }
+export async function olvidePuntos(mail) { arrancar(); if (!P.api) await casaDePuntos().then((a) => { P.api = a; }); return P.api.olvide(mail); }
+export const esperaPuntos = () => { arrancar(); return P.espera || ""; };
 
 /* hoy-9 / agenda-26: lo que los chicos proponen, para decidirlo desde «Hoy» y la Agenda (la misma api que la tarjeta de Chicos). */
 export const propuestasPuntos = () => { arrancar(); return (P.estado === "listo" && P.r && P.r.propuestas) || []; };
@@ -70,10 +74,11 @@ export function htmlPuntos() {
   if (P.error) h += `<p class="aviso">${esc(P.error)}</p>`;
   if (P.estado === "cargando" || P.estado === "conectando") h += `<p class="gris">Conectando con Casa de Puntos…</p>`;
   else if (P.estado === "sin-sesion") {
-    h += `<p class="gris">Entrá una vez con la <b>cuenta de la casa</b> de Casa de Puntos (la misma de los teléfonos de los chicos). Queda guardada en este dispositivo.</p>
-      <div class="pc-form"><input type="email" id="pc-mail" placeholder="Mail de la cuenta de la casa" autocomplete="username">
+    if (P.espera) h += `<p class="gris">La cuenta <b>${esc(P.espera)}</b> ya está creada. Falta que Mauro le dé permiso en Casa de Puntos (✏ Editar → Piden entrar); cuando lo haga, esto se conecta solo.</p>`;
+    else h += `<p class="gris">Entrá una vez con tu cuenta de Casa de Puntos (o la de la casa). Queda guardada en este dispositivo.</p>
+      <div class="pc-form"><input type="email" id="pc-mail" placeholder="Mail" autocomplete="username">
       <input type="password" id="pc-clave" placeholder="Contraseña" autocomplete="current-password">
-      <button class="mini on" data-pc="entrar">Entrar a Casa de Puntos</button></div>`;
+      <button class="mini on" data-pc="entrar">Entrar a Casa de Puntos</button><button class="mini" data-pc="cuenta">No tengo cuenta, o no me la acepta</button></div>`;
   } else if (P.estado === "listo" && P.r) h += cuerpo(P.r);
   h += `</div>`;
   return h;
@@ -113,9 +118,10 @@ export function engancharPuntos(v) {
     const b = ev.target.closest("[data-pc]"); if (!b || !P.api) return;
     const q = (id) => card.querySelector("#" + id);
     const accion = b.dataset.pc;
+    if (accion === "cuenta") { if (ganchos.irAConexiones) ganchos.irAConexiones(); return; }
     if (accion === "entrar") {
       const mail = (q("pc-mail").value || "").trim(), clave = q("pc-clave").value || "";
-      if (!mail || !clave) return aviso("Completá el mail y la contraseña de la cuenta de la casa.", true);
+      if (!mail || !clave) return aviso("Completá el mail y la contraseña.", true);
       b.disabled = true;
       P.api.entrar(mail, clave).then(() => aviso("Listo: Timón ya ve Casa de Puntos.")).catch((e) => { b.disabled = false; aviso("No se pudo entrar a Casa de Puntos (" + ((e && e.code) || "error") + ").", true); });
     } else if (accion === "salir") {
