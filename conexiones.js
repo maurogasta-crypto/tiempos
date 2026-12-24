@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// conexiones.js — Más → Conexiones: un solo ingreso a todo. Sello: conexiones-2
+// conexiones.js — Más → Conexiones: un solo ingreso a todo. Sello: conexiones-3
 //
 // Mauro, 12-dic-2026 (tiempos:V24): Florencia usa el mismo mail y la misma
 // contraseña en todas las aplicaciones del sitio y no debería entrar a cada
@@ -57,6 +57,9 @@ export async function conectarResto(mail, clave) {
   return out;
 }
 
+/* conexiones-3 (Mauro, 24-dic): el registro único vive en la app de Android (CuentasActivity.kt, desde pizarra-95); la dirección la atiende ella. */
+const appDesde = (n) => Number((navigator.userAgent.match(/PizarraApp\/pizarra-(\d+)/) || [])[1]) >= n;
+
 export function pintarConexiones() {
   const v = $("v-conexiones");
   const antes = { m: ($("cx-mail") || {}).value, c: ($("cx-clave") || {}).value };   // la pantalla se redibuja sola cuando una parte conecta: no se pierde lo tipeado
@@ -65,6 +68,7 @@ export function pintarConexiones() {
       <span class="${clase}">${estado}</span>${abajo}</div>`;
   v.innerHTML = `<h2>Conexiones</h2>
     <p class="gris">Entrás una vez en cada parte y la sesión queda en este teléfono.</p>
+    ${appDesde(95) ? `<p><a class="boton" href="./?app=cuentas">Entrar en todas las apps, una sola vez</a></p>` : ""}
     ${falta.length ? `<form id="form-conexiones" class="tarjeta ficha">
       <label>Mail <input id="cx-mail" type="email" autocomplete="username" required value="${esc((E.yo && E.yo.email) || "")}"></label>
       <label>Contraseña <input id="cx-clave" type="password" autocomplete="current-password" required></label>
