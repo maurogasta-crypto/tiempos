@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-5 (23-dic-2026).
+// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-6 (24-dic-2026: avisarme por WhatsApp).
 // Cada pantalla es una función que devuelve lo que se ve: { titulo, sub, cuerpo } (dibujada acá), { montar(v) } (la dibuja otro
 // módulo adentro) o { clasica: "plata", pintar() } (la pantalla de siempre, con la cabecera y los colores nuevos). Nada se copió:
 // las cuentas son de nucleo.js y simple-nucleo.js, y cada escritura es la del módulo dueño (hoy, agenda, plata, compras, familia…).
@@ -8,7 +8,7 @@
 import { db, F, CV, CASA_VERDE, ESCUELA_PADRES } from "./firebase-init.js";
 import { esc, DIAS, MESES, TIPOS, CATEGORIAS, lunesDe, sumarDias, semanaISO, arbol, tipoHeredado, conReloj, leerRepite, textoRepite, pedir, responderPedido, pedidosPara, alternarEncargado,
   ordenarItems, chicosDelDia, eventosDelDia, movimientosDelDia, cotidianasDe, automaticosPendientes, bloquesPorConfirmar, estadoBloque, actividadDePropuesta, diasConChicos, posiblesDelDia, textoFrecuencia,
-  cuentasDe, idsDeCuenta, fijosDeMeses, serieMensual, pendientesComoMovs, tareasComoItems, esISO } from "./nucleo.js";
+  cuentasDe, idsDeCuenta, fijosDeMeses, serieMensual, pendientesComoMovs, tareasComoItems, nombreDeAviso, estadoWhatsapp, esISO } from "./nucleo.js";
 import { E, $, aviso, repintar, nombreDe, otro, personas, ninoPorId, fallo } from "./estado.js";
 import { todos, irAItem, tildar, reabrir, detalleDe, guardarDetalle } from "./hoy.js";
 import { semanaDeAgenda, datosDePieza, montarPieza, piezaAbierta, abrirPieza, acuerdosDelDia, avisosDe, avisarmeDe, guardarEnAgenda, agendaUnida, diaDePieza, pintarAgenda, montarActividad, actividadAbierta, abrirActividad } from "./agenda.js";
@@ -408,7 +408,7 @@ export const PANTALLAS = {
     h += caja("Se repite", `<div class="s-chips">${chip("No", !rep, pone("repite", ""))}${chip("Cada semana", k === "1semanas", pone("repite", "1:semanas"))}${chip("Cada mes", k === "1meses", pone("repite", "1:meses"))}${rep && k !== "1semanas" && k !== "1meses" ? chip(textoRepite(rep), true, "") : ""}</div>`);
     if (adentro.length) h += caja("Adentro", adentro.map((q) => { const s = subDeTarea(q, hoy), k = "f:" + q.id; return plegable({ x: k, t: q.titulo, sub: s.texto, mal: s.mal, izq: tildeHTML(hace("tildar", k), false, q.titulo), dentro: () => pliegue(k, { origen: "tareas", tareaId: q.id }) }); }).join(""));
     h += caja("Detalle", `<div class="s-ed"><textarea class="s-campo" rows="3" maxlength="2000" data-scampo="detalle" data-sid="${esc(t.id)}" aria-label="Detalle" placeholder="Lo que haga falta saber para hacerla">${esc(t.detalle || "")}</textarea></div><p></p>`);
-    h += caja("Más", (av.length ? av.map((a) => fila({ t: a.tipo === "alarma" ? "Alarma" : "Te avisa", sub: `${diaEnPalabras(a.dia, hoy)}, ${a.hora}`, der: boton("Sacar", hace("sacarAviso", a.id), "s") })).join("") : fila({ t: "Avisarme", sub: t.limite && t.limite >= hoy ? "Ese día a las 8" : "Primero ponele un día", der: t.limite && t.limite >= hoy ? boton("Avisarme", pone("avisar"), "s") : " " }))
+    h += caja("Más", (av.length ? av.map((a) => fila({ t: nombreDeAviso(a), sub: `${diaEnPalabras(a.dia, hoy)}, ${a.hora}${estadoWhatsapp(a) ? " · " + estadoWhatsapp(a) : ""}`, der: boton("Sacar", hace("sacarAviso", a.id), "s") })).join("") : fila({ t: "Avisarme", sub: t.limite && t.limite >= hoy ? "Ese día a las 8" : "Primero ponele un día", der: t.limite && t.limite >= hoy ? boton("Avisarme", pone("avisar"), "s") + boton("💬 Por WhatsApp", pone("avisar", "whatsapp"), "s") : " " }))
       + (t.parentId ? fila({ t: "Es parte de", sub: padre ? padre.titulo : "", accion: padre ? irA("tarea", { id: padre.id }) : "" }) : `<div class="s-ed"><label class="s-et">Tema<select class="s-campo" data-scampo="tipo" data-sid="${esc(t.id)}">${Object.entries(TEMAS).map(([q, n]) => `<option value="${q}"${tipoHeredado(t, porId) === q ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`)
       + (cob ? fila({ t: "Contar el tiempo", sub: "Se cobra por horas", der: corre ? boton("Parar", hace("parar"), "s") : boton("Empezar", pone("empezar"), "s") }) : fila({ t: "Contar el tiempo", sub: "Sólo para lo que se cobra", der: boton("Activar", pone("reloj"), "s") }))
       + link("Todas las opciones", hace("fichaEntera", t.id)));
@@ -558,7 +558,7 @@ export const HACER = {
       if (v === "otro") { if ((t.encargados || []).includes(o.id)) return aviso(`Ya se ocupa ${corto(o.id)}.`); await cambiarTarea(id, { pedido: pedir(t, yo(), o.id, "") }); return aviso(`Se la pediste a ${corto(o.id)}.`); }
       return cambiarTarea(id, { encargados: [], pedido: null });
     }
-    if (k === "avisar") return avisarmeDe("f:" + id, { dia: t.limite, hora: "", antes: 0, titulo: t.titulo }).then((m) => m && aviso(m));
+    if (k === "avisar") return avisarmeDe("f:" + id, { dia: t.limite, hora: "", antes: 0, titulo: t.titulo, ...(v === "whatsapp" ? { tipo: "whatsapp" } : {}) }).then((m) => m && aviso(m));
     if (k === "empezar") return S.app.arrancarFamilia(t); if (k === "reloj") return cambiarTarea(id, { reloj: true });
     if (k === "borrar" && confirm(`¿Borrar «${t.titulo}»? Las horas ya registradas quedan.`)) { S.volver(); return F.deleteDoc(F.doc(db, "tareas", id)); }
   },

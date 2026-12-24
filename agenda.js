@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-28 (23-dic-2026: datosDePieza se exporta, para la flechita) · agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
+// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-29 (24-dic-2026: «💬 Aviso por WhatsApp») · agenda-28 (23-dic-2026: datosDePieza se exporta, para la flechita) · agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
 //
 // La tomamos de la agenda de Casa Verde (`interno/agenda.html`), con sus
 // mismas decisiones:
@@ -40,7 +40,7 @@ import { resumenEscuela, arrancarEscuela } from "./escuela.js";
 import { propuestasPuntos, decidirPuntos } from "./puntos.js";
 import { esc, lunesDe, sumarDias, semanaISO, ubicarEnSemana, chicosDelDia, eventosDelDia, escuelaComoItems,
          grillaDelMes, MESES, cuentaDelDia, parecidas, DIAS, FRANJAS, esISO, TIPOS, tipoHeredado, arbol, colorHeredado,
-         CLASES_ACTIVIDAD, validarMarca, marcasQueSePisan, idNuevo, HORA_NOCHE, franjaDe, horaEnFranja, correrFin, HORA_DE_FRANJA, AVISO_ANTES, horaDelAviso, movimientosDelDia, diasDeEvento, textoDiasEvento } from "./nucleo.js";
+         CLASES_ACTIVIDAD, validarMarca, marcasQueSePisan, idNuevo, HORA_NOCHE, franjaDe, horaEnFranja, correrFin, HORA_DE_FRANJA, AVISO_ANTES, horaDelAviso, camposDeAviso, nombreDeAviso, estadoWhatsapp, movimientosDelDia, diasDeEvento, textoDiasEvento } from "./nucleo.js";
 import { filaDiasEvento, diasDelForm } from "./familia.js";
 import { E, $, aviso, repintar, nombreDe, ninoPorId, personas, fallo } from "./estado.js";
 import { bloquesDelDia } from "./balance.js";
@@ -251,14 +251,15 @@ function avisosDePieza(p, v) {
   const ya = alertasDe(p.clave);
   const fecha = (d) => d.split("-").reverse().slice(0, 2).join("/");
   return `<fieldset class="avisos-pieza"><legend>⏰ Avisarme</legend>
-    ${ya.map((a) => `<div class="fila-aviso"><span>${a.tipo === "alarma" ? "⏰ Alarma" : "🔔 Recordatorio"} · ${esc(fecha(a.dia))} ${esc(a.hora)}${a.avisada ? " · ya sonó" : ""}</span>
+    ${ya.map((a) => `<div class="fila-aviso"><span>${nombreDeAviso(a)} · ${esc(fecha(a.dia))} ${esc(a.hora)}${a.avisada ? " · ya sonó" : ""}${estadoWhatsapp(a) ? " · " + esc(estadoWhatsapp(a)) : ""}</span>
       <button type="button" class="mini" data-aviso-borrar="${esc(a.id)}" aria-label="Sacar el aviso">✕</button></div>`).join("")}
     <div class="dos"><label>Agregar <select name="aviso">
         <option value="">—</option>
         <option value="alarma"${v("aviso", "") === "alarma" ? " selected" : ""}>⏰ Alarma</option>
-        <option value="recordatorio"${v("aviso", "") === "recordatorio" ? " selected" : ""}>🔔 Recordatorio</option></select></label>
+        <option value="recordatorio"${v("aviso", "") === "recordatorio" ? " selected" : ""}>🔔 Recordatorio</option>
+        <option value="whatsapp"${v("aviso", "") === "whatsapp" ? " selected" : ""}>💬 Aviso por WhatsApp</option></select></label>
       <label>Cuándo <select name="antes">${AVISO_ANTES.map(([m, t]) => `<option value="${m}"${String(v("antes", "30")) === String(m) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label></div>
-    <small class="gris">Suena en el teléfono (Timón en Android). Si la pieza no tiene hora, a las 08:00 de ese día.</small></fieldset>`;
+    <small class="gris">Suena en el teléfono (Timón en Android). Si la pieza no tiene hora, a las 08:00 de ese día. El «💬 Aviso por WhatsApp» además te llega a tu WhatsApp: dejalo para lo importante.</small></fieldset>`;
 }
 /* agenda-21 (24-oct-2026, Mauro: «el aviso que quedaría para la otra persona…
    tendría que por lo menos modificar la alarma y aclarar que fue una actividad
@@ -285,8 +286,8 @@ async function guardarAvisos(p, nueva, f, dia, hi, titulo, lugar) {
   const n = horaDelAviso(dia, hi, antes);
   if (!n) return "El aviso necesita un día.";
   const texto = (titulo + (lugar ? " · " + lugar : "")).slice(0, 200);
-  await F.addDoc(F.collection(db, "alertas"), { uid: E.yo.uid, tipo, texto, ...n, antes, sobre: nueva, ...deEvento(nueva), avisada: false, creadoEn: F.serverTimestamp() });
-  return `${tipo === "alarma" ? "⏰ Alarma" : "🔔 Recordatorio"} el ${n.dia.split("-").reverse().slice(0, 2).join("/")} a las ${n.hora}.`;
+  await F.addDoc(F.collection(db, "alertas"), { uid: E.yo.uid, ...camposDeAviso(tipo), texto, ...n, antes, sobre: nueva, ...deEvento(nueva), avisada: false, creadoEn: F.serverTimestamp() });
+  return `${nombreDeAviso(camposDeAviso(tipo))} el ${n.dia.split("-").reverse().slice(0, 2).join("/")} a las ${n.hora}.`;
 }
 
 async function guardarPieza(p, f) {
@@ -650,8 +651,8 @@ export const avisosDe = (clave) => alertasDe(clave);
 export async function avisarmeDe(clave, { dia, hora = "", antes = 60, titulo, tipo = "recordatorio" }) {
   const n = horaDelAviso(dia, hora, antes);
   if (!n) return "";
-  await F.addDoc(F.collection(db, "alertas"), { uid: E.yo.uid, tipo, texto: String(titulo).slice(0, 200), ...n, antes, sobre: clave, ...deEvento(clave), avisada: false, creadoEn: F.serverTimestamp() });
-  return `Te avisa el ${n.dia.split("-").reverse().slice(0, 2).join("/")} a las ${n.hora}.`;
+  await F.addDoc(F.collection(db, "alertas"), { uid: E.yo.uid, ...camposDeAviso(tipo), texto: String(titulo).slice(0, 200), ...n, antes, sobre: clave, ...deEvento(clave), avisada: false, creadoEn: F.serverTimestamp() });
+  return `Te avisa el ${n.dia.split("-").reverse().slice(0, 2).join("/")} a las ${n.hora}${tipo === "whatsapp" ? ", también por WhatsApp" : ""}.`;
 }
 
 function marcasChicos(chicos) {
