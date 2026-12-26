@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-63 (26-dic-2026: `continuacionDe`, quien sigue con otra reserva no entra ni sale) · nucleo-62 (24-dic-2026: «💬 Aviso por WhatsApp») · nucleo-61 (23-dic-2026: `de` en las compras, `reservaId` en lo de Casa Verde) · nucleo-60 (23-dic-2026: Casa Verde adentro de «Hoy», del widget y de los avisos) · nucleo-59 (23-dic-2026: escuelaComoItems con lo ya marcado en Timón y la ficha de cada uno) · nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-64 (26-dic-2026: quién se encarga de cada tarea) · nucleo-63 (26-dic-2026: `continuacionDe`, quien sigue con otra reserva no entra ni sale) · nucleo-62 (24-dic-2026: «💬 Aviso por WhatsApp») · nucleo-61 (23-dic-2026: `de` en las compras, `reservaId` en lo de Casa Verde) · nucleo-60 (23-dic-2026: Casa Verde adentro de «Hoy», del widget y de los avisos) · nucleo-59 (23-dic-2026: escuelaComoItems con lo ya marcado en Timón y la ficha de cada uno) · nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -1171,7 +1171,8 @@ export function tareasComoItems(tareas, cuentas, uid, hoy) {
         dia: esISO(t.limite) ? t.limite : null, hora: null, hecho: false,
         proyecto: c ? c.id : null, rama: raiz.id !== t.id ? String(raiz.titulo || "") : "",
         // nucleo-51: la que se repite vuelve sola (cuerpoHecha); para deshacer, cómo estaba.
-        repite: leerRepite(t.repite), ultimaVez: esISO(t.ultimaVez) ? t.ultimaVez : null };
+        repite: leerRepite(t.repite), ultimaVez: esISO(t.ultimaVez) ? t.ultimaVez : null,
+        encargados: t.alcance === "personal" || !Array.isArray(t.encargados) ? [] : t.encargados };
     });
 }
 /** nucleo-48: los ítems de un proyecto (y de sus partes, como el depósito de un lugar).
@@ -2308,7 +2309,9 @@ export function pasaFiltroQuien(n, filtro, yo, otro, cvYo) {
   if (n.a) {
     // Casa Verde: «asignados» con su lista de `competencias`; «equipo» es de nadie en particular.
     const a = n.a, comp = Array.isArray(a.competencias) ? a.competencias : [];
-    if (filtro === "mio") return a.alcance === "personal" || (a.alcance === "asignados" && !!cvYo && comp.includes(cvYo));
+    const toma = Object.keys(a.seEncarga || {}).filter((u) => a.seEncarga[u]);
+    if (toma.length && filtro === "sin") return false;
+    if (filtro === "mio") return a.alcance === "personal" || (!!cvYo && toma.includes(cvYo)) || (a.alcance === "asignados" && !!cvYo && comp.includes(cvYo));
     if (filtro === "sin") return a.alcance === "equipo" || (a.alcance === "asignados" && !comp.length);
     return false;                                  // «lo del otro»: su uid de Casa Verde no se conoce acá
   }
@@ -2400,7 +2403,14 @@ export function validarItem(it, uid) {
    no conoce la forma de un ítem ni ordena nada. Lo vencido flota en hoy.
    El documento lo escribe la sesión del dueño y lo lee sólo él (la regla
    lo exige; está en `selladas` de firestore.mjs de datos). */
-export function materializarHoy(items, uid, hoy, { dias = 7, tope = 70, cuentas = [] } = {}) {
+/** «Te encargás vos», «Se encarga Caro», «Se encargan Caro y vos» o "". `nombre`: uid → nombre corto. */
+export function textoEncargados(uids, uid, nombre = () => "") {
+  const l = uids || [], n = [...l.filter((u) => u !== uid).map(nombre).filter(Boolean), ...(l.includes(uid) ? ["vos"] : [])];
+  if (!n.length) return "";
+  if (n.length === 1) return n[0] === "vos" ? "Te encargás vos" : "Se encarga " + n[0];
+  return "Se encargan " + n.slice(0, -1).join(", ") + " y " + n[n.length - 1];
+}
+export function materializarHoy(items, uid, hoy, { dias = 7, tope = 70, cuentas = [], nombre = () => "" } = {}) {
   const hasta = sumarDias(hoy, dias - 1);
   const visibles = (items || [])
     .filter((i) => i && !i.hecho && esEspacioMio(i.espacio, uid))
@@ -2413,7 +2423,8 @@ export function materializarHoy(items, uid, hoy, { dias = 7, tope = 70, cuentas 
       texto: String(i.titulo || "").slice(0, 160),
       espacio: i.espacio === "familia" ? "fam" : "mio",
       // nucleo-48: el NOMBRE del proyecto, ya resuelto: el widget sólo lo pinta.
-      proyecto: i.origen === "casaverde" ? "Casa Verde" : ((cuentas || []).find((c) => c.id === i.proyecto) || {}).nombre || null,
+      // nucleo-64: y quién se encarga, si alguien se anotó.
+      proyecto: [i.origen === "casaverde" ? "Casa Verde" : ((cuentas || []).find((c) => c.id === i.proyecto) || {}).nombre, i.quien || textoEncargados(i.encargados, uid, nombre)].filter(Boolean).join(" · ") || null,
       hora: cuandoItem(i, hoy) || null,
       clave: "it:" + i.id,
       // nucleo-47 (etapa 5): y cómo DESHACERLO, por si fue un dedo de más. El
@@ -2637,11 +2648,13 @@ export function escuelaComoItems(r, { ninosTimon = [], patron = {}, turnos = {},
 /** Dónde espera, en `familia/casaverde`, un tilde que todavía no se escribió en Casa Verde (el widget sólo puede escribir en esta base). */
 export const claveCola = (uid, id) => `t_${String(uid).slice(0, 8)}_${String(id).slice(0, 40)}`.replace(/[^A-Za-z0-9_]/g, "_");
 /** Una actividad de Casa Verde como renglón. `control`: la limpieza de una entrada, que antes pide contar el inventario allá. */
-export function itemDeActividad(a, porId = {}, esEntrada = () => false) {
+export function itemDeActividad(a, porId = {}, esEntrada = () => false, dia = null, uid = "") {
   const ruta = [];
   for (let p = porId[a.parentId], n = 0; p && n < 6; p = porId[p.parentId], n++) ruta.unshift(p.titulo);
   return { id: "cv:" + a.id, tipo: "tarea", origen: "casaverde", cvId: a.id, espacio: "familia", importancia: 1, hecho: false, titulo: String(a.titulo || "Sin título"),
-    dia: a.dia || "", hora: a.hora || "", rama: ruta.join(" › "), detalle: a.detalle || "", ubicacion: a.ubicacion || "", reservaId: a.reservaId || "", control: !!esEntrada(a) && !a.controlEntradaHecho };
+    dia: a.dia || "", hora: a.hora || "", rama: ruta.join(" › "), detalle: a.detalle || "", ubicacion: a.ubicacion || "", reservaId: a.reservaId || "", control: !!esEntrada(a) && !a.controlEntradaHecho,
+    // nucleo-64: de qué se encarga cada uno lo dice Casa Verde (hoy-core). turno: 0 mía, 1 libre, 2 la tomó otra persona. No cierra nada: cualquiera la hace o la contesta.
+    ...(dia && dia.textoEncargados ? { quien: dia.textoEncargados(a, uid), turno: dia.turnoDe(a, uid) } : { quien: "", turno: 1 }) };
 }
 /** Lo de Casa Verde hasta `hasta`: lo que espera respuesta y lo que alguien del equipo me pidió. Lo ya contestado acá y en camino no sale. */
 export function itemsDeCasaVerde({ dia, esEntrada, acts = [], pedidos = [], uid, hoy, hasta, cola = {}, yo = "" }) {
@@ -2649,7 +2662,7 @@ export function itemsDeCasaVerde({ dia, esEntrada, acts = [], pedidos = [], uid,
   return [
     ...dia.pendientesMios(pedidos, uid, hoy).filter((p) => !van.has("pedido:" + p.id)).map((p) => ({ id: "cvp:" + p.id, tipo: "tarea", origen: "casaverde", pedido: p.id, espacio: "p-" + yo, importancia: 2, hecho: false,
       titulo: `${p.creadoNombre || "Casa Verde"} te pide: ${p.titulo || ""}`, dia: esISO(p.vence) ? p.vence : "", hora: "", rama: "", detalle: p.texto || "", ruta: p.ruta || "" })),
-    ...dia.sinResponder(acts, uid, hasta || hoy).filter((a) => !van.has(a.id)).map((a) => itemDeActividad(a, porId, esEntrada)),
+    ...dia.sinResponder(acts, uid, hasta || hoy).filter((a) => !van.has(a.id)).map((a) => itemDeActividad(a, porId, esEntrada, dia, uid)),
   ];
 }
 /** Los recordatorios que Timón deja programados en el teléfono: a la mañana qué hay, a la tarde qué quedó, y los recorridos a su hora.
@@ -2658,9 +2671,10 @@ export function alertasDeCasaVerde({ items = [], recorridos = [], horas = [[9, 0
   const out = [], hhmm = (h, m) => String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0"), suyos = items.filter((i) => !i.pedido && i.dia);
   const poner = (d, k, hora, texto) => out.push({ id: `cv-${uid}-${d}-${k}`, uid, tipo: "recordatorio", origen: "casaverde", dia: d, hora, texto: texto.slice(0, 200), avisada: true });
   for (let n = 0; n < dias; n++) {
-    const d = sumarDias(hoy, n), l = suyos.filter((i) => (n ? i.dia === d : i.dia <= hoy)).map((i) => i.titulo.trim());
-    const cuales = l.length > 4 ? l.slice(0, 4).join(", ") + ` y ${l.length - 4} más` : l.join(", ");
-    if (l.length) { poner(d, "m", hhmm(...horas[0]), "Casa Verde hoy: " + cuales); poner(d, "t", hhmm(...horas[1]), "Casa Verde, ¿quedó algo sin contestar? " + cuales); }
+    const d = sumarDias(hoy, n), l = suyos.filter((i) => (n ? i.dia === d : i.dia <= hoy)), lm = l.filter((i) => i.turno !== 2);
+    const cuales = (q) => { const t = q.map((i) => i.titulo.trim()); return t.length > 4 ? t.slice(0, 4).join(", ") + ` y ${t.length - 4} más` : t.join(", "); };
+    if (lm.length) poner(d, "m", hhmm(...horas[0]), "Casa Verde hoy: " + cuales(lm));   // lo que ya tomó otra persona no suena a la mañana; a la tarde sí, si nadie lo contestó
+    if (l.length) { poner(d, "t", hhmm(...horas[1]), "Casa Verde, ¿quedó algo sin contestar? " + cuales(l)); }
     const sem = new Date(d + "T12:00:00Z").getUTCDay() || 7;
     for (const r of recorridos) if (!(r.dias || []).length || r.dias.includes(sem)) poner(d, "r" + r.id, hhmm(r.h, r.m), `Casa Verde: ${r.titulo}${r.texto ? ". " + r.texto : ""}`);
   }

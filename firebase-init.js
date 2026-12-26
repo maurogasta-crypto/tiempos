@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firebase-init.js — El único contacto con Firebase. Dos bases, un SDK.
-// Sello: init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
+// Sello: init-12 (26-dic-2026: `invitados/`, fuera de toda casa) · init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
 //
 // ── LAS DOS BASES ────────────────────────────────────────────────────────────
 // · `tiempos-71d42` — la de la familia: tareas, sesiones y (después) el
@@ -95,7 +95,7 @@ export let errorCasaVerde = "";
 let casa = "";
 export const fijarCasa = (uid) => { casa = uid || ""; };
 /** Lo que no es de la casa: los pedidos de acceso, el buzón y los reportes (los ve Claude) y la lista que se comparte por un enlace. */
-export const FUERA_DE_CASA = ["solicitudes", "avisos", "reportes", "compartidas"];
+export const FUERA_DE_CASA = ["solicitudes", "avisos", "reportes", "compartidas", "invitados"];
 /** «tareas/abc» → «casas/<uid>/tareas/abc». La ficha de `miembros` de quien tiene su casa es la casa misma. */
 export function rutaDeCasa(uid, partes) {
   const [col, ...resto] = partes;

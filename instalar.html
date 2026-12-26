@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Timón</title><link rel="icon" href="icono-192.png"><meta property="og:title" content="Timón"><meta property="og:description" content="Tocá para instalarlo o abrirlo">
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900}
+:root{color-scheme:light dark;--f:#f7f5f0;--t:#22262a;--g:#5c6369;--b:#1f5f4a;--c:#fff}
+@media(prefers-color-scheme:dark){:root{--f:#14161a;--t:#f1f1ee;--g:#a8afb5;--b:#2f8a6b;--c:#1d2125}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:400 18px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:26rem;margin:0 auto;padding:3rem 1.4rem}img{width:72px;height:72px;border-radius:18px}h1{margin:.8rem 0 .2rem;font-size:2rem}p{margin:.4rem 0;color:var(--g)}
+.b{display:block;margin:1.6rem 0 1rem;padding:1.05rem;border-radius:14px;background:var(--b);color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:1.15rem}
+ol{margin:0;padding:1rem 1rem 1rem 2.4rem;background:var(--c);border-radius:14px}li{margin:.35rem 0}a{color:inherit}[hidden]{display:none}
+</style></head><body><main>
+<img src="icono-192.png" alt=""><h1>Timón</h1><p>Tus tareas, tu agenda y lo de Casa Verde, en un solo lugar.</p>
+<!-- Sello: instalar-1 (26-dic-2026). UN enlace para mandar: cada teléfono ve lo suyo. Sin cuenta, sin base, no guarda nada. -->
+<div id="android" hidden>
+<a class="b" href="https://github.com/maurogasta-crypto/pizarra/releases/download/ultimo/Timon.apk">Instalar en este teléfono</a>
+<ol><li>Cuando termine de bajar, abrila y tocá <b>Instalar</b>. El teléfono avisa que no viene de Play Store: es normal, aceptá.</li><li>Abrí Timón y entrá con el <b>mail y la contraseña de Casa Verde</b>.</li></ol>
+<p style="margin-top:1.2rem"><a href="./">Prefiero usarlo sin instalar</a></p></div>
+<div id="otro"><a class="b" href="./">Abrir Timón</a>
+<ol><li>Entrá con el <b>mail y la contraseña de Casa Verde</b>.</li><li id="ios" hidden>Para tenerlo como una app: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</li></ol></div>
+</main><script>
+const ua = navigator.userAgent, a = /Android/i.test(ua);
+document.getElementById("android").hidden = !a; document.getElementById("otro").hidden = a;
+document.getElementById("ios").hidden = !/iPhone|iPad/i.test(ua);
+</script></body></html>

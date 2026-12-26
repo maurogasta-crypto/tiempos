@@ -493,7 +493,7 @@ prueba("todo tilde de una tarea en la web pasa por cuerpoHecha (ninguno escribe 
     const s = fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
     assert.doesNotMatch(s, /doc\(db, "tareas"[^)]*\), \{ hecho: true/, f);
   }
-  assert.match(fs.readFileSync(new URL("./app.js", import.meta.url), "utf8"), /function hechaTarea\(id\)[\s\S]{0,200}cuerpoHecha\(/);
+  assert.match(fs.readFileSync(new URL("./app.js", import.meta.url), "utf8"), /function hechaTarea\(id, por = E\.yo\.uid\)[\s\S]{0,200}cuerpoHecha\(/);
 });
 
 titulo("Lo cotidiano");
@@ -2372,7 +2372,7 @@ prueba("hoy.js: ficha con «Proyecto», chips de proyecto y el alta que hereda e
   assert.match(hoy, /data-a="proyecto"/);
   assert.match(hoy, /tiempos:proyecto/);
   assert.match(hoy, /it\.proyecto = filtroProy/);
-  assert.match(hoy, /materializarHoy\(\[\.\.\.todos\(\), \.\.\.proximosCV\(\)\], E\.yo\.uid, E\.hoy, \{ cuentas: cuentas\(\) \}\)/);
+  assert.match(hoy, /materializarHoy\(\[\.\.\.todos\(\), \.\.\.proximosCV\(\)\], E\.yo\.uid, E\.hoy, \{ cuentas: cuentas\(\)/);
   const pr = fs.readFileSync(path.join(import.meta.dirname, "proyecto.js"), "utf8");
   assert.match(pr, /data-p-item/);
   assert.match(pr, /itemsDeProyecto/);
@@ -2425,7 +2425,7 @@ prueba("hoy-4 / hoy-5: la lista junta ítems y tareas, tildar escribe donde est�
   assert.match(hoy, /tareasComoItems\(E\.tareas, cuentas\(\), E\.yo\.uid, E\.hoy\)/);
   assert.match(hoy, /it\.origen === "tareas" \? "tareas" : "items"/);
   assert.match(hoy, /function fichaTarea\(it\)/);
-  assert.match(hoy, /materializarHoy\(\[\.\.\.todos\(\), \.\.\.proximosCV\(\)\], E\.yo\.uid, E\.hoy, \{ cuentas: cuentas\(\) \}\)/, "hoy-5: hoy/{uid} (el widget) se arma con lo mismo que muestra la pantalla");
+  assert.match(hoy, /materializarHoy\(\[\.\.\.todos\(\), \.\.\.proximosCV\(\)\], E\.yo\.uid, E\.hoy, \{ cuentas: cuentas\(\)/, "hoy-5: hoy/{uid} (el widget) se arma con lo mismo que muestra la pantalla");
   const html = fs.readFileSync(path.join(import.meta.dirname, "index.html"), "utf8");
   assert.ok(html.lastIndexOf("data-salir") > html.indexOf('id="mas-panel"') && html.includes('class="mas-pie"'), "los links y Salir viven en «Más»");
   assert.ok(!/<p class="pie">/.test(html), "ninguna pantalla lleva pie");
@@ -3064,8 +3064,8 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     for (const m of new Set([...sp.matchAll(/data-sform="(\w+)"/g)].map((q) => q[1]))) assert.match(sp.slice(sp.indexOf("export const MANDAR")), new RegExp(`\\b${m}:`), m);
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
-    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=5", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=63"/); assert.match(si, /app\.js\?v=63/); assert.match(si, /simple\.css\?v=5/);
+    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=6", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
+    assert.match(sw2, /"app\.js\?v=64"/); assert.match(si, /app\.js\?v=64/); assert.match(si, /simple\.css\?v=6/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  (if \(!E\.casa\) )?oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
@@ -3136,6 +3136,28 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
       assert.deepEqual(N59.cambiosDeAlertas(l, hay, H, "10:00"), { poner: [], sacar: ["cv-u-2026-12-22-m", "cv-u-2026-12-26-m"] });
     });
   }
+  if (DIA && DIA.encargados) prueba("nucleo-64: quién se encarga se dice en el renglón y en el widget; lo que tomó otra persona sigue ahí y no suena a la mañana", () => {
+    const H = "2026-12-23", acts = [{ id: "a", titulo: "Pasto", fechaVencimiento: H, seEncarga: { b: "Beto" } }, { id: "c", titulo: "Portón", fechaVencimiento: H, seEncarga: { a: "Ana" } }, { id: "d", titulo: "Luz", fechaVencimiento: H }];
+    const l = N59.itemsDeCasaVerde({ dia: DIA, esEntrada: () => false, acts, pedidos: [], uid: "a", yo: "u", hoy: H }), de = (id) => l.find((i) => i.cvId === id);
+    assert.deepEqual([de("a").quien, de("c").quien, de("d").quien], ["Se encarga Beto", "Te encargás vos", ""]); assert.deepEqual([de("a").turno, de("c").turno, de("d").turno], [2, 0, 1]);
+    const r = N59.materializarHoy(l, "u", H).renglones; assert.deepEqual(r.map((x) => x.proyecto).sort(), ["Casa Verde", "Casa Verde · Se encarga Beto", "Casa Verde · Te encargás vos"]); assert.ok(r.every((x) => x.accion.doc === "casaverde"));
+    const av = N59.alertasDeCasaVerde({ items: l, uid: "u", hoy: H, dias: 1 }); assert.doesNotMatch(av[0].texto, /Pasto/); assert.match(av[1].texto, /Pasto/);
+    assert.equal(N59.alertasDeCasaVerde({ items: [de("a")], uid: "u", hoy: H, dias: 1 }).length, 1);
+    const pasa = (a, f) => N59.pasaFiltroQuien({ a: { alcance: "equipo", ...a } }, f, "u", null, "a"); assert.deepEqual([pasa(acts[0], "sin"), pasa(acts[1], "mio"), pasa(acts[2], "sin")], [false, true, true]);
+  });
+  prueba("nucleo-64: las tareas de los dos dicen quién se encarga; una personal no", () => {
+    const n = (u) => ({ b: "Caro" })[u] || "";
+    assert.deepEqual([["u"], ["b"], ["u", "b"], [], null].map((q) => N59.textoEncargados(q, "u", n)), ["Te encargás vos", "Se encarga Caro", "Se encargan Caro y vos", "", ""]);
+    const t = (x) => ({ id: "t", titulo: "Pan", alcance: "comun", encargados: ["b"], ...x }), r = (x) => N59.materializarHoy(N59.tareasComoItems([t(x)], [], "u", "2026-12-23"), "u", "2026-12-23", { nombre: n }).renglones[0].proyecto;
+    assert.equal(r({}), "Se encarga Caro"); assert.equal(r({ encargados: [] }), null); assert.equal(r({ alcance: "personal", duenio: "u" }), null);
+    const sp = lee("simple-pantallas.js"); assert.match(sp, /\.hechaTarea\(t\.id, u\)/); assert.match(sp, /encargarmeCV\(x\.slice\(6\), si\)/);
+  });
+  prueba("app-66: se entra con la cuenta de Casa Verde y la invitación se acepta sola, con el nombre y los contactos que puso Mauro", () => {
+    const a = lee("app.js"), f = a.slice(a.indexOf("async function aceptarInvitacion"), a.indexOf("/* ── Pedir acceso"));
+    assert.match(f, /"invitados", mail/); assert.match(f, /nombre: i\.data\(\)\.nombre, con: i\.data\(\)\.con/); assert.match(a, /cvMal \|\| CV\?\.mod\.auth\.currentUser/);
+    const r = lee("firestore.rules"); assert.match(r, /match \/invitados\/\{mail\}/); assert.match(r, /function invitacion\(\)/);
+    const i = lee("instalar.html"); assert.match(i, /releases\/download\/ultimo\/Timon\.apk/); assert.doesNotMatch(i, /[Tt]ermux|\w@\w/);
+  });
   prueba("casaverde-1: primero se guardan los avisos y después se le dice a Casa Verde que se calle; la cola la escribe un solo teléfono", () => {
     const t = lee("casaverde.js"); assert.ok(t.indexOf("await b.commit()") < t.indexOf("CV.Dia.avisosPorTimon")); assert.match(t, /F\.runTransaction/); assert.match(t, /enApp\(\) && \(E\.cvTimon/);
     assert.match(lee("app.js"), /E\.alertas = l\.filter\(\(a\) => a\.origen !== "casaverde"\)/);

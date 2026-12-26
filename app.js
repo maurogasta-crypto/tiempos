@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-65 (26-dic-2026: la casa aparte, `casas/{uid}`: el Timón de quien no es de la familia; el MEI y las pantallas de Casa Verde) · app-64 (26-dic-2026: los desarrollos con Claude; y lo de Casa Verde, sin las tareas de un grupo ya terminado) · app-62 (24-dic-2026: Conexiones lleva al registro único de la app de Android) · app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-66 (26-dic-2026: se entra con la cuenta de Casa Verde, y a quien Mauro invitó se le abre solo su Timón) · app-65 (26-dic-2026: la casa aparte, `casas/{uid}`: el Timón de quien no es de la familia; el MEI y las pantallas de Casa Verde) · app-64 (26-dic-2026: los desarrollos con Claude; y lo de Casa Verde, sin las tareas de un grupo ya terminado) · app-62 (24-dic-2026: Conexiones lleva al registro único de la app de Android) · app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -143,7 +143,7 @@ let alEntrar = null;   // el mail y la contraseña recién escritos, un instante
 function modoCrear(si) {
   creando = si; aviso("");
   $("entrar-titulo").textContent = si ? "Crear mi cuenta" : "Entrar";
-  $("entrar-nota").textContent = si ? "Elegí tu mail y una contraseña (6 letras o más). Después pedís acceso y te lo dan." : "Con tu mail de siempre: entra a Timón, Casa Verde, la escuela y Casa de Puntos (si usan la misma contraseña).";
+  $("entrar-nota").textContent = si ? "Elegí tu mail y una contraseña (6 letras o más). Después pedís acceso y te lo dan." : "Con tu mail y tu contraseña de siempre: los de Casa Verde sirven.";
   $("btn-entrar").textContent = si ? "Crear mi cuenta" : "Entrar";
   $("alta").textContent = si ? "Ya tengo cuenta" : "Crear mi cuenta";
   $("clave").autocomplete = si ? "new-password" : "current-password";
@@ -171,12 +171,17 @@ $("form-entrar").onsubmit = async (ev) => {
       catch { cvMal = true; }
     }
     alEntrar = { mail, clave };
-    await F.signInWithEmailAndPassword(auth, mail, clave);
+    try { await F.signInWithEmailAndPassword(auth, mail, clave); }
+    catch (e) {
+      // app-66 (Mauro, 26-dic: «simple e intuitiva»): quien ya entra a Casa Verde no se crea otra cuenta: con ésa se le hace la de acá, igual.
+      if (e.code !== "auth/invalid-credential" || cvMal || CV?.mod.auth.currentUser?.email?.toLowerCase() !== mail.toLowerCase()) throw e;
+      await F.createUserWithEmailAndPassword(auth, mail, clave);
+    }
     // conexiones-1: el mismo mail y contraseña en la escuela y Casa de Puntos (sin guardarla); lo que no entre, se ve en Más → Conexiones.
     // app-65: eso lo hace entrarAlaApp, recién cuando sabe si la cuenta es de la familia: a quien tiene su propia casa no se le prueba nada de los chicos.
     if (cvMal) aviso("Entraste, pero Casa Verde no aceptó esa contraseña: abajo podés probar con la de Casa Verde.", true);
   } catch (e) {
-    aviso(e.code === "auth/invalid-credential" ? "Mail o contraseña incorrectos." : "No se pudo entrar: " + e.message, true);
+    aviso(e.code === "auth/invalid-credential" ? "Mail o contraseña incorrectos." : e.code === "auth/email-already-in-use" ? "Tu cuenta de Timón tiene otra contraseña. Tocá «Olvidé la contraseña» y poné la misma que en Casa Verde." : "No se pudo entrar: " + e.message, true);
   } finally { $("btn-entrar").disabled = false; $("clave").value = ""; }
 };
 
@@ -196,7 +201,9 @@ $("form-cv").onsubmit = async (ev) => {
 $("olvide").onclick = async () => {
   const mail = $("mail").value.trim();
   if (!mail) return aviso("Escribí tu mail arriba y tocá de nuevo.", true);
-  try { await F.sendPasswordResetEmail(auth, mail); aviso("Te mandamos un mail para elegir la contraseña."); }
+  // app-66: también la de Casa Verde: es la que usa quien todavía no entró nunca a Timón.
+  if (CV) CV.mod.sendPasswordResetEmail(CV.mod.auth, mail).catch(() => {});
+  try { await F.sendPasswordResetEmail(auth, mail); aviso("Te mandamos un mail para elegir la contraseña. Si te llegan dos (Timón y Casa Verde), poné la misma en los dos."); }
   catch (e) { aviso("No se pudo: " + e.message, true); }
 };
 
@@ -206,6 +213,7 @@ async function entrarAlaApp() {
   let m = await F.getDoc(F.doc(db, "miembros", E.yo.uid)).catch(() => null);
   if (!m || !m.exists()) {
     m = await F.getDoc(F.doc(db, "casas", E.yo.uid)).catch(() => null);
+    if ((!m || !m.exists()) && await aceptarInvitacion()) m = await F.getDoc(F.doc(db, "casas", E.yo.uid)).catch(() => null);
     if (!m || !m.exists()) return pantallaAcceso();
     fijarCasa(E.yo.uid); E.casa = true;
     if (!simple.encendido()) return simple.prender();   // el Timón de antes es el de la familia
@@ -273,6 +281,17 @@ async function entrarAlaApp() {
     const h = isoDe();
     if (h !== E.hoy) { if (E.diaVisto === E.hoy) { E.diaVisto = h; escucharDia(); } E.hoy = h; publicarHoy(); alCambiarCV(); pintar(); }
   }, 1000);
+}
+
+/** app-66 (reglas v32): si Mauro invitó a este mail, su Timón se abre solo. La regla exige el nombre y los contactos de la invitación, tal cual. */
+async function aceptarInvitacion() {
+  const mail = String(E.yo.email || "").toLowerCase();
+  try {
+    const i = mail && await F.getDoc(F.doc(db, "invitados", mail));
+    if (!i || !i.exists()) return false;
+    await F.setDoc(F.doc(db, "casas", E.yo.uid), { nombre: i.data().nombre, con: i.data().con, email: mail, creadoEn: new Date().toISOString() });
+    return true;
+  } catch { return false; }
 }
 
 /* ── Pedir acceso ─────────────────────────────────────────────────────────────
@@ -446,9 +465,9 @@ async function cerrarSesion(s, extra = {}) {
 }
 
 /* app-48: tildar una tarea, desde donde sea. La que se repite vuelve sola (nucleo: cuerpoHecha). */
-function hechaTarea(id) {
+function hechaTarea(id, por = E.yo.uid) {   // `por`: quién la hizo, si lo anota otra persona
   const t = (E.tareas || []).find((x) => x.id === id) || {};
-  return F.updateDoc(F.doc(db, "tareas", id), { ...cuerpoHecha(t, E.yo.uid, E.hoy), actualizadoEn: F.serverTimestamp() })
+  return F.updateDoc(F.doc(db, "tareas", id), { ...cuerpoHecha(t, por, E.hoy), actualizadoEn: F.serverTimestamp() })
     .then(() => avisoHecha(t, E.hoy));
 }
 /* Los «Se repite» que se ofrecen; uno guardado que no está acá se muestra igual. */

@@ -44,6 +44,7 @@ body.nuevo svg.s-i { width:24px; height:24px; fill:none; stroke:currentColor; st
 .s-caja > .s-fila:first-child, .s-caja > h2 + .s-fila, .s-caja > .s-lista:first-child > .s-fila:first-child { border-top:0; }
 .s-fila > .t { flex:1; min-width:0; padding:9px 0; border:0; background:none; color:inherit; text-align:left; font-size:17px; line-height:1.3; text-decoration:none; overflow-wrap:anywhere; min-height:48px; display:flex; flex-direction:column; justify-content:center; }
 .s-fila .t small { font-size:14px; color:var(--gris); margin-top:2px; } .s-fila .t small.mal { color:var(--mal); font-weight:600; }
+.s-fila > .s-b.s { padding-left:14px; padding-right:14px; font-size:15px; min-height:44px; flex:none; } .s-fila > .s-b.s + .s-flecha { margin-left:-12px; }
 .s-fila .hh { font-size:16px; font-weight:700; min-width:50px; font-variant-numeric:tabular-nums; } .s-fila .der { font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .s-fila .s-i.va { width:20px; height:20px; color:var(--gris); }
 .s-fila.hecha .t { color:var(--gris); text-decoration:line-through; }

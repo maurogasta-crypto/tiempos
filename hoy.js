@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-13 (23-dic-2026: Casa Verde es parte de «Hoy») · hoy-12 (23-dic-2026: el detalle de cada renglón, también lo de la escuela) · hoy-11 (23-dic-2026: salir de la cuenta con un cambio en camino) · hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
+// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-14 (26-dic-2026: quién se encarga, también en el widget) · hoy-13 (23-dic-2026: Casa Verde es parte de «Hoy») · hoy-12 (23-dic-2026: el detalle de cada renglón, también lo de la escuela) · hoy-11 (23-dic-2026: salir de la cuenta con un cambio en camino) · hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
 //
 // Plan «Timón», etapa 4 (16-nov-2026; prototipo aprobado por Mauro ese día):
 // «Hoy» junta lo de todos los espacios de la persona en UNA lista —tildás,
@@ -28,7 +28,7 @@ import { abrirExploracion } from "./explorar.js";
 import { resumenEscuela, arrancarEscuela, fichasPorRevisar } from "./escuela.js";
 import { propuestasPuntos } from "./puntos.js";
 import { mias as propuestasDeClaude } from "./propone.js";
-import { deCasaVerde, proximosCV, responderCV, deshacerCV, puedeEsperarCV } from "./casaverde.js";
+import { deCasaVerde, proximosCV, responderCV, deshacerCV, puedeEsperarCV, puedeEncargarseCV, meEncargoCV, encargarmeCV } from "./casaverde.js";
 
 let abierto = null;
 /* hoy-5: lo que se agrega es «Mío» o «Familia», a elección (lo recuerda este teléfono). Antes de hoy-5,
@@ -90,8 +90,9 @@ function fichaEscuela(it) {
 function fichaCasaVerde(it) {
   const d = document.createElement("div"); d.className = "ficha ficha-item";
   d.innerHTML = `<p class="gris">Viene de Casa Verde.${it.control ? " Es la limpieza de una entrada: antes de darla por hecha se cuenta el inventario allá." : ""}</p>${it.detalle ? `<p>${esc(it.detalle)}</p>` : ""}
-    <div class="botones">${it.pedido ? "" : `<button type="button" class="mini" data-r="no-hace-falta">No hace falta</button>${it.dia && it.dia <= E.hoy && puedeEsperarCV(it) ? `<button type="button" class="mini" data-r="manana">Queda para mañana</button>` : ""}`}
+    <div class="botones">${it.pedido || !puedeEncargarseCV() ? "" : `<button type="button" class="mini" data-encargo>${meEncargoCV(it.cvId) ? "Ya no me encargo" : "Me encargo yo"}</button>`}${it.pedido ? "" : `<button type="button" class="mini" data-r="no-hace-falta">No hace falta</button>${it.dia && it.dia <= E.hoy && puedeEsperarCV(it) ? `<button type="button" class="mini" data-r="manana">Queda para mañana</button>` : ""}`}
       <a class="mini" href="${esc(CASA_VERDE + (it.pedido ? "recorridos.html?ver=pedidos" : "actividades.html?a=" + encodeURIComponent(it.cvId)))}" target="_blank" rel="noopener">Abrir en Casa Verde</a></div>`;
+  const enc = d.querySelector("[data-encargo]"); if (enc) enc.onclick = () => encargarmeCV(it.cvId, !meEncargoCV(it.cvId)).catch(fallo);
   for (const b of d.querySelectorAll("[data-r]")) b.onclick = () => responderCV(it, b.dataset.r).then(() => aviso("Guardado.")).catch(fallo);
   return d;
 }
@@ -120,7 +121,7 @@ function filaItem(it) {
   const cuando = cuandoItem(it, E.hoy);
   const vencido = urgenciaItem(it, E.hoy) === "vencido";
   const proy = nombreProyecto(it.proyecto);
-  const origen = it.origen === "casaverde" ? puntoP("#3e7d5a") + esc(["Casa Verde", it.rama].filter(Boolean).join(" › ")) : proy ? puntoP(colorProy(it.proyecto)) + esc(proy)
+  const origen = it.origen === "casaverde" ? puntoP("#3e7d5a") + esc(["Casa Verde", it.rama].filter(Boolean).join(" › ") + (it.quien ? " · " + it.quien : "")) : proy ? puntoP(colorProy(it.proyecto)) + esc(proy)
     : it.espacio === "familia" && !it.rama ? puntoP(COLOR_FAMILIA) + "Familia"
     : it.rama ? esc(it.rama) : "";
   const sub = [origen, cuando && `<span class="${vencido ? "mal" : ""}">${esc(cuando)}</span>`, it.repite && "🔁 " + esc(textoRepite(it.repite))].filter(Boolean).join(" · ");
@@ -343,7 +344,7 @@ export function publicarHoy() {
   timerHoy = setTimeout(async () => {
     if (!E.yo) return;   // hoy-11: salió de la cuenta en el medio
     // hoy-5: el widget muestra lo mismo que la pantalla: los ítems Y las tareas de siempre (su tilde va a tareas/).
-    const doc = materializarHoy([...todos(), ...proximosCV()], E.yo.uid, E.hoy, { cuentas: cuentas() });
+    const doc = materializarHoy([...todos(), ...proximosCV()], E.yo.uid, E.hoy, { cuentas: cuentas(), nombre: E.casa ? undefined : (u) => nombreDe(u).trim().split(/\s+/)[0] });
     const firma = JSON.stringify(doc);
     if (firma === ultimoHoy) return;
     try {

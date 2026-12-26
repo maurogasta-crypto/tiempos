@@ -192,7 +192,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v31-7c260edd" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v32-7b62b6b8" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado() { return request.auth != null; }
@@ -255,6 +255,20 @@ service cloud.firestore {
     // abre. Y al revés: lo de adentro lo lee y lo escribe sólo él, ni la
     // familia ni el agente. Una casa es de UNA persona; si algún día entra
     // otra, antes hay que separar lo personal de cada una.
+    // ── v32 · La invitación (26-dic-2026, Mauro: «tiene que ser simple e
+    // intuitiva») ── La deja el agente cuando Mauro invita a alguien: a UN
+    // mail y hasta una fecha. Quien entra con ese mail se abre su casa solo,
+    // con el nombre y los contactos que dice la invitación: no elige nada.
+    match /invitados/{mail} {
+      allow get: if esAgente() || (logueado() && request.auth.token.email == mail);
+      allow list, delete: if esAgente();
+      allow create: if esAgente()
+        && request.resource.data.keys().hasOnly(['nombre', 'con', 'hasta', 'creadoEn'])
+        && request.resource.data.nombre is string && request.resource.data.con is map
+        && request.resource.data.con.size() <= 10 && request.resource.data.hasta is timestamp;
+    }
+    function invitacion() { return get(/databases/$(database)/documents/invitados/$(request.auth.token.email)).data; }
+
     match /casas/{uid} {
       function suya() { return logueado() && request.auth.uid == uid; }
       // La ficha la crea el agente al aprobar el pedido (cuando Mauro lo pide).
@@ -266,6 +280,11 @@ service cloud.firestore {
         // `con`: con quién puede hablar (uid -> nombre). Lo demás de la familia no lo ve.
         && (!('con' in request.resource.data) || (request.resource.data.con is map && request.resource.data.con.size() <= 10))
         && request.resource.data.nombre is string;
+      allow create: if suya() && !exists(/databases/$(database)/documents/miembros/$(uid))
+        && request.resource.data.keys().hasOnly(['nombre', 'email', 'creadoEn', 'con'])
+        && request.resource.data.email == request.auth.token.email
+        && request.time < invitacion().hasta
+        && request.resource.data.nombre == invitacion().nombre && request.resource.data.con == invitacion().con;
       allow update: if suya()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['cvUid', 'actualizadoEn']);

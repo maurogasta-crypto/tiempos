@@ -9,7 +9,7 @@
 <script>if (/PizarraApp\//.test(navigator.userAgent)) document.documentElement.classList.add("en-app");</script>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="estilos.css?v=50">
-<link rel="stylesheet" href="simple.css?v=5">
+<link rel="stylesheet" href="simple.css?v=6">
 </head>
 <body>
 <header id="barra"><span class="marca">Timón</span><span id="quien" class="gris"></span></header>
@@ -20,7 +20,7 @@
 
   <section id="entrar" hidden>
     <h1 id="entrar-titulo">Entrar</h1>
-    <p class="gris" id="entrar-nota">Con tu mail de siempre: entra a Timón, Casa Verde, la escuela y Casa de Puntos (si usan la misma contraseña).</p>
+    <p class="gris" id="entrar-nota">Con tu mail y tu contraseña de siempre: los de Casa Verde sirven.</p>
     <form id="form-entrar">
       <label>Mail <input id="mail" type="email" autocomplete="username" required></label>
       <label>Contraseña <input id="clave" type="password" autocomplete="current-password" required></label>
@@ -137,7 +137,7 @@
     <div id="s-hoja" hidden></div>
 </section>
 </main>
-<script type="module" src="app.js?v=63"></script>
+<script type="module" src="app.js?v=64"></script>
 <script>
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
