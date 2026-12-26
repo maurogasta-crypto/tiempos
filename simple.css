@@ -1,4 +1,4 @@
-/* simple.css — el Timón simple. Sello: simple-css-3 (23-dic-2026). Todo cuelga de `body.nuevo`: apagado, no cambia nada.
+/* simple.css — el Timón simple. Sello: simple-css-4 (26-dic-2026). Todo cuelga de `body.nuevo`: apagado, no cambia nada.
    Los colores salen de la maqueta «Timón más simple»; las pantallas de siempre se ven con ellos porque usan las variables. */
 @font-face { font-family:"Figtree"; src:url("figtree.woff2") format("woff2"); font-weight:300 900; font-display:swap; }
 #s-cab, #s-cuerpo, #s-barra, #s-hoja { display:none; }
@@ -125,3 +125,8 @@ body.nuevo .hoja { z-index:45; background:rgba(8,36,44,.55); } body.nuevo .hoja.
 body.nuevo .link { font-size:16px; min-height:44px; } body.nuevo .nav-semana .mini { min-width:48px; }
 @media (min-width:700px) { #s-cab { border-radius:0 0 26px 26px; } }
 @media (prefers-reduced-motion:no-preference) { .s-hoja-caja:not(.quieta) { animation:s-sube .18s ease-out; } @keyframes s-sube { from { transform:translateY(24px); opacity:.4; } } }
+/* Desarrollos (simple-css-4): las fotos de una observación y las opciones de una pregunta */
+.s-fotos { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; } .s-fotos span { position:relative; } .s-fotos img { width:96px; height:96px; object-fit:cover; border-radius:14px; display:block; background:var(--tinta3); }
+.s-fotos button { position:absolute; top:-8px; right:-8px; width:44px; height:44px; padding:0; border:0; background:none; display:grid; place-items:center; } .s-fotos button .s-i { width:26px; height:26px; padding:4px; border-radius:50%; background:var(--s-mas); color:var(--s-mas-t); }
+.des-op { flex-direction:column; align-items:stretch; } .des-op .s-b { justify-content:flex-start; text-align:left; padding:12px 18px; line-height:1.3; }
+.des-ed.s-agrega { align-items:flex-end; } textarea.s-campo { resize:vertical; line-height:1.4; } form[data-sform="observar"] label.s-nota { display:block; margin:12px 0 6px; }

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// conexiones.js — Más → Conexiones: un solo ingreso a todo. Sello: conexiones-3
+// conexiones.js — Más → Conexiones: un solo ingreso a todo. Sello: conexiones-4 (26-dic-2026: los desarrollos del panel)
 //
 // Mauro, 12-dic-2026 (tiempos:V24): Florencia usa el mismo mail y la misma
 // contraseña en todas las aplicaciones del sitio y no debería entrar a cada
@@ -25,6 +25,7 @@ import { CV } from "./firebase-init.js";
 import { esc } from "./nucleo.js";
 import { E, $, aviso, repintar, explicar } from "./estado.js";
 import { sesionEscuela, entrarEscuela, registrarEscuela, olvideEscuela, esperaEscuela } from "./escuela.js";
+import { sesionDesarrollos, entrarDesarrollos, registrarDesarrollos, olvideDesarrollos, esperaDesarrollos } from "./desarrollos.js";
 import { sesionPuntos, entrarPuntos, registrarPuntos, olvidePuntos, esperaPuntos } from "./puntos.js";
 
 /* Casa Verde: el mismo alta.js, con su SDK. Sin permiso todavía no hay nada que mostrar, así que se suelta la sesión y se avisa. */
@@ -39,6 +40,7 @@ const PARTES = [
     entrar: (m, c) => CV.mod.signInWithEmailAndPassword(CV.mod.auth, m, c).then(() => {}), registrar: registrarCV, olvide: (m) => CV.mod.sendPasswordResetEmail(CV.mod.auth, m) },
   { id: "escuela", nombre: "Escuela", nota: "fichas y seguimiento", hay: () => sesionEscuela(), posible: () => true, espera: esperaEscuela, entrar: entrarEscuela, registrar: registrarEscuela, olvide: olvideEscuela },
   { id: "puntos", nombre: "Casa de Puntos", nota: "lo de los chicos", hay: () => sesionPuntos(), posible: () => true, espera: esperaPuntos, entrar: entrarPuntos, registrar: registrarPuntos, olvide: olvidePuntos },
+  { id: "panel", nombre: "Desarrollos", nota: "lo pendiente con Claude (tu cuenta del panel)", hay: () => sesionDesarrollos(), posible: () => true, espera: esperaDesarrollos, entrar: entrarDesarrollos, registrar: registrarDesarrollos, olvide: olvideDesarrollos },
 ];
 const dicho = {};   // lo último que contestó cada parte, al lado de su nombre
 const hayPartes = () => PARTES.filter((p) => p.posible());

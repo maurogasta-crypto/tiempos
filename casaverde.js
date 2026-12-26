@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
+// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-3 (26-dic-2026: anotar para Casa Verde y cambiar el día desde acá) · casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
 // Mauro: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la aplicación de
 // Timón, la aplicación de Casa Verde es un accesorio, no se tienen que superponer las notificaciones, ya que Timón trae los pendientes».
 //
@@ -50,6 +50,19 @@ export const datosReservaCV = (id) => (hayDetalle() ? CV.Detalle.datosDeReserva(
 export const puedeAnotarCV = () => !!(CV && CV.Core && CV.Core.anotarDetalle);
 export const anotarCV = (id, v) => CV.Core.anotarDetalle(id, v);
 export const anotarCompraCV = (id, t, v) => CV.Core.anotarCompra(id, t, v);
+
+/* casaverde-3 (26-dic-2026, Mauro: «que las herramientas puedan trabajar integradas porque algunos prefieren sólo Casa Verde pero yo busco que en el
+   fondo todo se integre en Timón»): una tarea se anota y se mueve desde acá y vive allá, así la ve el equipo entero, tenga o no tenga Timón. */
+export const puedeCrearCV = () => !!(hayDia() && CV.Core.crear);
+/** Los grupos de Casa Verde donde puede ir una tarea nueva: los que están abiertos. Primero Mantenimiento, donde cae lo suelto. */
+export const gruposCV = () => (E.cvActs || []).filter((a) => !a.parentId && !a.esCompra && !a.reservaId && !(Number(a.recurrenciaDias) > 0)).map((a) => ({ id: a.id, nombre: String(a.titulo || "").replace(/\s*casa\s*verde\s*/i, " ").trim() }))
+  .sort((a, b) => (b.id === "proj-mantenimiento") - (a.id === "proj-mantenimiento") || a.nombre.localeCompare(b.nombre));
+export const crearCV = (x) => { const g = x.parentId || (gruposCV()[0] || {}).id; return CV.Core.crear(E.cv, { ...x, parentId: g, orden: (E.cvTodas || []).filter((a) => a.parentId === g).length }); };
+export const puedeMoverCV = (id) => !!(CV && CV.Core && CV.Core.cambiarDia && CV.Core.sePuedeMover(actCV(id)));
+export const moverCV = (id, dia) => CV.Core.cambiarDia(id, dia);
+export const seRepiteCV = (id) => Number((actCV(id) || {}).recurrenciaDias) > 0;
+/** Lo que Casa Verde espera ESE día (la Semana). Hoy incluye lo atrasado, como en «Hoy». */
+export const delDiaCV = (d) => (d < E.hoy ? [] : hastaEl(d).filter((i) => (d === E.hoy ? i.dia <= d : i.dia === d)));
 
 export const puedeEsperarCV = (it) => { const a = (E.cvTodas || []).find((x) => x.id === it.cvId); return !!a && CV.Dia.puedeEsperar(a, E.hoy); };
 
@@ -151,4 +164,9 @@ export function escucharCola() {
     if (!d.exists() && !(d.metadata && d.metadata.fromCache)) F.setDoc(doc(), { creadoEn: F.serverTimestamp() }, { merge: true }).catch(() => {});
     E.cvCola = d.exists() ? d.data() : {}; alCambiarCV();
   }, () => {});
+}
+/** Una tarea de Timón que en realidad es del equipo: se crea allá y acá queda cerrada (no se borra), diciendo a dónde fue. No es un «hecha»: por eso no pasa por `cuerpoHecha`. */
+export async function pasarACV(t) {
+  const nueva = await crearCV({ titulo: t.titulo, detalle: t.detalle || "", dia: t.limite || "" });
+  await F.updateDoc(F.doc(db, "tareas", t.id), { hecho: true, hechoPor: E.yo.uid, pasadaA: "cv:" + nueva, actualizadoEn: F.serverTimestamp() });
 }

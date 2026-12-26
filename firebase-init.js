@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firebase-init.js — El único contacto con Firebase. Dos bases, un SDK.
-// Sello: init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
+// Sello: init-10 (26-dic-2026: el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
 //
 // ── LAS DOS BASES ────────────────────────────────────────────────────────────
 // · `tiempos-71d42` — la de la familia: tareas, sesiones y (después) el
@@ -41,6 +41,14 @@ export function escuelaApi() {
   if (!promEscuela) promEscuela = import(ESCUELA + "conector-1.js").then((m) => m.cargar({ sdk: SDK }))
     .catch(() => { promEscuela = null; throw new Error("No se pudo cargar la escuela. Suele ser falta de señal."); });
   return promEscuela;
+}
+// init-10 (26-dic-2026): el panel, por su contrato (`conector-1.js` de `datos`) y con la cuenta de cada persona: lo pendiente de cada desarrollo.
+export const PANEL = "https://maurogasta-crypto.github.io/datos/";
+let promPanel = null;
+export function panelApi() {
+  if (!promPanel) promPanel = import(PANEL + "conector-1.js").then((m) => m.cargar({ sdk: SDK }))
+    .catch(() => { promPanel = null; throw new Error("No se pudieron cargar los desarrollos. Suele ser falta de señal."); });
+  return promPanel;
 }
 export const CONECTOR_PUNTOS = "conector-1.js";
 let promPuntos = null;

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-6 (24-dic-2026: avisarme por WhatsApp).
+// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-7 (26-dic-2026: Desarrollos, y lo de Casa Verde se anota, se mueve y se ve en la semana).
 // Cada pantalla es una función que devuelve lo que se ve: { titulo, sub, cuerpo } (dibujada acá), { montar(v) } (la dibuja otro
 // módulo adentro) o { clasica: "plata", pintar() } (la pantalla de siempre, con la cabecera y los colores nuevos). Nada se copió:
 // las cuentas son de nucleo.js y simple-nucleo.js, y cada escritura es la del módulo dueño (hoy, agenda, plata, compras, familia…).
@@ -24,9 +24,10 @@ import { abrirExploracion, aceptarDeseo, descartarDeseo } from "./explorar.js";
 import { pintarDeseos, htmlPosibles, enganchar as engancharDeseos } from "./deseos.js";
 import { pintarAgente, pintarLugares } from "./lugares.js";
 import { abrirProyecto } from "./proyecto.js";
-import { deCasaVerde, proximosCV, sueltasCV, itemCV, contestadasCV, responderCV, deshacerCV, puedeEsperarCV, datosCV, textoCV, datosCompraCV, notaCompraCV, datosReservaCV, puedeAnotarCV, anotarCV, anotarCompraCV } from "./casaverde.js";
+import { deCasaVerde, proximosCV, sueltasCV, itemCV, contestadasCV, responderCV, deshacerCV, puedeEsperarCV, datosCV, textoCV, datosCompraCV, notaCompraCV, datosReservaCV, puedeAnotarCV, anotarCV, anotarCompraCV, puedeCrearCV, pasarACV, gruposCV, puedeMoverCV, moverCV, seRepiteCV, delDiaCV } from "./casaverde.js";
 import { htmlPuntos, engancharPuntos, resumenPuntos, propuestasPuntos, decidirPuntos } from "./puntos.js";
 import { htmlEscuela, engancharEscuela, fichasPorRevisar, fichaParaVer } from "./escuela.js";
+import { verDesarrollos, desarrollo, esperanRespuesta, contestar, agregarComentario, borrador, estaMandando, maxFotos, empezarObservacion, sumarFotos, sacarFoto, mandarObservacion } from "./desarrollos.js";
 import { diaEnPalabras, tituloDeSemana, loProximo, tramosDe, textoTramo, plata, NOMBRE_MONEDA, temaCorto, mesDePlata, monedasDe, monedaHabitual, promedioPorMes, tareasPorTema, subDeTarea, filtrarTodo, TEMAS, cuantas, conEnlaces, sinTildes } from "./simple-nucleo.js";
 
 /** Lo que pone simple.js: ir, volver, app (los relojes y la tarea hecha, de app.js), anotar. */
@@ -155,6 +156,8 @@ function escrito(x, que, largo = 2000) {
 }
 /** Primero lo que se sabe; el lugar para escribir va arriba sólo si ya hay algo escrito. */
 const conTexto = (x, que, sabe, largo) => (textoDe(x) ? escrito(x, que, largo) + sabe : sabe + escrito(x, que, largo));
+/** Una tarea sin nada adentro puede pasar a Casa Verde: se crea allá y recién después se cierra acá (no se borra: guarda sus horas y a dónde fue). */
+const sePasa = (t) => puedeCrearCV() && !t.hecho && !leerRepite(t.repite) && !(E.tareas || []).some((q) => q.parentId === t.id) && !cuentasDe(E.cuentasDoc).some((c) => c.tareaId === t.id);
 function pliegue(x, it) {
   if (it.origen === "casaverde") return deCasaVerdeHTML(x, it);
   if (it.origen === "escuela") return deEscuela(it) + escrito(x, "Tus notas");
@@ -163,12 +166,12 @@ function pliegue(x, it) {
     const { porId, hijos } = arbol(E.tareas), rep = leerRepite(t.repite), padre = porId[t.parentId], ped = t.pedido && t.pedido.estado === "pendiente" ? t.pedido : null, adentro = (hijos[t.id] || []).filter((q) => !q.hecho);
     return (ped && ped.texto ? dato(`${corto(ped.de)} pide:`, ped.texto) : "") + conTexto(x, "Detalle", dato("Para", t.limite ? diaEnPalabras(t.limite, E.hoy) : "") + dato("Se repite", rep ? textoRepite(rep) : "") + dato("Quién:", (t.encargados || []).map((u) => (u === yo() ? "vos" : corto(u))).join(" y ")) + dato("Es parte de", padre ? padre.titulo : "")
       + avisosDe("f:" + t.id).map((a) => dato("Te avisa", `${diaEnPalabras(a.dia, E.hoy)}, ${a.hora}`)).join(""))
-      + adentro.map((q) => fila({ t: q.titulo, izq: tildeHTML(hace("tildar", "f:" + q.id), false, q.titulo), accion: irA("tarea", { id: q.id }) })).join("") + link("Cambiar el día, quién y más", irA("tarea", { id: t.id }));
+      + adentro.map((q) => fila({ t: q.titulo, izq: tildeHTML(hace("tildar", "f:" + q.id), false, q.titulo), accion: irA("tarea", { id: q.id }) })).join("") + link("Cambiar el día, quién y más", irA("tarea", { id: t.id })) + (sePasa(t) ? link("Pasarla a Casa Verde", hace("pasarCV", t.id)) : "");
   }
   return conTexto(x, "Detalle", dato("Para", it.dia ? diaEnPalabras(it.dia, E.hoy) + (it.hora ? ", " + it.hora : "") : "") + dato("Proyecto", (cuentasDe(E.cuentasDoc).find((c) => c.id === it.proyecto) || {}).nombre) + dato("Anotada por", it.creadoPor ? (it.creadoPor === yo() ? "vos" : corto(it.creadoPor)) : "")) + link("Cambiar el día, el nombre y más", irA("item", { c: "it:" + it.id }));
 }
 /* simple-pantallas-3: lo de Casa Verde se contesta acá, con las mismas respuestas que allá (Core.responderDia, por casaverde.js). */
-let eligeQuien = "";
+let eligeQuien = "", eligeDia = "";
 const notasCV = {};
 const enCV = (it) => CASA_VERDE + (it.pedido ? it.ruta || "recorridos.html?ver=pedidos" : "actividades.html?a=" + encodeURIComponent(it.cvId));
 function deCasaVerdeHTML(x, it) {
@@ -176,10 +179,12 @@ function deCasaVerdeHTML(x, it) {
   if (it.pedido) return texto + dato("Para", it.dia ? diaEnPalabras(it.dia, E.hoy) : "") + abrir;
   const sabe = (it.control ? `<p>Es la limpieza de una entrada: antes de darla por hecha se cuenta el inventario.</p>` : "") + datos(it.reservaId ? datosReservaCV(it.reservaId) : []) + datos(datosCV(it.cvId)), todo = texto + (puedeAnotarCV() ? conTexto(x, "Detalle", sabe) : sabe);
   if (eligeQuien === x) return `<h3>¿Quién la hizo?</h3><div class="s-chips">${(E.cvEquipo || []).filter((q) => q.uid !== E.cv.uid).map((q) => chip(q.nombre, false, hace("cvQuien", { x, ...q }))).join("")}</div><div class="s-botones">${boton("Volver", hace("cvElegir", x), "s")}</div>`;
+  if (eligeDia === x) { const p = (t, d) => chip(t, it.dia === d, hace("cvMover", { x, d })); return `<h3>¿Para cuándo?</h3><div class="s-chips">${p("Hoy", E.hoy)}${p("Mañana", sumarDias(E.hoy, 1))}${p("En una semana", sumarDias(E.hoy, 7))}${seRepiteCV(it.cvId) || !it.dia ? "" : p("Sin día", "")}</div>
+    <div class="s-ed"><label class="s-et">Otro día<input class="s-campo" type="date" min="${E.hoy}" data-scampo="cvDia" data-sid="${esc(x)}" value="${esc(it.dia >= E.hoy ? it.dia : "")}"></label></div><div class="s-botones">${boton("Volver", hace("cvElegirDia", x), "s")}</div>`; }
   const resp = (e, t) => boton(t, hace("cvResponder", { x, e }), "s"), corre = E.enCursoCV && E.enCursoCV.actividadId === it.cvId;
   return todo + `<div class="s-ed"><label class="s-et">Comentario<input class="s-campo" maxlength="200" data-scampo="cvNota" data-sid="${esc(x)}" value="${esc(notasCV[x] || "")}" placeholder="Si hace falta"></label></div>
     <div class="s-botones">${it.control ? "" : resp("hecha", "La hice yo") + boton("La hizo otra persona", hace("cvElegir", x), "s")}${resp("no-hace-falta", "No hace falta")}${it.dia && it.dia <= E.hoy && puedeEsperarCV(it) ? resp("manana", "Queda para mañana") : ""}</div>
-    <div class="s-botones">${corre ? boton("Parar el reloj", hace("parar"), "s") : boton("Empezar con reloj", hace("empezarCV", it.cvId), "s")}</div>` + abrir;
+    <div class="s-botones">${corre ? boton("Parar el reloj", hace("parar"), "s") : boton("Empezar con reloj", hace("empezarCV", it.cvId), "s")}${puedeMoverCV(it.cvId) ? boton("Cambiar el día", hace("cvElegirDia", x), "s") : ""}</div>` + abrir;
 }
 /** Contestar: se va de la lista ya, y por unos segundos se puede deshacer (recién después se escribe en Casa Verde). */
 function contestarCV(x, estado, quien) {
@@ -273,8 +278,8 @@ export const TODO = [
   { nombre: "Los chicos", cosas: [{ p: "mes", n: "Calendario", d: "Con quién están cada día" }, { p: "chicos", n: "Los chicos hoy", d: "Con quién, qué tienen y sus puntos", tambien: "actividades" }, { p: "escuela", n: "Escuela", d: "Fichas para hacer y revisar", tambien: "deberes" }, { p: "puntos", n: "Puntos", d: "Lo que ganaron y lo que proponen", tambien: "juego tele" }, { p: "acuerdos", n: "Acuerdos", d: "Lo que decidimos entre los dos", tambien: "salidas balance" }] },
   { nombre: "La casa", cosas: [{ p: "compras", n: "Compras", d: "La lista del súper", tambien: "supermercado lista" }, { p: "rutinas", n: "Rutinas", d: "Comidas, basura, ropa", tambien: "cotidianas" }, { p: "tareas", n: "Todas las tareas", d: "Ordenadas por tema", tambien: "pendientes" }, { p: "ideas", n: "Ideas y paseos", d: "Lo que nos gustaría hacer", tambien: "deseos salidas" }, { p: "recordatorios", n: "Recordatorios", d: "Las alarmas y los avisos que pusiste", tambien: "alarma" }] },
   { nombre: "La plata", cosas: [{ p: "movimientos", n: "Gastos y entradas", d: "Uno por uno, con su boleta", tambien: "movimientos disponible" }, { p: "anio", n: "El año", d: "Mes por mes, costo de vida", tambien: "presupuesto global pais trimestre analisis" }, { p: "cuentas", n: "Cuentas y proyectos", d: "A qué fue cada gasto", tambien: "lugares vehiculos" }, { p: "fijos", n: "Pagos fijos", d: "Lo que vence cada mes", tambien: "luz agua internet" }, { p: "bancos", n: "Bancos", d: "Lo que dicen los extractos", tambien: "prex btg oca extractos" }, { p: "reparto", n: "Reparto", d: "Cuánto pone cada uno", tambien: "cierre" }] },
-  { nombre: "Trabajo", cosas: [{ p: "casaverde", n: "Casa Verde", d: "Llegadas, salidas y tareas", tambien: "reservas cabanas huespedes" }, { p: "horas", n: "Horas", d: "Lo que trabajó cada uno", tambien: "balance reloj" }] },
-  { nombre: "La app", cosas: [{ p: "mensajes", n: "Mensajes y avisos", d: "Entre ustedes y Claude", tambien: "charla" }, { p: "preguntar", n: "Preguntar o avisar una falla", d: "Te contesta con lo que hay anotado", tambien: "ayuda ia sugerencia" }, { p: "telefono", n: "Este teléfono", d: "De día o de noche, widgets y ajustes", tambien: "salir configuracion timon de antes" }, { p: "conexiones", n: "Conexiones", d: "Casa Verde, escuela y puntos", tambien: "contrasena entrar" }] },
+  { nombre: "Trabajo", cosas: [{ p: "casaverde", n: "Casa Verde", d: "Llegadas, salidas y tareas", tambien: "reservas cabanas huespedes" }, { p: "horas", n: "Horas", d: "Lo que trabajó cada uno", tambien: "balance reloj" }, { p: "desarrollos", n: "Desarrollos", d: "Lo pendiente con Claude, por aplicación", tambien: "panel chats claude observacion falla apps pendientes" }] },
+  { nombre: "La app", cosas: [{ p: "mensajes", n: "Mensajes y avisos", d: "Entre ustedes y Claude", tambien: "charla" }, { p: "preguntar", n: "Preguntar o avisar una falla", d: "Te contesta con lo que hay anotado", tambien: "ayuda ia sugerencia" }, { p: "telefono", n: "Este teléfono", d: "De día o de noche, widgets y ajustes", tambien: "salir configuracion timon de antes" }, { p: "conexiones", n: "Conexiones", d: "Casa Verde, escuela, puntos y desarrollos", tambien: "contrasena entrar" }] },
 ];
 
 /* ═══ Las pantallas ═══ */
@@ -295,6 +300,7 @@ export const PANTALLAS = {
     if (casa.length || esperan.length) h += caja("Casa Verde", casa.slice(0, 5).map(filaItemSimple).join("") + esperanCV() + link(casa.length > 5 ? `Ver todo lo de Casa Verde (${casa.length})` : "Ver todo lo de Casa Verde", irA("casaverde")));
     const dec = decisiones();
     if (dec.length) h += caja("Para decidir", decision(dec[0]) + (dec.length > 1 ? link(`Hay ${dec.length - 1} más para decidir`, irA("decidir")) : ""));
+    const nd = esperanRespuesta(); if (nd) h += caja("", link(`Desarrollos: ${nd === 1 ? "1 espera" : nd + " esperan"} tu respuesta`, irA("desarrollos")));
     const pieza = (p, cl, i, n, d) => `<button class="s-pieza ${cl}"${irA(p)}>${ico(i)}<b>${n}</b><small>${esc(d)}</small></button>`;
     h += `<div class="s-mosaico">${pieza("chicos", "chicos", "chicos", "Chicos", loDeLosChicos())}${pieza("compras", "compras", "compras", "Compras", loDeCompras())}${E.cv ? pieza("casaverde", "casa", "casa", "Casa Verde", loDeCasaVerde()) : pieza("rutinas", "casa", "casa", "Rutinas", "Comidas, basura, ropa")}${pieza("ideas", "ideas", "ideas", "Ideas", loDeIdeas())}</div>`;
     const f = faltan(); if (f.length) h += caja("", link(`Falta conectar ${f.map((x) => x.nombre).join(" y ")}`, irA("conexiones")));
@@ -308,10 +314,11 @@ export const PANTALLAS = {
     const l = lunesDe(sem.d), dias = semanaISO(l), s = semanaDeAgenda(l), ps = s.dias[sem.d], ch = conQuien(sem.d), ac = acuerdosDelDia(sem.d);
     const d = new Date(sem.d + "T12:00"), quien = Object.entries(ch).filter(([, n]) => n.length).map(([u, n]) => `${n.map((i) => (ninoPorId(i) || {}).nombre).filter(Boolean).join(" y ")} ${u === yo() ? "con vos" : "con " + corto(u)}`).join(", ");
     let h = `<div class="s-paso"><button aria-label="Semana anterior"${hace("dia", sumarDias(sem.d, -7))}>${ico("volver")}</button><span>${lunesDe(E.hoy) === l ? "Esta semana" : ""}</span><button aria-label="Semana siguiente"${hace("dia", sumarDias(sem.d, 7))}>${ico("derecha")}</button></div>`;
-    h += tiraDias(dias, sem.d, (q) => (s.dias[q].length ? "con" : ""), (q) => hace("dia", q));
+    h += tiraDias(dias, sem.d, (q) => (s.dias[q].length || delDiaCV(q).length ? "con" : ""), (q) => hace("dia", q));
     h += `<h2 class="s-tit">${DIAS[d.getDay()].charAt(0).toUpperCase() + DIAS[d.getDay()].slice(1)} ${d.getDate()}${sem.d === E.hoy ? ", hoy" : ""}</h2>`;
     h += caja("", (quien ? nota(quien) : "") + ac.map((b) => filaBloque(b, "Acordado entre los dos")).join("")
       + (ps.length ? ps.map((p) => filaPieza(p, sem.d)).join("") : nota("Día libre. No hay nada anotado.")) + `<div class="s-botones">${boton("Anotar algo ese día", hace("anotar", { tipo: "Actividad", dia: sem.d }), "s")}</div>`);
+    const enAgenda = new Set(ps.map((p) => p.clave)), cvd = delDiaCV(sem.d).filter((i) => !enAgenda.has(i.id)); if (cvd.length) h += caja("Casa Verde ese día", cvd.map(filaItemSimple).join(""));
     const pos = posiblesDelDia(E.deseos, sem.d); if (pos.length) h += caja("Ese día también se puede", pos.map((q) => plegable({ x: "de:" + q.id, t: q.titulo, sub: [q.hi, q.lugar].filter(Boolean).join(" · "), dentro: () => (q.detalle ? `<div class="s-texto">${conEnlaces(q.detalle, esc)}</div>` : "") + dato("Dónde:", q.lugar) + dato("Cuándo:", textoFrecuencia(q)) + link("Verla en Ideas y paseos", irA("ideas")) })).join(""));
     if (s.atrasadas.length) h += caja("Quedaron de antes", s.atrasadas.map((p) => filaPieza(p, E.hoy)).join(""));
     h += caja("", link("Ver el mes", irA("mes")) + link("La semana entera, para mover cosas", irA("agenda")) + link("Mis lugares y lo que ordena Claude", irA("lugares")));
@@ -390,10 +397,39 @@ export const PANTALLAS = {
     const ms = (E.sMensajes || []).filter((m) => esMensajeMio(m, yo())).sort((a, b) => (msDe(a.creadoEn) || 9e15) - (msDe(b.creadoEn) || 9e15)).slice(-20);
     let h = enApp ? caja("", link("Abrir los mensajes", hace("charla")) + nota("Con voz, fotos y documentos.")) : "";
     h += av.length ? caja("Avisos nuevos", av.map((a) => `<div class="s-msj nuevo"><div class="k">${esc(cuando(a.creadoEn))}</div><p>${esc(a.texto || "")}</p><div class="s-botones">${boton("Ya lo vi", hace("leido", a.id), "s")}</div></div>`).join("")) : "";
+    const nd = esperanRespuesta(); h += caja("Con Claude", link(nd ? `Desarrollos: ${nd === 1 ? "1 espera" : nd + " esperan"} tu respuesta` : "Lo pendiente de cada desarrollo", irA("desarrollos")) + link("Mandar una observación", irA("observar", { desde: "mensajes" })));
     h += caja("La charla", (ms.length ? ms.map((m) => `<div class="s-msj${nuevos.has(m.id) ? " nuevo" : ""}"><div class="k">${esc(m.de === yo() ? "Vos" : primerNombre(m.nombre) || corto(m.de))} · ${esc(cuando(m.creadoEn))}</div><p>${esc(m.audio ? "Mensaje de voz: se escucha en los mensajes de la app" : m.archivo ? "Archivo: " + (m.nombreArchivo || "") : m.texto || "")}</p></div>`).join("") : nota("Todavía no hay mensajes."))
       + `<form class="s-agrega s-ed" data-sform="mensaje"><input class="s-campo" name="t" maxlength="2000" aria-label="Escribir un mensaje" placeholder="Escribirle a ${esc(o ? corto(o.id) : "la familia")}"><button class="s-b">Mandar</button></form>`);
     h += nota("Claude lee la charla para ayudar a coordinar.");
     return { titulo: "Mensajes y avisos", sub: "Entre ustedes y Claude", cuerpo: h, alEntrar: () => { const u = Math.max(0, ...(E.sMensajes || []).map((m) => msDe(m.creadoEn))); if (u > visto()) try { localStorage.setItem("tiempos:mensajes-vistos", String(u)); } catch { /* sin memoria: igual anda */ } } };
+  },
+  desarrollos() {
+    const v = verDesarrollos(), sub = "Lo pendiente con Claude, por aplicación";
+    if (!v.r) return { titulo: "Desarrollos", sub, cuerpo: v.estado === "sin-sesion" ? caja("", nota("Este teléfono todavía no entró a los desarrollos.") + link("Conectar", irA("conexiones"))) : caja("", nota(v.error || "Un momento.")) };
+    const con = v.r.proyectos.filter((p) => p.esperan.length || p.sigue.length), sin = v.r.proyectos.filter((p) => !con.includes(p));
+    const ren = (p) => fila({ t: p.nombre, sub: [p.esperan.length && (p.esperan.length === 1 ? "1 espera tu respuesta" : `${p.esperan.length} esperan tu respuesta`), p.sigue.length && cuantas(p.sigue.length, "en camino", "en camino"), p.fecha && "Lo último, " + diaCorrido(p.fecha)].filter(Boolean).join(" · ") || "Nada pendiente", accion: irA("desarrollo", { id: p.id }) });
+    return { titulo: "Desarrollos", sub: v.r.esperan ? (v.r.esperan === 1 ? "1 espera tu respuesta" : `${v.r.esperan} esperan tu respuesta`) : sub,
+      cuerpo: caja("", `<div class="s-botones">${boton("Mandar una observación", irA("observar", {}), "gr")}</div>` + nota("De cualquier aplicación, con fotos. Le llega al chat que la trabaja.")) + caja("", con.map(ren).join("") || nota("No hay nada pendiente.")) + caja("Sin nada pendiente", sin.map(ren).join("")) };
+  },
+  desarrollo(x) {
+    const p = desarrollo(x.id); if (!p) return { titulo: "Desarrollo", cuerpo: caja("", nota(verDesarrollos().r ? "No está entre tus desarrollos." : "Un momento.")) };
+    const ren = (i) => plegable({ x: "des:" + i.id, t: i.titulo, sub: [i.prioridad === "alta" && "Importante", i.fecha && diaCorrido(i.fecha)].filter(Boolean).join(" · "), dentro: () => deDesarrollo(i, p.chat) }), todas = x.vdes || p.sigue.length <= 8;
+    return { titulo: p.nombre, sub: p.esperan.length ? (p.esperan.length === 1 ? "1 espera tu respuesta" : `${p.esperan.length} esperan tu respuesta`) : "Nada espera tu respuesta",
+      cuerpo: caja("", `<div class="s-botones">${boton("Mandar una observación", irA("observar", { id: p.id }), "gr")}</div>` + (p.chat ? afuera("Abrir su chat con Claude", p.chat.url) : ""))
+        + caja("Esperan tu respuesta", p.esperan.map(ren).join("")) + caja("En camino", (todas ? p.sigue : p.sigue.slice(0, 8)).map(ren).join("") + (todas ? "" : link(`Ver los ${p.sigue.length}`, hace("verTema", "des")))) };
+  },
+  observar(x) {
+    const v = verDesarrollos(), b = borrador(), titulo = "Mandar una observación";
+    if (!v.r) return { titulo, sub: "", cuerpo: v.estado === "sin-sesion" ? caja("", nota("Para mandarla hace falta entrar una vez.") + link("Conectar", irA("conexiones"))) : caja("", nota(v.error || "Un momento.")) };
+    if (!x.puesto) { x.puesto = 1; empezarObservacion(x.id || "", x.desde || "", x.imagenes, x.texto); }
+    const ps = v.r.proyectos.slice().sort((a, c) => a.nombre.localeCompare(c.nombre, "es")), lleno = b.fotos.length >= maxFotos(), elegir = (t, camara) => `<label class="s-b s">${t}<input type="file" accept="image/*"${camara ? ' capture="environment"' : " multiple"} data-scampo="obsFoto" hidden></label>`;
+    return { titulo, sub: "Va al chat que trabaja esa aplicación", cuerpo: caja("", `<form class="s-ed des-ed" data-sform="observar">
+      <label class="s-nota" for="obs-de">¿De qué es?</label><select id="obs-de" class="s-campo" data-scampo="obsDe"><option value="">Elegir</option>${ps.map((p) => `<option value="${esc(p.id)}"${p.id === b.proyecto ? " selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select>
+      <label class="s-nota" for="obs-t">¿Qué viste o qué querés?</label><textarea id="obs-t" class="s-campo" name="t" rows="5" maxlength="1500" placeholder="En la pantalla de reservas…">${esc(b.texto)}</textarea>
+      ${b.fotos.length ? `<div class="s-fotos">${b.fotos.map((f, i) => `<span><img src="${esc(f.ver)}" alt="Foto ${i + 1}"><button type="button" aria-label="Sacar la foto ${i + 1}"${hace("obsSacar", i)}>${ico("cerrar")}</button></span>`).join("")}</div>` : ""}
+      ${lleno ? "" : `<div class="s-botones">${elegir("Sacar una foto", true)}${elegir("Elegir una imagen", false)}</div>`}
+      <div class="s-chips">${`<button type="button" class="s-chip" aria-pressed="${b.urgente}"${hace("obsUrgente")}>No me deja trabajar</button>`}</div>
+      <div class="s-botones"><button class="s-b gr"${estaMandando() ? " disabled" : ""}>${estaMandando() ? "Mandando" : "Mandar"}</button></div></form>`) };
   },
   recordatorios: () => ({ titulo: "Recordatorios", sub: "Lo que te va a avisar el teléfono", montar(v) { v.innerHTML = ""; const c = document.createElement("div"); alertasYDeseos(c, { soloAlertas: true }); if (c.children.length) v.append(c); else v.innerHTML = caja("", nota("No hay avisos en las próximas dos semanas. Se ponen desde una tarea o una actividad.")); if ((E.alertasCV || []).some((a) => a.dia >= E.hoy)) v.insertAdjacentHTML("beforeend", caja("", nota("De Casa Verde te avisa solo, a las 9 y a las 18, los días que hay algo.") + link("Ver lo de Casa Verde", irA("casaverde")))); } }),
 
@@ -486,7 +522,7 @@ export const PANTALLAS = {
     let h = reloj() + caja("Llegadas y salidas", movs.length ? movs.map((m) => plegable({ x: `res:${m.id}|${m.tipo}`, t: `${m.tipo === "entra" ? "Llega" : "Sale"} ${m.nombre}`, sub: [diaEnPalabras(m.d, E.hoy), m.hora, m.cabana].filter(Boolean).join(" · "), dentro: () => datos(datosReservaCV(m.id)) + abrirReserva(m.id) })).join("") : nota("Nadie en las próximas dos semanas."));
     if (CV && CV.Dia) {   // con el conector de hoy: todo se contesta acá
       const mas = x && x.mas;
-      h = reloj() + caja("Para hoy", hoyCV.map(filaItemSimple).join("") || nota("No queda nada sin contestar.")) + caja("Esperan a alguien", esperanCV())
+      h = reloj() + caja("Para hoy", (hoyCV.map(filaItemSimple).join("") || nota("No queda nada sin contestar.")) + (puedeCrearCV() ? `<div class="s-botones">${boton("Anotar una tarea para Casa Verde", hace("anotar", { tipo: "Tarea", donde: "cv" }), "s")}</div>` : "")) + caja("Esperan a alguien", esperanCV())
         + h.replace(reloj(), "") + caja("Los próximos días", prox.map(filaItemSimple).join(""))
         + caja("Sin apuro", (mas ? sueltas : sueltas.slice(0, 8)).map(filaItemSimple).join("") + (!mas && sueltas.length > 8 ? link(`Ver las ${sueltas.length}`, hace("masCV")) : ""))
         + caja("Contestadas hoy", dichas.map((q) => plegable({ x: "dic:" + q.id, t: q.titulo, sub: q.texto, dentro: () => deActividadCV(q.id) })).join(""));
@@ -505,6 +541,23 @@ export const PANTALLAS = {
   conexiones: () => ({ titulo: "Conexiones", sub: "Se entra una vez y queda", clasica: "conexiones", pintar: pintarConexiones }),
 };
 
+/** Lo que se ve al abrir un pendiente de un desarrollo: de qué se trata, la pregunta con sus opciones, lo último y dónde escribir. */
+const diaCorrido = (d) => diaEnPalabras(d, E.hoy).toLowerCase().replace(/^(?!hoy|ayer|mañana)/, "el ");
+function deDesarrollo(i, chat) {
+  const txt = (t) => (t ? `<div class="s-texto">${conEnlaces(t, esc)}</div>` : ""), yaDicho = i.comentarios.some((c) => c.texto.trim() === i.ultimo.texto);
+  return (i.pregunta && i.espera ? `<h3>La pregunta</h3>${txt(i.pregunta)}` : "")
+    + (i.opciones.length ? `<div class="s-botones des-op">${i.opciones.map((o, n) => boton(o.t, hace("desOpcion", { id: i.id, n }), "s")).join("")}</div>` : "")
+    + (i.texto ? (i.pregunta && i.espera ? `<details><summary>De qué se trata</summary>${txt(i.texto)}</details>` : txt(i.texto)) : "")
+    + (i.pregunta && !i.espera ? `<details><summary>Lo que se preguntó</summary>${txt(i.pregunta)}${i.respuesta ? `<h3>La respuesta</h3>${txt(i.respuesta)}` : ""}</details>` : "")
+    + (i.imagenes.length ? `<div class="s-fotos">${i.imagenes.map((u, n) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Imagen ${n + 1}" loading="lazy"></a>`).join("")}</div>` : "")
+    + (i.plan ? `<details><summary>El plan</summary>${txt(i.plan)}</details>` : "")
+    + i.comentarios.map((c) => `<p class="s-dato"><span>${esc(c.nombre)}${c.fecha ? ", " + esc(diaCorrido(c.fecha)) : ""}</span></p>${txt(c.texto)}`).join("")
+    + (i.ultimo.texto && !yaDicho ? dato("Lo último, " + diaCorrido(i.ultimo.fecha) + ":", i.ultimo.texto.slice(0, 400)) : "")
+    + `<form class="s-agrega s-ed des-ed" data-sform="${i.espera ? "desResponder" : "desComentar"}"${attr("data-sx", i.id)}><textarea class="s-campo" name="t" rows="2" maxlength="3000" aria-label="${i.espera ? "Tu respuesta" : "Agregar algo"}" placeholder="${i.espera ? "Tu respuesta" : "Agregar algo"}"></textarea><button class="s-b">Mandar</button></form>`
+    + (chat && !i.espera ? link("Hablarlo ahora en su chat", hace("desLlevar", i.id)) : "");
+}
+const pendienteDe = (id) => { for (const p of (verDesarrollos().r || { proyectos: [] }).proyectos) for (const i of [...p.esperan, ...p.sigue]) if (i.id === id) return i; return null; };
+
 /* ═══ Lo que hacen los botones ═══ */
 const decide = (cual) => (id, b) => { const x = decisiones().find((q) => q.id === id); if (!x || !x[cual]) return; b.disabled = true; return Promise.resolve(x[cual][1]()).then(() => repintar()).catch((e) => { b.disabled = false; fallo(e); }); };
 export const HACER = {
@@ -517,12 +570,30 @@ export const HACER = {
     return S.app.hechaTarea(t.id).then((m) => (leerRepite(t.repite) ? aviso(m) : S.conDeshacer("Hecha", () => cambiarTarea(t.id, { hecho: false, hechoPor: null }))));
   },
   desplegar(x) {
-    abierta = abierta === x ? "" : x; editando = false; eligeQuien = ""; repintar();
+    abierta = abierta === x ? "" : x; editando = false; eligeQuien = ""; eligeDia = ""; repintar();
     const b = document.querySelector(`#s-cuerpo .s-flecha[data-sx="${CSS.escape(x)}"]`); if (b) b.focus({ preventScroll: true });   // el renglón se redibujó: quien usa teclado no pierde el lugar
   },
   cvElegir(x) { eligeQuien = eligeQuien === x ? "" : x; repintar(); },
+  cvElegirDia(x) { eligeDia = eligeDia === x ? "" : x; repintar(); },
+  cvMover(j) {
+    const { x, d } = JSON.parse(j), it = itemCV(x.slice(3)); if (!it) return; const era = it.dia; if (era === d) { eligeDia = ""; return repintar(); }
+    return moverCV(it.cvId, d).then(() => { eligeDia = ""; repintar(); S.conDeshacer(d ? `Queda para ${diaEnPalabras(d, E.hoy).toLowerCase().replace(/^(?!hoy|mañana)/, "el ")}` : "Queda sin día", () => (seRepiteCV(it.cvId) && !era ? null : moverCV(it.cvId, era))); });
+  },
+  async pasarCV(id) {
+    const t = tareaDe(id); if (!t || !confirm(`¿Pasar «${t.titulo}» a Casa Verde? La va a ver todo el equipo.`)) return;
+    await pasarACV(t);
+    abierta = ""; aviso("Listo: ahora está en Casa Verde, en " + ((gruposCV()[0] || {}).nombre || "sus tareas") + ".");
+  },
   cvQuien(j) { const q = JSON.parse(j); return contestarCV(q.x, "hecha", { uid: q.uid, nombre: q.nombre }); },
   cvResponder(j) { const q = JSON.parse(j); return contestarCV(q.x, q.e); },
+  desOpcion(j, b) { const { id, n } = JSON.parse(j), i = pendienteDe(id), o = i && i.opciones[n]; if (!o) return; b.disabled = true; return contestar(id, { opcion: o.t }).then(() => aviso("Respondido. Sigue Claude.")).catch((e) => { b.disabled = false; throw e; }); },
+  /* Se copia de qué hablar y se abre el chat que lo trabaja: se pega y se manda. Es lo más rápido, y ahí lo pide la persona misma. */
+  async desLlevar(id) {
+    const i = pendienteDe(id), p = i && (verDesarrollos().r.proyectos.find((q) => q.chat && [...q.esperan, ...q.sigue].includes(i))); if (!p) return;
+    await navigator.clipboard.writeText(`Mirá ${i.id} en el panel: «${i.titulo}»${i.imagenes.length ? " (tiene imágenes)" : ""}. Contestame ahí y acá.`).catch(() => {});
+    aviso("Copiado: pegalo en el chat."); window.open(p.chat.url, "_blank", "noopener");
+  },
+  obsSacar(n) { sacarFoto(Number(n)); repintar(); }, obsUrgente() { borrador().urgente = !borrador().urgente; repintar(); },
   masCV() { S.aqui().x.mas = 1; repintar(); },
   editarDetalle() { editando = true; repintar(); const t = document.querySelector("#s-cuerpo .s-pliegue textarea"); if (t) t.focus(); },
   guardarDetalle(x, b) {
@@ -569,10 +640,17 @@ export const MANDAR = {
   mensaje: (t) => F.addDoc(F.collection(db, "mensajes"), { de: yo(), nombre: String(E.miembro.nombre || "").slice(0, 40), dispositivo: "Timón", texto: t.slice(0, 2000), creadoEn: F.serverTimestamp() }),
   rutina: (t, g) => agregarRutina(t, g), preguntar: (t) => abrirConsulta(t),
   compra: (t) => comprar(t),
+  desResponder: (t, id) => contestar(id, { texto: t }).then(() => { aviso("Respondido. Sigue Claude."); repintar(); }), desComentar: (t, id) => agregarComentario(id, t).then(() => { aviso("Agregado."); repintar(); }),
+  observar: async (t) => {
+    const p = borrador().proyecto; if (!p || !desarrollo(p)) throw new Error("Falta elegir de qué es.");
+    const r = await mandarObservacion(t); if (r) { aviso("Mandada. La respuesta aparece en este mismo lugar."); S.ir("desarrollo", { id: p }); }
+  },
 };
 /** «Huevos, pan y leche» → tres cosas. Van de a una para que cada escritura toque sólo la suya. */
 export async function comprar(t) { let l = compraElegida(); const ts = t.split(/\s*[,;\n]\s*|\s+y\s+(?=\S+$)/).map((q) => q.trim()).filter(Boolean); for (const q of l ? ts : [ts.join(", ")]) await agregarCompra(l, q.charAt(0).toUpperCase() + q.slice(1)); return ts.length; }
 export const CAMPOS = {
+  obsDe: (_, v) => { borrador().proyecto = v; }, obsFoto: (_, v, el) => { sumarFotos([...el.files]); if (document.activeElement) document.activeElement.blur(); repintar(); },
+  cvDia: (x, v) => (esISO(v) ? HACER.cvMover(JSON.stringify({ x, d: v })) : null),
   cvNota: (x, v) => { notasCV[x] = v; },
   anotado: (x, v) => guardarTexto(x, v),
   limite: (id, v) => cambiarTarea(id, { limite: v || null }), detalle: (id, v) => cambiarTarea(id, { detalle: v.slice(0, 2000) }), tipo: (id, v) => (TIPOS[v] ? cambiarTarea(id, { tipo: v }) : null),

@@ -2656,6 +2656,27 @@ prueba("La escuela entra SÓLO por su contrato: escuela.js usa lo que lista su O
   assert.ok(/escuela\.js/.test(fs.readFileSync("sw.js", "utf8")), "escuela.js no está en el SHELL");
 });
 
+prueba("El panel entra SÓLO por su contrato: desarrollos.js usa lo que lista su OFRECE, y la dirección está una vez", () => {
+  const de = fs.readFileSync("desarrollos.js", "utf8"), sp = fs.readFileSync("simple-pantallas.js", "utf8");
+  const usados = new Set([...de.matchAll(/S\.api\.(\w+)|\bapi\.(\w+)\(/g)].map((m) => m[1] || m[2]));
+  assert.ok(usados.size >= 7, "desarrollos.js no usa el contrato"); assert.ok(!/firebasejs|getFirestore|collection\(|cloudinary/.test(de), "desarrollos.js toca la base por su cuenta");
+  for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js") && x !== "firebase-init.js")) assert.ok(!/datos\/conector-1/.test(fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\*).*$/gm, "")), f + " tiene escrita la dirección del contrato");
+  assert.ok(/"desarrollos\.js"/.test(fs.readFileSync("sw.js", "utf8")), "desarrollos.js no está en el SHELL"); assert.match(fs.readFileSync("conexiones.js", "utf8"), /id: "panel"/);
+  // elegir una imagen son DOS entradas (cámara y archivos) y se sube al mandar
+  assert.match(sp, /elegir\("Sacar una foto", true\)[\s\S]*elegir\("Elegir una imagen", false\)/); assert.match(de, /archivos: obs\.fotos/);
+  assert.match(fs.readFileSync("simple.js", "utf8"), /params\.get\("observar"\)/);
+  const cp = ["../datos-taller", "../datos2", "../datos"].map((d) => path.join(d, "conector-1.js")).find((f) => fs.existsSync(f));
+  if (!cp) { console.log("      (no está datos al lado: no se compara con su OFRECE)"); return; }
+  const base = JSON.parse(fs.readFileSync(cp, "utf8").match(/base: Object\.freeze\((\[[^\]]*\])/)[1]);
+  for (const n of usados) assert.ok(base.includes(n), "api." + n + " no está en el OFRECE del panel");
+});
+prueba("casaverde-3: una tarea de Casa Verde se anota, se mueve y se pasa por el conector; la de un grupo terminado no aparece", () => {
+  const cv = fs.readFileSync("casaverde.js", "utf8"), si = fs.readFileSync("simple.js", "utf8"), ap = fs.readFileSync("app.js", "utf8");
+  assert.match(cv, /CV\.Core\.crear\(/); assert.match(cv, /CV\.Core\.cambiarDia\(/); assert.match(cv, /pasadaA: "cv:" \+ nueva/);
+  assert.match(si, /an\.cv/); assert.match(ap, /CV\.Dia\.vivas/);
+  const pasar = cv.slice(cv.indexOf("export async function pasarACV")); assert.ok(pasar.indexOf("crearCV(") < pasar.indexOf("updateDoc("), "primero existe allá, después se cierra acá");
+});
+
 titulo("nucleo-53 · explorar-1: deseos que propone Claude y las exploraciones (6-dic-2026)");
 const PX = { id: "p1", clase: "deseo", estado: "pendiente", datos: { titulo: "Instituto Çarakura", lugar: "Ratones", grupo: "comunidades-canasvieiras",
   grupoNombre: "Comunidades cerca", orden: 2, paraQuien: "familia", detalle: "Permacultura", para: ["a", "b"],
@@ -3040,8 +3061,8 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     for (const m of new Set([...sp.matchAll(/data-sform="(\w+)"/g)].map((q) => q[1]))) assert.match(sp.slice(sp.indexOf("export const MANDAR")), new RegExp(`\\b${m}:`), m);
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
-    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=4", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=61"/); assert.match(si, /app\.js\?v=61/); assert.match(si, /simple\.css\?v=4/);
+    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=5", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
+    assert.match(sw2, /"app\.js\?v=62"/); assert.match(si, /app\.js\?v=62/); assert.match(si, /simple\.css\?v=5/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
