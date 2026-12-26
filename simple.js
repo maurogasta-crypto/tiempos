@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple.js — El Timón simple: la cabecera, la barra de abajo, «＋ Anotar» y por dónde se camina. Sello: simple-3 (26-dic-2026: anotar para Casa Verde, y `?observar=`).
+// simple.js — El Timón simple: la cabecera, la barra de abajo, «＋ Anotar» y por dónde se camina. Sello: simple-4 (26-dic-2026: la casa aparte) · simple-3 (26-dic-2026: anotar para Casa Verde, y `?observar=`).
 // Mauro: «Hazlo en la app, desarrolla la app completa, simplificada de Timón, con todas las propuestas que has mostrado en la maqueta».
 //
 // Es la MISMA app con otra cara: los mismos datos, las mismas reglas, las mismas escrituras. Es la que se abre; un teléfono puede volver a la de antes
@@ -12,7 +12,7 @@
 import { db, F } from "./firebase-init.js";
 import { esc, MONEDAS, CATEGORIAS, sumarDias, esISO, frecuenciaDeseo } from "./nucleo.js";
 import { E, $, aviso, ganchos, repintar, fallo } from "./estado.js";
-import { S, PANTALLAS, HACER, MANDAR, CAMPOS, BUSCAR, ico, comprar, compraElegida, verDia } from "./simple-pantallas.js";
+import { S, PANTALLAS, HACER, MANDAR, CAMPOS, BUSCAR, ico, tiene, comprar, compraElegida, verDia } from "./simple-pantallas.js";
 import { PANTALLA_DE_SOLAPA, TIPO_AL_ANOTAR, NOMBRE_MONEDA, SIGNO, leerConHora, leerGastoEscrito, categoriaProbable, monedaHabitual, chicosNombrados, diaEnPalabras, plata, temaCorto } from "./simple-nucleo.js";
 import { agendarMio } from "./propone.js";
 import { guardarEnAgenda, diaDePieza } from "./agenda.js";
@@ -57,6 +57,7 @@ const estado = (hoja = false) => ({ s: 1, n: num, pila: JSON.parse(JSON.stringif
 S.aqui = () => aqui;
 S.ir = (p, x = {}) => {
   if (!PANTALLAS[p]) return;
+  if (p !== "mei" && !tiene(p)) p = "hoy";   // una casa aparte no tiene las pantallas de la familia
   if (p === aqui.p && JSON.stringify({ ...aqui.x, ya: 0 }) === JSON.stringify({ ...x, ya: 0 }) && p !== "semana") return repintar();
   alturas[num] = scrollY;
   if (TABS.includes(p)) pila = p === "hoy" ? [] : [{ p: "hoy", x: {} }]; else pila = [...pila, { p: aqui.p, x: { ...aqui.x, ya: undefined } }].slice(-12);
@@ -157,7 +158,7 @@ const QUE = { Tarea: ["¿Qué hay que hacer?", "Cambiar la lamparita"], Gasto: [
 let an = null;
 S.anotar = (x = {}) => {
   const tipo = x.tipo || TIPO_AL_ANOTAR[aqui.p] || "Tarea", dia = x.dia || (aqui.p === "semana" ? HACER.diaVisto() : "") || E.hoy;
-  an = { tipo, texto: "", dia, hora: "", mia: leer("tiempos:anotar-mia") === "1", cv: (x.donde === "cv" || (aqui.p === "casaverde" && !x.tipo)) && puedeCrearCV(), grupo: "", ninos: x.chicos ? (E.familia.ninos || []).map((n) => n.id) : null, mon: "", cat: "", lista: compraElegida() };
+  an = { tipo, texto: "", dia, hora: "", mia: E.casa || leer("tiempos:anotar-mia") === "1", cv: (x.donde === "cv" || (aqui.p === "casaverde" && !x.tipo)) && puedeCrearCV(), grupo: "", ninos: x.chicos ? (E.familia.ninos || []).map((n) => n.id) : null, mon: "", cat: "", lista: compraElegida() };
   $("aviso").hidden = true;
   if (!hojaAbierta) { hojaAbierta = true; history.pushState(estado(true), ""); }
   pintarHoja(); const i = $("s-hoja").querySelector("[name=t]"); if (i) i.focus();
@@ -172,8 +173,8 @@ function lectura() {   // lo que se entendió de lo escrito; se rehace con cada 
 function debajo() {
   const l = lectura(), man = sumarDias(E.hoy, 1), otroDia = an.dia && an.dia !== E.hoy && an.dia !== man;
   const dias = `<span class="s-et">Cuándo</span><div class="s-chips">${chipA("Hoy", an.dia === E.hoy, "dia", E.hoy)}${chipA("Mañana", an.dia === man, "dia", man)}${otroDia ? chipA(diaEnPalabras(an.dia, E.hoy), true, "dia", an.dia) : ""}${chipA("Sin fecha", !an.dia, "dia", "")}</div>`;
-  if (an.tipo === "Tarea") return dias + `<span class="s-et">Para quién</span><div class="s-chips">${chipA("La ven los dos", !an.cv && !an.mia, "mia", "")}${chipA("Sólo mía", !an.cv && an.mia, "mia", "1")}${puedeCrearCV() ? chipA("Casa Verde", an.cv, "cv", "1") : ""}</div>${an.cv ? `<span class="s-et">En qué grupo</span><div class="s-chips">${gruposCV().map((g, i) => chipA(g.nombre, an.grupo ? an.grupo === g.id : !i, "grupo", g.id)).join("")}</div><p class="s-lee">La ve todo el equipo, también quien usa sólo Casa Verde.</p>` : ""}<p class="s-lee">${l.hora && an.dia && !an.cv ? `Va también a tu agenda, a las <b>${esc(l.hora)}</b>.` : ""}</p>`;
-  if (an.tipo === "Actividad") return dias + `<span class="s-et">De quién</span><div class="s-chips">${chipA("Mía", !l.ninos.length, "nino", "")}${(E.familia.ninos || []).map((n) => chipA(n.nombre, l.ninos.includes(n.id), "nino", n.id)).join("")}</div>
+  if (an.tipo === "Tarea") return dias + (E.casa && !puedeCrearCV() ? "" : `<span class="s-et">Para quién</span><div class="s-chips">${E.casa ? "" : chipA("La ven los dos", !an.cv && !an.mia, "mia", "")}${chipA(E.casa ? "Para mí" : "Sólo mía", !an.cv && an.mia, "mia", "1")}${puedeCrearCV() ? chipA("Casa Verde", an.cv, "cv", "1") : ""}</div>${an.cv ? `<span class="s-et">En qué grupo</span><div class="s-chips">${gruposCV().map((g, i) => chipA(g.nombre, an.grupo ? an.grupo === g.id : !i, "grupo", g.id)).join("")}</div><p class="s-lee">La ve todo el equipo, también quien usa sólo Casa Verde.</p>` : ""}`) + `<p class="s-lee">${l.hora && an.dia && !an.cv ? `Va también a tu agenda, a las <b>${esc(l.hora)}</b>.` : ""}</p>`;
+  if (an.tipo === "Actividad") return dias + `${E.casa ? "" : `<span class="s-et">De quién</span><div class="s-chips">${chipA("Mía", !l.ninos.length, "nino", "")}${(E.familia.ninos || []).map((n) => chipA(n.nombre, l.ninos.includes(n.id), "nino", n.id)).join("")}</div>`}
     <p class="s-lee">${!an.dia ? "Sin fecha queda guardada en <b>Ideas</b>." : l.hora ? `A las <b>${esc(l.hora)}</b>.${l.ninos.length ? " La ven los dos." : " Queda en tu agenda."}` : "Escribí la hora si tiene: «15:00»."}</p>`;
   if (an.tipo === "Compra") { const ls = misListas(); return ls.length > 1 ? `<span class="s-et">En qué lista</span><div class="s-chips">${ls.map((q) => chipA(q.nombre, q.id === an.lista, "lista", q.id)).join("")}</div>` : `<p class="s-lee">Podés poner varias, separadas por comas.</p>`; }
   return `<p class="s-lee">${l.monto ? `<b>${esc(plata(l.monto, l.moneda))}</b>${l.monto % 1 ? " (con centavos)" : ""}${l.que ? " en <b>" + esc(l.que) + "</b>" : ""}, hoy.` : "Poné el monto y en qué fue."}</p>
@@ -264,7 +265,14 @@ function escucharCharla() {
   if (charla) return; charla = true;
   const oir = (q, k) => F.onSnapshot(q, (s) => { E[k] = s.docs.map((d) => ({ id: d.id, ...d.data() })); repintar(); }, () => { E[k] = []; });
   oir(F.query(F.collection(db, "avisos"), F.where("uid", "==", E.yo.uid), F.where("leido", "==", false), F.limit(50)), "sAvisos");
+  // En una casa aparte, `mensajes` es su charla con la familia (casas/{uid}/mensajes); la nuestra no se le abre.
   oir(F.query(F.collection(db, "mensajes"), F.orderBy("creadoEn", "desc"), F.limit(30)), "sMensajes");
+  // Y la familia escucha la charla con cada persona que tiene su casa: una por persona, y nada más de lo suyo.
+  const conCasa = new Set(); E.sConCasa = []; E.sDeCasa = {};
+  if (!E.casa) F.onSnapshot(F.collection(db, "casas"), (s) => {
+    E.sConCasa = s.docs.map((d) => ({ uid: d.id, nombre: d.data().nombre || "" })); repintar();
+    for (const c of E.sConCasa) if (!conCasa.has(c.uid)) { conCasa.add(c.uid); F.onSnapshot(F.query(F.collection(db, "casas", c.uid, "mensajes"), F.orderBy("creadoEn", "desc"), F.limit(30)), (q) => { E.sDeCasa[c.uid] = q.docs.map((d) => ({ id: d.id, ...d.data() })); repintar(); }, () => {}); }
+  }, () => { E.sConCasa = []; });
 }
 /** Al entrar: las escuchas y lo que pide la dirección (los widgets, los avisos, los accesos directos). */
 export function entrar(params) {
@@ -283,5 +291,6 @@ export function entrar(params) {
   if (params.get("gasto")) abrirGasto(params.get("imagen") || "");
   const ob = params.get("observar") || "";   // el «avisar algo» de cualquier app: un desarrollo, o «1» para elegirlo acá (Compartir de Android)
   if (/^[a-z0-9-]{1,30}$/.test(ob)) S.ir("observar", { id: ob === "1" ? "" : ob, desde: (params.get("desde") || "").slice(0, 60), imagenes: params.getAll("imagen").slice(0, 3), texto: (params.get("texto") || "").slice(0, 1500) });
-  if (params.get("dictar")) abrirConsulta(params.get("dictar").slice(0, 2000));
+  if (params.get("dictar") && E.casa) { S.anotar({ tipo: "Tarea" }); an.texto = params.get("dictar").slice(0, 120); pintarHoja(); }   // la pregunta a la IA es de la familia: acá lo dictado se anota
+  else if (params.get("dictar")) abrirConsulta(params.get("dictar").slice(0, 2000));
 }

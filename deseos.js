@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// deseos.js — Lo que nos gustaría hacer, y lo que se puede hacer hoy. Sello: deseos-5
+// deseos.js — Lo que nos gustaría hacer, y lo que se puede hacer hoy. Sello: deseos-6
 //
 // Pedido de Mauro, 5-oct-2026: «Cuando lo que se guarda es un flyer de una
 // actividad de frecuencia semanal, que quede registrado que es algo con
@@ -58,7 +58,7 @@ function htmlFormulario(b) {
     <h3>${b.id ? "Editar" : "Agregar a mano"}</h3>
     <label>Qué<input name="titulo" maxlength="120" required value="${esc(b.titulo)}"></label>
     <label>Dónde<input name="lugar" maxlength="120" value="${esc(b.lugar)}"></label>
-    <label>Para<select name="para">${PARA_DESEO.map((p) => `<option value="${p}"${sel(b.para, p)}>${p === "yo" ? "mí" : p === "chicos" ? "los chicos" : "la familia"}</option>`).join("")}</select></label>
+    <label>Para<select name="para">${PARA_DESEO.filter((p) => !E.casa || p !== "chicos").map((p) => `<option value="${p}"${sel(b.para, p)}>${p === "yo" ? "mí" : p === "chicos" ? "los chicos" : "la familia"}</option>`).join("")}</select></label>
     <div class="botones tira-clase">
       <label class="check"><input type="radio" name="cual" value="semana"${b.cual === "semana" ? " checked" : ""}> Cada semana</label>
       <label class="check"><input type="radio" name="cual" value="fecha"${b.cual === "fecha" ? " checked" : ""}> Una fecha</label>

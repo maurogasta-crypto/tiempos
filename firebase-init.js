@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firebase-init.js — El único contacto con Firebase. Dos bases, un SDK.
-// Sello: init-10 (26-dic-2026: el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
+// Sello: init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
 //
 // ── LAS DOS BASES ────────────────────────────────────────────────────────────
 // · `tiempos-71d42` — la de la familia: tareas, sesiones y (después) el
@@ -85,6 +85,29 @@ export let db, auth, F;          // F: las funciones del SDK (doc, query, …)
 export let CV = null;            // { mod, Core, CV2 } de Casa Verde, o null si no bajó
 export let errorCasaVerde = "";
 
+/* ── LA CASA APARTE (init-11, 26-dic-2026) ───────────────────────────────────
+   Mauro, para Esteban: «tareas propias suyas en su agenda… sus cuentas, su
+   dinero… que no se cruce con lo de la casa de Flor y de Mauro». Quien no es de
+   la familia usa este mismo Timón con todo lo suyo en `casas/{su uid}/…`. La
+   mudanza se hace ACÁ, donde se arma cada dirección: ninguna pantalla la conoce
+   ni puede olvidarse de hacerla. Lo que lo garantiza son las reglas (v31): no es
+   miembro, y la familia tampoco lee lo suyo. */
+let casa = "";
+export const fijarCasa = (uid) => { casa = uid || ""; };
+/** Lo que no es de la casa: los pedidos de acceso, el buzón y los reportes (los ve Claude) y la lista que se comparte por un enlace. */
+export const FUERA_DE_CASA = ["solicitudes", "avisos", "reportes", "compartidas"];
+/** «tareas/abc» → «casas/<uid>/tareas/abc». La ficha de `miembros` de quien tiene su casa es la casa misma. */
+export function rutaDeCasa(uid, partes) {
+  const [col, ...resto] = partes;
+  if (!uid || FUERA_DE_CASA.includes(col)) return partes;
+  if (col === "miembros" && resto.length) return ["casas", ...resto];
+  return ["casas", uid, col, ...resto];
+}
+export function mudarACasa(F, getDb, getCasa) {
+  const con = (fn) => (ref, ...p) => (p.length && ref === getDb() ? fn(ref, ...rutaDeCasa(getCasa(), p)) : fn(ref, ...p));
+  return { ...F, doc: con(F.doc), collection: con(F.collection) };
+}
+
 let promesa = null;
 
 // init-3: la página de una lista compartida (lista.html, compras-4) la abre
@@ -112,7 +135,7 @@ export function cargar({ casaVerde = true } = {}) {
         tabManager: fs.persistentMultipleTabManager() }) });
     } catch { db = fs.getFirestore(app); }
     auth = au.getAuth(app);
-    F = envolverEscrituras({ ...fs, ...au }, () => db, () => auth);
+    F = envolverEscrituras(mudarACasa({ ...fs, ...au }, () => db, () => casa), () => db, () => auth);
     if (!casaVerde) return true;
 
     try {
@@ -123,7 +146,7 @@ export function cargar({ casaVerde = true } = {}) {
       // Tiempos anda igual: sólo no hay fotos ni lectura automática.
       const { cargar: cargarCasaVerde } = await import(CASA_VERDE + CONECTOR);
       const c = await cargarCasaVerde();
-      CV = { mod: c.mod, Core: c.Core, CV2: c.CV2, Dia: c.Dia || null, Detalle: c.Detalle || null };   // Dia (23-dic-2026): lo del día; falta si todavía bajó el conector anterior
+      CV = { mod: c.mod, Core: c.Core, CV2: c.CV2, Dia: c.Dia || null, Detalle: c.Detalle || null, Mei: c.Mei || null, Paginas: c.Paginas || null };   // Dia (23-dic-2026): lo del día; falta si todavía bajó el conector anterior
     } catch (e) {
       CV = null;
       errorCasaVerde = "No se pudo cargar Casa Verde: " + (e && e.message || e);
@@ -153,21 +176,24 @@ export const QUE_DE_COLECCION = {
 };
 /** Qué cambió, según la dirección de lo escrito (`tareas/abc` → «tareas»); null si la Pizarra no lo muestra. */
 export function queCambio(ruta) {
-  const c = String(ruta || "").split("/")[0];
+  const p = String(ruta || "").split("/"), c = p[0] === "casas" ? p[2] : p[0];
   return Object.prototype.hasOwnProperty.call(QUE_DE_COLECCION, c) ? QUE_DE_COLECCION[c] : null;
 }
 const pendientes = new Map();
-function despertarLuego(que, getAuth) {
-  // Tres cosas guardadas seguidas despiertan una vez.
-  clearTimeout(pendientes.get(que));
-  pendientes.set(que, setTimeout(async () => {
-    pendientes.delete(que);
+/** De qué casa aparte es una dirección («casas/<uid>/…»); "" si es de la familia. */
+export const casaDeRuta = (ruta) => { const p = String(ruta || "").split("/"); return p[0] === "casas" && p.length > 2 ? p[1] : ""; };
+function despertarLuego(que, getAuth, suCasa = "") {
+  // Tres cosas guardadas seguidas despiertan una vez. Los teléfonos de una casa aparte tienen su propio despertar.
+  const k = que + "|" + suCasa;
+  clearTimeout(pendientes.get(k));
+  pendientes.set(k, setTimeout(async () => {
+    pendientes.delete(k);
     try {
       const u = getAuth() && getAuth().currentUser;
       if (!u || u.isAnonymous) return;
       const t = await u.getIdToken();
       const S = await servidor();
-      await S.despertar({ base: "tiempos", que, token: t });
+      await S.despertar({ base: "tiempos", que, token: t, ...(suCasa ? { casa: suCasa } : {}) });
     } catch (e) { /* silencio a propósito: lo guardado ya quedó */ }
   }, 2000));
 }
@@ -176,7 +202,7 @@ export function envolverEscrituras(F, getDb, getAuth) {
     try {
       if (!ref || ref.firestore !== getDb()) return;
       const que = queCambio(ref.path);
-      if (que) despertarLuego(que, getAuth);
+      if (que) despertarLuego(que, getAuth, casaDeRuta(ref.path));
     } catch (e) { /* nunca rompe una escritura */ }
   };
   const tras = (fn) => (ref, ...resto) => fn(ref, ...resto).then((r) => { avisar(ref); return r; });

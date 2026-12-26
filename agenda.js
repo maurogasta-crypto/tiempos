@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-29 (24-dic-2026: «💬 Aviso por WhatsApp») · agenda-28 (23-dic-2026: datosDePieza se exporta, para la flechita) · agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
+// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-30 (26-dic-2026: la casa aparte, sin lo de los chicos) · agenda-29 (24-dic-2026: «💬 Aviso por WhatsApp») · agenda-28 (23-dic-2026: datosDePieza se exporta, para la flechita) · agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
 //
 // La tomamos de la agenda de Casa Verde (`interno/agenda.html`), con sus
 // mismas decisiones:
@@ -57,6 +57,8 @@ let mesAg = null;               // [año, mes0]
 let formActividad = false;
 /* agenda-26 (12-dic-2026, reforma de Timón): las CAPAS. Cada pieza ya tiene su clase; una capa sólo decide qué se ve
    (no cambia nada guardado). «Mías» = lo propio (tareas y actividades), «Negocios» = las reservas de Casa Verde. */
+/** «Con los chicos» es de la familia: en una casa aparte (app-65) no se ofrece. */
+const clasesMias = () => Object.entries(CLASES_ACTIVIDAD).filter(([k]) => !E.casa || k !== "ninos").map(([k, c]) => [k, E.casa && k === "personal" ? { ...c, nombre: "Personal" } : c]);
 const CAPAS = { "": "Todo", mias: "Mías", chicos: "Chicos", escuela: "Escuela", negocios: "Negocios" };
 const CLASES_DE_CAPA = { mias: ["tarea", "act"], chicos: ["chicos"], escuela: ["escuela"], negocios: ["reserva"] };
 let capa = "";
@@ -227,7 +229,7 @@ function editorPieza(p) {
       <label>Hasta <input type="time" name="hf" value="${esc(v("hf", d.hf))}"${cv ? " disabled" : ""}></label></div>
     <label>Dónde <input name="lugar" maxlength="80" value="${esc(v("lugar", d.lugar))}" placeholder="Opcional"${cv ? " disabled" : ""}></label>
     <fieldset class="clases"><legend>Es…</legend>
-      ${Object.entries(CLASES_ACTIVIDAD).map(([c, x]) => `<label class="check"><input type="radio" name="tipo" value="${c}"${v("tipo", d.es) === c ? " checked" : ""}${fijo ? " disabled" : ""}> ${esc(x.nombre)}</label>`).join("")}
+      ${clasesMias().map(([c, x]) => `<label class="check"><input type="radio" name="tipo" value="${c}"${v("tipo", d.es) === c ? " checked" : ""}${fijo ? " disabled" : ""}> ${esc(x.nombre)}</label>`).join("")}
       ${fijo ? `<small class="gris">${p.clase === "chicos" ? "Es una actividad de los chicos: la ven los dos." : `Lo define la tarea (${esc(NOMBRE_CAT(p.cat))}); se cambia en Tareas.`}</small>` : ""}</fieldset>
     ${p.clase === "chicos" ? `<div class="fila-persona"><span>Chicos</span>${ninos.map((n) => `<label class="check"><input type="checkbox" name="ninos" value="${esc(n.id)}"${marcado("ninos", n.id) ? " checked" : ""}> ${esc(n.nombre)}</label>`).join("")}</div>
       <div class="fila-persona"><span>Van</span>${personas().map((x) => `<label class="check"><input type="checkbox" name="quienes" value="${esc(x.id)}"${marcado("quienes", x.id) ? " checked" : ""}> ${esc(x.nombre)}</label>`).join("")}</div>
@@ -360,7 +362,7 @@ function formActividadHTML() {
     <label>Dónde <input name="lugar" maxlength="80" placeholder="Opcional: queda en Mis lugares" value="${esc(v("lugar", ""))}"></label>
     <p class="gris">Desde las 20 no hace falta la hora de vuelta: es una noche.</p>
     <fieldset class="clases"><legend>Es… <small class="gris">(obligatorio)</small></legend>
-      ${Object.entries(CLASES_ACTIVIDAD).map(([k, c]) => `<label class="check"><input type="radio" name="tipo" value="${k}" required${v("tipo", "") === k ? " checked" : ""}> ${esc(c.nombre)}</label>`).join("")}</fieldset>
+      ${clasesMias().map(([k, c]) => `<label class="check"><input type="radio" name="tipo" value="${k}" required${v("tipo", "") === k ? " checked" : ""}> ${esc(c.nombre)}</label>`).join("")}</fieldset>
     <p class="gris">El título queda en tu agenda, que ves sólo vos. Al balance va sólo el horario y qué es.</p>
     <div class="botones"><button class="boton">Guardar</button><button type="button" class="mini" data-cerrar-act>Cancelar</button></div></form>`;
 }
@@ -499,7 +501,7 @@ function pintarMesAgenda(v) {
         ${movimientosDelDia(E.cvReservas, iso).length ? `<span class="ev" title="Entra o sale alguien de Casa Verde">🏠</span>` : ""}
         ${c.acts + c.ag ? `<span class="ev mio">${"•".repeat(Math.min(c.acts + c.ag, 4))}</span>` : ""}${c.chicos ? `<span class="ev">${"•".repeat(Math.min(c.chicos, 3))}</span>` : ""}</button>`;
     }).join("")}</div>`).join("")}</div>
-    <p class="gris">Los puntos son lo que tenés ese día; los violeta, actividades de los chicos; 🏠, alguien entra o sale de Casa Verde. Tocá un día para abrir esa semana.</p>`;
+    <p class="gris">Los puntos son lo que tenés ese día; ${E.casa ? "" : "los violeta, actividades de los chicos; "}🏠, alguien entra o sale de Casa Verde. Tocá un día para abrir esa semana.</p>`;
   v.innerHTML = h;
   for (const b of v.querySelectorAll("[data-va]")) b.onclick = () => { vistaAg = b.dataset.va; repintar(); };
   for (const b of v.querySelectorAll("[data-mes]")) b.onclick = () => { const d = new Date(a, m + Number(b.dataset.mes), 1); mesAg = [d.getFullYear(), d.getMonth()]; repintar(); };
@@ -552,12 +554,12 @@ export function pintarAgenda() {
     <div class="nav-semana"><button class="mini" data-s="-7">‹</button>
     <b>${fmt(dias[0])} — ${fmt(dias[6])}</b><button class="mini" data-s="7">›</button>
     <button class="mini" data-s="0">hoy</button></div>`;
-  h += `<nav class="chips" aria-label="Qué ver">${Object.entries(CAPAS).map(([k, n]) => `<button data-capa="${k}" aria-selected="${capa === k}">${n}</button>`).join("")}</nav>`;
+  h += `<nav class="chips" aria-label="Qué ver">${Object.entries(CAPAS).filter(([k]) => !E.casa || (k !== "chicos" && k !== "escuela")).map(([k, n]) => `<button data-capa="${k}" aria-selected="${capa === k}">${n}</button>`).join("")}</nav>`;
   // agenda-26: lo que los chicos proponen en Casa de Puntos se aprueba acá (con los puntos que quieras), sin ir a Chicos.
   const porAprobar = propuestasPuntos();
   if (porAprobar.length) h += `<div class="tarjeta chica por-aprobar"><h3>Para aprobar <span class="pend">${porAprobar.length}</span> <small class="gris">propuestas de los chicos</small></h3>${porAprobar.map((a) => `<div class="pc-prop"><span><b>${esc(a.titulo)}</b> <small class="gris">· ${esc(fmt(a.dia))}${a.hora ? " " + esc(a.hora) : ""}</small></span>
     <span class="botones"><input type="text" inputmode="decimal" class="pc-pts" id="pa-pts-${esc(a.id)}" placeholder="pts" aria-label="Puntos si la hacen"><button class="mini on" data-pa="si" data-id="${esc(a.id)}">Aprobar</button><button class="mini" data-pa="no" data-id="${esc(a.id)}">No</button></span></div>`).join("")}</div>`;
-  h += formActividad ? formActividadHTML() : `<button class="mini" data-nueva-act>＋ Actividad (trabajo, tarea, personal o con los chicos)</button>`;
+  h += formActividad ? formActividadHTML() : `<button class="mini" data-nueva-act>＋ Actividad${E.casa ? "" : " (trabajo, tarea, personal o con los chicos)"}</button>`;
   const porClave = {};          // agenda-13: cada pieza a mano, para editarla y arrastrarla
   const ver = (p) => { porClave[p.clave] = p; return pieza(p); };
   if (atrasadas.length)
@@ -581,10 +583,10 @@ export function pintarAgenda() {
   // agenda-8 (8-oct-2026, Mauro): lo de «Para agendar» ya no es una lista fija:
   // el ＋ de cada día abre una hoja con «escribí la actividad» primero y todo
   // lo que hay, agrupado por categoría (hojaAgregar).
-  h += `<p class="gris">Tocá ＋ al lado de un día para agregarle algo. Tocá cualquier cosa de la semana para ver y cambiar sus detalles, y arrastrala del ⠿ para moverla. Tu agenda la ves sólo vos (y Claude, si lo encendés abajo); las actividades de los chicos 👦 las ven los dos.</p>`;
+  h += `<p class="gris">Tocá ＋ al lado de un día para agregarle algo. Tocá cualquier cosa de la semana para ver y cambiar sus detalles, y arrastrala del ⠿ para moverla. Tu agenda la ves sólo vos${E.casa ? "" : " (y Claude, si lo encendés abajo); las actividades de los chicos 👦 las ven los dos"}.</p>`;
   piezasVistas = porClave;
   v.innerHTML = h;
-  pintarAgente(v);
+  if (!E.casa) pintarAgente(v);   // Claude no lee lo de una casa aparte
   pintarLugares(v);
 
   for (const b of v.querySelectorAll("[data-s]")) b.onclick = () => {

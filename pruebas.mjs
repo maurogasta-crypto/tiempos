@@ -1126,7 +1126,7 @@ prueba("las reglas de movimientos ya aceptan el pago de un fijo (monto > 0, mone
 prueba("reglas v12: el buzón de avisos es de su dueño, lo crea sólo el agente con forma fija, y sólo se marca leído", () => {
   const r = fs.readFileSync("firestore.rules", "utf8");
   const b = /match \/avisos\/\{id\} \{([\s\S]*?)\n    \}/.exec(r)[1];
-  assert.match(b, /allow read, delete: if esPersona\(\) && resource\.data\.uid == request\.auth\.uid;/);
+  assert.match(b, /allow read, delete: if \(esPersona\(\) \|\| tieneCasa\(\)\) && resource\.data\.uid == request\.auth\.uid;/);
   assert.match(b, /affectedKeys\(\)\.hasOnly\(\['leido'\]\)/);
   assert.match(b, /allow create: if esAgente\(\)\s*&& request\.resource\.data\.keys\(\)\.hasOnly\(\['uid', 'sitio', 'tema', 'texto', 'creadoEn', 'leido', 'aparato'\]\)/);
   assert.match(b, /aparato\.split\('\[\|\]'\)\[0\] == request\.resource\.data\.uid/, "v30: el teléfono es de esa misma persona");
@@ -1161,11 +1161,11 @@ prueba("al compartir se copia nombre, pasillos y cosas, y vence en 48 h", () => 
 });
 prueba("reglas v13: sin sesión, sólo con el token y antes de que venza; nunca listar; sólo cambiar las cosas", () => {
   const b = /match \/compartidas\/\{token\} \{([\s\S]*?)\n    \}/.exec(reglas)[1];
-  assert.match(b, /allow get: if token\.size\(\) >= 20\s*&& \(esPersona\(\) \|\| esAgente\(\) \|\| request\.time < resource\.data\.vence\);/);
+  assert.match(b, /allow get: if token\.size\(\) >= 20\s*&& \(esPersona\(\) \|\| esAgente\(\) \|\| request\.time < resource\.data\.vence \|\| suLista\(\)\);/);
   assert.match(b, /allow list: if esPersona\(\) \|\| esAgente\(\);/);
   assert.match(b, /allow update: if request\.time < resource\.data\.vence\s*&& request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasOnly\(\['items', 'actualizadoEn'\]\)/);
   assert.match(b, /duration\.value\(8, 'd'\)/);
-  assert.match(b, /allow delete: if esPersona\(\);/);
+  assert.match(b, /allow delete: if esPersona\(\) \|\| suLista\(\);/);
   assert.ok(!/allow (read|write)/.test(b), "nada de read o write en bloque: get y list van separados");
 });
 prueba("la página pública escribe sólo items y actualizadoEn, y no baja Casa Verde", () => {
@@ -1864,7 +1864,7 @@ prueba("el aviso de una de los chicos nace compartido; al borrarla, el del otro 
 titulo("v17: un mensaje puede ir a UN teléfono (pizarra-61, 24-oct)");
 prueba("la regla de mensajes acepta `para` (texto corto) y sin él sigue como la v15", () => {
   const r = fs.readFileSync("firestore.rules", "utf8");
-  const b = r.slice(r.indexOf("match /mensajes/{id}"), r.indexOf("match /alertas/{id}"));
+  const b = r.slice(r.lastIndexOf("match /mensajes/{id}"), r.indexOf("match /alertas/{id}"));
   assert.match(b, /hasOnly\(\['de', 'nombre', 'dispositivo', 'texto', 'creadoEn', 'para'/);
   assert.match(b, /!\('para' in request\.resource\.data\)/);
   assert.match(b, /para\.size\(\) <= 140/);
@@ -1880,7 +1880,7 @@ prueba("audios/: lo leen los dos y el agente, lo crea cada uno a su nombre con f
   assert.match(a, /hasOnly\(\['de', 'datos', 'dur', 'tipo', 'creadoEn'\]\)/);
   assert.match(a, /datos\.size\(\) <= 400000/);
   assert.match(a, /allow delete: if esPersona\(\) && resource\.data\.de == request\.auth\.uid;/);
-  const m = r.slice(r.indexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
+  const m = r.slice(r.lastIndexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
   assert.match(m, /'para', 'audio', 'dur'/);
   assert.match(r, /v18: los mensajes de VOZ/);
 });
@@ -1907,7 +1907,7 @@ prueba("archivos/: por partes de hasta 700 KB, lo leen los dos y el agente, lo b
   assert.match(b, /package-archive/);
   assert.match(b, /allow delete: if esPersona\(\) && resource\.data\.de == request\.auth\.uid;/);
   assert.ok(!/allow (create|update)[^;]*esAgente/.test(b));
-  const m = r.slice(r.indexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
+  const m = r.slice(r.lastIndexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
   assert.match(m, /'archivo', 'nombreArchivo', 'partes'(, 'handy')?\]/);
   assert.match(r, /v20: FOTOS y DOCUMENTOS por la charla/);
 });
@@ -1942,7 +1942,7 @@ prueba("enlace_llave/familia: la crean los miembros una vez, con forma, y NO la 
 });
 prueba("un mensaje de voz puede llevar handy: true, y sólo si tiene audio", () => {
   const r = fs.readFileSync("firestore.rules", "utf8");
-  const m = r.slice(r.indexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
+  const m = r.slice(r.lastIndexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
   assert.match(m, /'archivo', 'nombreArchivo', 'partes', 'handy'\]/);
   assert.match(m, /request\.resource\.data\.handy is bool && 'audio' in request\.resource\.data/);
 });
@@ -1952,19 +1952,19 @@ prueba("el agente BORRA mensajes, audios, archivos, llamadas y lo del enlace; s�
   const r = fs.readFileSync("firestore.rules", "utf8");
   assert.match(r, /·\s+v(?:2[3-9]|[3-9]\d), \d{1,2}-[a-z]{3}-20\d\d/);
   const bloque = (desde, hasta) => r.slice(r.indexOf(desde), r.indexOf(hasta, r.indexOf(desde) + 1));
-  for (const [d, h] of [["match /mensajes/{id}", "match /audios/{id}"], ["match /audios/{id}", "match /archivos/{id}"],
+  for (const [d, h] of [["\n    match /mensajes/{id}", "match /audios/{id}"], ["match /audios/{id}", "match /archivos/{id}"],
                         ["match /archivos/{id}", "match /llamadas/{id}"], ["match /llamadas/{id}", "function formaEnlace("],
                         ["match /enlace/{par}/cosas/{id}", "match /alertas/{id}"]]) {
     const b = bloque(d, h);
     assert.match(b, /allow delete: if esAgente\(\);/, d);
-    assert.doesNotMatch(b, d === "match /mensajes/{id}" ? /allow [^:]*update[^;]*esAgente/ : /allow (create|update)[^;]*esAgente/, d);
+    assert.doesNotMatch(b, d.endsWith("match /mensajes/{id}") ? /allow [^:]*update[^;]*esAgente/ : /allow (create|update)[^;]*esAgente/, d);
   }
   assert.doesNotMatch(bloque("match /enlace_llave/{id}", "match /enlace/{par}"), /esAgente/, "la llave del enlace sigue sin el agente");
 });
 
 prueba("v30: el mensaje de Claude va firmado, con texto y destino, y sin nada que suene solo", () => {
   const r = fs.readFileSync("firestore.rules", "utf8");
-  const m = r.slice(r.indexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
+  const m = r.slice(r.lastIndexOf("match /mensajes/{id}"), r.indexOf("match /audios/{id}"));
   const c = /allow create: if esAgente\(\)([\s\S]*?);/.exec(m)[1];
   assert.match(c, /hasOnly\(\['de', 'nombre', 'dispositivo', 'texto', 'creadoEn', 'para'\]\)/);
   assert.match(c, /nombre == 'Claude' && request\.resource\.data\.dispositivo == 'Claude'/);
@@ -3062,9 +3062,9 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
     for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=5", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=62"/); assert.match(si, /app\.js\?v=62/); assert.match(si, /simple\.css\?v=5/);
+    assert.match(sw2, /"app\.js\?v=63"/); assert.match(si, /app\.js\?v=63/); assert.match(si, /simple\.css\?v=5/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
-    assert.equal((sj.match(/\n  oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
+    assert.equal((sj.match(/\n  (if \(!E\.casa\) )?oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
   });
   prueba("simple-pantallas-4: en Mensajes se ve sólo lo mío, y en la app se abre la charla de verdad", () => {
@@ -3140,6 +3140,26 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   prueba("simple: el tilde pasa por la cuenta de siempre (lo que se repite no se cierra) y la agenda por guardarEnAgenda", () => {
     assert.match(sp, /S\.app\.hechaTarea\(t\.id\)/); assert.ok(!/hecho: true/.test(sp) && !/hecho: true/.test(sj));
     assert.match(sj, /guardarEnAgenda\("f:" \+ r\.id/); assert.ok(!/"agendas"/.test(sp + sj));
+  });
+  const FBI = await import("./firebase-init.js");
+  prueba("la casa aparte (app-65): toda dirección se muda en firebase-init, y nada de la familia queda sin decidir", () => {
+    const fi = lee("firebase-init.js"), M = new Function(fi.slice(fi.indexOf("export const FUERA_DE_CASA"), fi.indexOf("\n}", fi.indexOf("export function mudarACasa")) + 2).replace(/export /g, "") + "; return { FUERA_DE_CASA, rutaDeCasa, mudarACasa };")();
+    const r = (...p) => M.rutaDeCasa("e", p).join("/");
+    assert.equal(r("tareas", "t1"), "casas/e/tareas/t1"); assert.equal(r("hoy", "e"), "casas/e/hoy/e"); assert.equal(r("familia", "compras"), "casas/e/familia/compras"); assert.equal(r("movimientos"), "casas/e/movimientos");
+    assert.equal(r("miembros", "e"), "casas/e", "su ficha es la casa"); for (const c of M.FUERA_DE_CASA) assert.equal(r(c, "x"), c + "/x"); assert.equal(M.rutaDeCasa("", ["tareas", "t"]).join("/"), "tareas/t", "la familia sigue igual");
+    const F = M.mudarACasa({ doc: (...a) => a, collection: (...a) => a, x: 1 }, () => "db", () => "e"); assert.deepEqual(F.doc("db", "tareas", "t"), ["db", "casas", "e", "tareas", "t"]); assert.deepEqual(F.collection("db", "casas"), ["db", "casas", "e", "casas"], "adentro de una casa no hay otra");
+    assert.deepEqual(F.doc({ col: 1 }), [{ col: 1 }], "un documento nuevo de una colección ya mudada no se muda dos veces"); assert.equal(F.x, 1);
+    const reglas = lee("firestore.rules"), adentro = reglas.slice(reglas.indexOf("match /casas/{uid}"), reglas.indexOf("// ── Tareas ──"));
+    const charla = adentro.slice(adentro.indexOf("match /mensajes/{id}")), resto = adentro.replace(charla, "");
+    assert.equal((resto.match(/esPersona/g) || []).length, 2, "la familia ve la ficha (el nombre) y la charla; lo demás de su casa, no"); assert.ok(!/esAgente/.test(charla), "el agente no lee ni escribe esa charla"); assert.match(charla, /allow read: if conversa\(\);/);
+    assert.equal(FBI.queCambio("casas/e/tareas/t"), "tareas"); assert.equal(FBI.casaDeRuta("casas/e/mensajes/x"), "e"); assert.equal(FBI.casaDeRuta("tareas/t"), ""); assert.equal(FBI.queCambio("casas/e"), null);
+    assert.match(lee("simple.js"), /F\.collection\(db, "casas", c\.uid, "mensajes"\)/); assert.match(sp, /de: yo\(\)[^}]+para: uid \+ "\|\*"/); assert.match(adentro, /allow read, write: if suya\(\) && tieneCasa\(\)/); assert.equal((adentro.match(/esAgente/g) || []).length, 3, "el agente ve la ficha y nada de adentro");
+    const permitidas = [...adentro.slice(adentro.indexOf("col in [")).split("]")[0].matchAll(/'(\w+)'/g)].map((m) => m[1]), solo = ["mensajes", "audios", "archivos", "llamadas", "enlace", "salud", "miembros", "casas", ...M.FUERA_DE_CASA];
+    for (const f of fs.readdirSync(".").filter((x) => /\.js$/.test(x) && x !== "sw.js")) for (const [, c] of lee(f).matchAll(/F\.(?:doc|collection)\(db, "(\w+)"/g)) assert.ok(permitidas.includes(c) || solo.includes(c), `${f} usa «${c}» y las reglas de una casa aparte no lo contemplan`);
+    const ps = [...sp.slice(sp.indexOf("export const PANTALLAS = {")).matchAll(/^  (\w+)(?:\(|: )/gm)].map((m) => m[1]), hasta = ps.indexOf("conexiones"); assert.ok(hasta > 30);
+    for (const p of ps.slice(0, hasta + 1)) assert.ok(SN.EN_CASA.includes(p) !== SN.SOLO_FAMILIA.includes(p), `la pantalla «${p}» tiene que estar en EN_CASA o en SOLO_FAMILIA, y en una sola`);
+    const g = SN.todoPara([{ nombre: "Los chicos", cosas: [{ p: "mes" }] }, { nombre: "La plata", cosas: [{ p: "cuentas" }, { p: "costo" }, { p: "mei" }] }], true, ["mei"]); assert.deepEqual(g, [{ nombre: "La plata", cosas: [{ p: "cuentas" }] }]);
+    for (const f of ["escuela.js", "puntos.js"]) assert.match(lee(f), /function arrancar\(\) \{\n  if \(\w\.estado !== "nada" \|\| E\.casa\) return;/, f);
   });
   prueba("finanzas-8 / compras-8: «Registrar el pago» anda sin Casa Verde, y el enlace al súper espera las listas", () => {
     assert.match(lee("finanzas.js"), /if \(bLeer\) bLeer\.onclick/); assert.match(lee("compras.js"), /enSuper && !lSuper && E\.compras\.listas/);

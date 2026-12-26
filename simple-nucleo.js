@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // simple-nucleo.js — Las cuentas del Timón simple, sin pantalla ni base.
-// Sello: simple-nucleo-2 (23-dic-2026). Mauro: «Timón no es muy atractivo ni claro aún, trae muchas
+// Sello: simple-nucleo-3 (26-dic-2026: EN_CASA, SOLO_FAMILIA y todoPara) · simple-nucleo-2 (23-dic-2026). Mauro: «Timón no es muy atractivo ni claro aún, trae muchas
 //   herramientas y es compleja de comprender» → la maqueta «Timón más simple» → «Hazlo en la app, desarrolla la
 //   app completa, simplificada de Timón, con todas las propuestas que has mostrado en la maqueta».
 // Acá vive lo que se puede probar solo (pruebas.mjs): cómo se lee lo que se anota, qué es lo próximo, el mes de
@@ -165,5 +165,12 @@ export function filtrarTodo(grupos, texto) {
 /* ── De la pantalla de siempre a la nueva ── */
 /** ¿De qué chicos habla lo escrito? Se busca por el nombre que está en la base (ninguno vive en el código). */
 export const chicosNombrados = (texto, ninos) => { const w = sinTildes(texto).split(/[^a-z0-9ñ]+/); return (ninos || []).filter((n) => n && n.nombre && w.includes(sinTildes(n.nombre).split(/\s+/)[0])).map((n) => n.id); };
+/* La casa aparte (app-65, 26-dic-2026): el mismo Timón para alguien que no es de la familia. Estas son las pantallas que tiene; las demás son de la
+   familia (los chicos, la escuela, los acuerdos, la charla, los bancos que carga Claude). Una pantalla nueva entra en una de las dos listas: el banco lo exige. */
+export const EN_CASA = ["hoy", "semana", "plata", "todo", "tareas", "tarea", "item", "ordenar", "pieza", "actividad", "agenda", "compras", "listas", "rutinas", "cotidianas", "ideas", "recordatorios",
+  "movimientos", "resumenmes", "fijos", "presupuesto", "cuentas", "editarcuentas", "proyectos", "anio", "casaverde", "mei", "mensajes", "preguntar", "telefono", "conexiones", "decidir"];
+export const SOLO_FAMILIA = ["mes", "chicos", "loacordado", "escuela", "puntos", "acuerdos", "horas", "bancos", "reparto", "global", "costo", "trimestre", "analisis", "propuestas", "lugares", "desarrollos", "desarrollo", "observar", "widget"];
+/** Los grupos de «Todo» para quien está mirando: en una casa aparte, sólo sus pantallas; `sacar`, las que no le tocan (el MEI sin permiso). */
+export const todoPara = (grupos, casa, sacar = []) => grupos.map((g) => ({ ...g, cosas: g.cosas.filter((c) => (!casa || EN_CASA.includes(c.p)) && !sacar.includes(c.p)).map((c) => (casa && c.casa ? { ...c, ...c.casa } : c)) })).filter((g) => g.cosas.length);
 export const PANTALLA_DE_SOLAPA = { inicio: "hoy", agenda: "semana", tareas: "tareas", pizarra: "decidir", hoy: "rutinas", chicos: "chicos", plata: "plata", balance: "horas", conexiones: "conexiones" };
 export const TIPO_AL_ANOTAR = { plata: "Gasto", movimientos: "Gasto", cuentas: "Gasto", fijos: "Gasto", anio: "Gasto", compras: "Compra", semana: "Actividad", chicos: "Actividad", mes: "Actividad" };

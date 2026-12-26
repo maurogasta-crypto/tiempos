@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // sugerir.js — El globo flotante: preguntarle a la IA, una sugerencia o una
-// falla. Sello: sugerir-27 (23-dic-2026: abrirHoja se exporta) · sugerir-26 (2-dic-2026: capturas de pantalla o fotos, hasta tres, en la sugerencia y en la falla; se suben al mandar); sugerir-25 (22-nov-2026: el ❓ vive en «Más», no flota: el ＋ de Tareas es el único botón redondo)
+// falla. Sello: sugerir-28 (26-dic-2026: en una casa aparte, sin la IA) · sugerir-27 (23-dic-2026: abrirHoja se exporta) · sugerir-26 (2-dic-2026: capturas de pantalla o fotos, hasta tres, en la sugerencia y en la falla; se suben al mandar); sugerir-25 (22-nov-2026: el ❓ vive en «Más», no flota: el ＋ de Tareas es el único botón redondo)
 //
 // Pedido de Mauro, 29-sep-2026: «un cuadro flotante con una sugerencia que
 // llegue al chat para que sea tomado en las rutinas diarias, como en los
@@ -236,7 +236,7 @@ function pintarHoja() {
   const marcado = (h.querySelector(".tira button.on") || {}).dataset;
   h.innerHTML = `<div class="hoja-caja sugerir-ed">
     <div class="hoja-cab"><b>${esc(m.titulo)}</b><button class="mas" data-cerrar aria-label="Cerrar">✕</button></div>
-    <nav class="solapas chicas"><button data-modo="consulta" aria-selected="${ia}">❓ Preguntar</button><button data-modo="pedido" aria-selected="${modo === "pedido"}">Sugerencia</button><button data-modo="falla" aria-selected="${modo === "falla"}">Algo anda mal</button></nav>
+    <nav class="solapas chicas">${E.casa ? "" : `<button data-modo="consulta" aria-selected="${ia}">❓ Preguntar</button>`}<button data-modo="pedido" aria-selected="${modo === "pedido"}">Sugerencia</button><button data-modo="falla" aria-selected="${modo === "falla"}">Algo anda mal</button></nav>
     <form>
       ${ia ? `<p class="gris">Escribí, o dictá con el 🎤 del teclado. La IA busca en tu agenda, la de los chicos, los gastos y las horas, y te contesta acá. <b>No cambia nada</b>: para agregar, usá el ＋ de la agenda, de la pizarra o de Plata.</p>` : ""}
       <label>${esc(m.que)} <textarea name="texto" rows="3" maxlength="2000" required placeholder="${esc(m.quePh)}">${esc(antes.t)}</textarea></label>

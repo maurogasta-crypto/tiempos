@@ -2,6 +2,7 @@ rules_version = '2';
 
 // ═════════════════════════════════════════════════════════════════════════
 //  TIEMPOS — firestore.rules (tiempos-71d42)  ·  v30, 23-dic-2026
+//  v31: la casa aparte (`casas/{uid}/…`): alguien que no es de la familia usa Timón con lo suyo adentro, sin que se crucen (26-dic-2026, para Esteban).
 //  v29: la SONDA `_reglas/{v}` (datos: reglas-sonda.js): el panel pregunta a la base qué versión está publicada y si el agente entra; no hay documentos ni datos.
 //  v2: el agente edita tareas comunes y sesiones, con historial.
 //  v3: la agenda de cada uno, lo cotidiano, los chicos y sus actividades
@@ -191,7 +192,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v30-7095dc50" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v31-b1e02ce3" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
 
     function logueado() { return request.auth != null; }
@@ -210,6 +211,10 @@ service cloud.firestore {
     function agenteEn(uid) {
       return exists(/databases/$(database)/documents/agendas/$(uid))
         && get(/databases/$(database)/documents/agendas/$(uid)).data.get('agente', false) == true;
+    }
+    // v31: quien tiene su propia casa en Timón (abajo, `casas/`).
+    function tieneCasa() {
+      return logueado() && exists(/databases/$(database)/documents/casas/$(request.auth.uid));
     }
     function tipoValido(t) {
       return t in ['produccion', 'mantenimiento', 'ninos', 'casa', 'personal'];
@@ -240,6 +245,58 @@ service cloud.firestore {
       allow update: if esPersona() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['cvUid', 'actualizadoEn']);
+    }
+
+    // ── v31 · La casa aparte de cada uno (26-dic-2026) ──────────────────
+    // Mauro: «puede gestionar tareas propias suyas en su agenda… pero que no
+    // se cruce con lo de la casa de Flor y de Mauro». Quien no es de la
+    // familia usa el mismo Timón, con TODO lo suyo guardado adentro de
+    // `casas/{su uid}/…`. No es `miembro`: ninguna regla de la familia se le
+    // abre. Y al revés: lo de adentro lo lee y lo escribe sólo él, ni la
+    // familia ni el agente. Una casa es de UNA persona; si algún día entra
+    // otra, antes hay que separar lo personal de cada una.
+    match /casas/{uid} {
+      function suya() { return logueado() && request.auth.uid == uid; }
+      // La ficha la crea el agente al aprobar el pedido (cuando Mauro lo pide).
+      // La familia ve la ficha (el nombre) para poder escribirle; lo de adentro, no.
+      allow get: if suya() || esPersona() || esAgente();
+      allow list: if esPersona() || esAgente();
+      allow create: if esAgente()
+        && request.resource.data.keys().hasOnly(['nombre', 'email', 'creadoEn', 'con'])
+        // `con`: con quién puede hablar (uid -> nombre). Lo demás de la familia no lo ve.
+        && (!('con' in request.resource.data) || (request.resource.data.con is map && request.resource.data.con.size() <= 10))
+        && request.resource.data.nombre is string;
+      allow update: if suya()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['cvUid', 'actualizadoEn']);
+      match /{col}/{id} {
+        allow read, write: if suya() && tieneCasa()
+          && col in ['tareas', 'items', 'hoy', 'agendas', 'alertas', 'eventos', 'turnos', 'dias',
+                     'familia', 'marcas', 'bloques', 'sesiones', 'movimientos', 'recurrentes',
+                     'extractos', 'propuestas', 'auditoria', 'deseos', 'comentarios'];
+      }
+      // La charla entre esa persona y la familia (Mauro, 26-dic-2026: «que nos
+      // brinde la herramienta de conexión de chat entre ambos… sin invadir la
+      // privacidad»). Es lo ÚNICO de su casa que ve la familia. Sólo texto, cada
+      // uno a su nombre. El agente no la lee ni escribe en ella.
+      match /mensajes/{id} {
+        function conversa() { return (suya() && tieneCasa()) || esPersona(); }
+        allow read: if conversa();
+        allow create: if conversa()
+          && request.resource.data.keys().hasOnly(['de', 'nombre', 'dispositivo', 'texto', 'creadoEn', 'para'])
+          && request.resource.data.keys().hasAll(['de', 'nombre', 'dispositivo', 'texto', 'creadoEn', 'para'])
+          && request.resource.data.de == request.auth.uid
+          && request.resource.data.para is string && request.resource.data.para.size() <= 140
+          && (suya() || request.resource.data.para.split('[|]')[0] == uid)
+          && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 40
+          && request.resource.data.nombre != 'Claude'
+          && request.resource.data.dispositivo is string && request.resource.data.dispositivo.size() <= 60
+          && request.resource.data.dispositivo != 'Claude'
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 2000
+          && request.resource.data.creadoEn == request.time;
+        allow delete: if conversa() && resource.data.de == request.auth.uid;
+      }
     }
 
     // ── Tareas ─────────────────────────────────────────────────────────
@@ -481,14 +538,14 @@ service cloud.firestore {
     // saber que llegó. El agente no lo escribe: lo que ya trajo se sabe por
     // el `origen` del pendiente en el panel, como en los sitios.
     match /reportes/{id} {
-      allow create: if esPersona()
+      allow create: if (esPersona() || tieneCasa())   // v31: también quien tiene su casa
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.estado == 'nuevo'
         && request.resource.data.tipo in ['pedido', 'falla']
         && request.resource.data.texto is string
         && request.resource.data.texto.size() > 0
         && request.resource.data.texto.size() <= 2000;
-      allow read: if esAgente() || (esPersona() && resource.data.uid == request.auth.uid);
+      allow read: if esAgente() || ((esPersona() || tieneCasa()) && resource.data.uid == request.auth.uid);
     }
 
     // ── v9 · Alertas: recordatorios y alarmas de cada uno ──────────────
@@ -505,28 +562,30 @@ service cloud.firestore {
           && request.resource.data.vence is timestamp
           && request.resource.data.vence < request.time + duration.value(8, 'd');
       }
+      // v31: la lista que compartió alguien con su propia casa es sólo de él.
+      function suLista() { return tieneCasa() && resource.data.creadoPor == request.auth.uid; }
       allow get: if token.size() >= 20
-        && (esPersona() || esAgente() || request.time < resource.data.vence);
+        && (esPersona() || esAgente() || request.time < resource.data.vence || suLista());
       allow list: if esPersona() || esAgente();
-      allow create: if esPersona() && token.size() >= 20
+      allow create: if (esPersona() || tieneCasa()) && token.size() >= 20
         && request.resource.data.creadoPor == request.auth.uid
         && request.resource.data.nombre is string
         && request.resource.data.nombre.size() <= 40
         && bienFormada();
-      allow update: if esPersona()
+      allow update: if (esPersona() || suLista())
         && request.resource.data.creadoPor == resource.data.creadoPor
         && bienFormada();
       allow update: if request.time < resource.data.vence
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['items', 'actualizadoEn'])
         && request.resource.data.items is map
         && request.resource.data.items.size() <= 300;
-      allow delete: if esPersona();
+      allow delete: if esPersona() || suLista();
     }
 
     // ── v12 · El buzón de avisos de cada uno ────────────────────────────
     match /avisos/{id} {
-      allow read, delete: if esPersona() && resource.data.uid == request.auth.uid;
-      allow update: if esPersona() && resource.data.uid == request.auth.uid
+      allow read, delete: if (esPersona() || tieneCasa()) && resource.data.uid == request.auth.uid;
+      allow update: if (esPersona() || tieneCasa()) && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leido']);
       allow create: if esAgente()
         && request.resource.data.keys().hasOnly(['uid', 'sitio', 'tema', 'texto', 'creadoEn', 'leido', 'aparato'])

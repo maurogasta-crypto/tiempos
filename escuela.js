@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-10 (24-dic-2026: crear la cuenta desde Timón) · escuela-9 (23-dic-2026: fichaParaVer) · escuela-8 (12-dic-2026: fichasPorRevisar, sesionEscuela y entrarEscuela). escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
+// escuela.js — la escuela en casa dentro de Timón (la solapa Chicos). Sello: escuela-11 (26-dic-2026: no arranca en una casa aparte) · escuela-10 (24-dic-2026: crear la cuenta desde Timón) · escuela-9 (23-dic-2026: fichaParaVer) · escuela-8 (12-dic-2026: fichasPorRevisar, sesionEscuela y entrarEscuela). escuela-7 (7-dic-2026: las áreas de la escuela salen del contrato, conector-1.7, con «Música y arte»); escuela-6
 //
 // escuela-1 (7-dic-2026, Mauro: «las próximas propuestas y aprobaciones de fichas tienen que ser desde Timón: todo lo que tenga
 // que ver con la coordinación de las actividades de la familia de los niños, agendas, etcétera, tiene que tener su correspondencia
@@ -64,7 +64,7 @@ export async function registrarEscuela(mail, clave, nombre) { arrancar(); if (!S
 export async function olvideEscuela(mail) { arrancar(); if (!S.api) await escuelaApi().then((a) => { S.api = a; }); return S.api.olvide(mail); }
 export const esperaEscuela = () => { arrancar(); return S.espera || ""; };
 function arrancar() {
-  if (S.estado !== "nada") return;
+  if (S.estado !== "nada" || E.casa) return;   // app-65: es de la familia
   S.estado = "cargando";
   escuelaApi().then((api) => {
     S.api = api;

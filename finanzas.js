@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// finanzas.js — Fijos, el año y el reparto, adentro de Plata. Sello: finanzas-8 (23-dic-2026: «Registrar el pago» anda también sin la sesión de Casa Verde) · finanzas-7 (12-dic-2026: el «Mes por mes» arriba del Año) · finanzas-6
+// finanzas.js — Fijos, el año y el reparto, adentro de Plata. Sello: finanzas-9 (23-dic-2026: «Registrar el pago» anda también sin la sesión de Casa Verde) · finanzas-7 (12-dic-2026: el «Mes por mes» arriba del Año) · finanzas-6
 //
 // app-19 (8-oct-2026, tiempos:V9). Mauro, con la captura de su planilla
 // «Gastos Uruguay»: «la misma idea que en Casa Verde pero para las finanzas
@@ -184,7 +184,7 @@ export function pintarAnio(v) {
       <b class="num">${fmt(o.anual)}</b><small class="gris">al año · ${fmt(o.porMes)} por mes · medido en ${o.meses} mes${o.meses === 1 ? "" : "es"}${o.desde ? ` (${esc(o.desde)} a ${esc(o.hasta)})` : ""}</small></div>
       <details><summary class="gris chica">por categoría</summary>${o.categorias.map((c) => `<div class="barra-fila"><span class="txt chica">${esc((CATEGORIAS[c.categoria] || {}).nombre || c.categoria)}</span><small class="gris">${fmt(c.porMes)}/mes · <b>${fmt(c.anual)}</b>/año</small></div>`).join("")}</details>`).join("")}
   </div>` : "";
-  h += `<p class="gris">Todo lo que se paga en el año —la casa, los vehículos, los servicios, los chicos, los impuestos, el negocio—, con cada cuánto vence. Lo que cuesta el año dividido 12 es lo que hay que apartar <b>todos</b> los meses: así se sabe qué parte de lo que entra en la temporada es libre de verdad.</p>`;
+  h += `<p class="gris">Todo lo que se paga en el año —la casa, los vehículos, los servicios, ${E.casa ? "" : "los chicos, "}los impuestos, el negocio—, con cada cuánto vence. Lo que cuesta el año dividido 12 es lo que hay que apartar <b>todos</b> los meses: así se sabe qué parte de lo que entra en la temporada es libre de verdad.</p>`;
   h += Object.keys(pres).length ? `<div class="tarjeta rep">${Object.entries(pres).map(([mon, p]) => `<div class="barra-fila"><span>${esc(mon)}</span>
       <b class="num">${fmt(p.total)}</b><small class="gris">al año · apartar ${fmt(p.reservaMes)} por mes${p.total !== p.enLibre ? ` (sin los gastos del negocio, que ya salen de su neto)` : ""}${p.sinEstimar ? ` · ${p.sinEstimar} sin estimar` : ""}</small></div>`).join("")}</div>` : "";
   h += editando === "nuevo" ? formConcepto("nuevo", {}) : `<button class="boton" data-concepto-nuevo>＋ Gasto del año</button>`;

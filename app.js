@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-64 (26-dic-2026: los desarrollos con Claude; y lo de Casa Verde, sin las tareas de un grupo ya terminado) · app-62 (24-dic-2026: Conexiones lleva al registro único de la app de Android) · app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-65 (26-dic-2026: la casa aparte, `casas/{uid}`: el Timón de quien no es de la familia; el MEI y las pantallas de Casa Verde) · app-64 (26-dic-2026: los desarrollos con Claude; y lo de Casa Verde, sin las tareas de un grupo ya terminado) · app-62 (24-dic-2026: Conexiones lleva al registro único de la app de Android) · app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -106,7 +106,7 @@
 // de Casa Verde: así es UNA agenda, se mire desde donde se mire.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { cargar, db, auth, F, CV, errorCasaVerde } from "./firebase-init.js";
+import { cargar, db, auth, F, CV, errorCasaVerde, fijarCasa } from "./firebase-init.js";
 import { TIPOS, TIPO_CASA_VERDE, arbolOrganizado, puedeSoltar, tipoHeredado, arbol, fmtHoras, quePuedoArrancar, esc, isoDe, lunesDe, sumarDias,
          alternarEncargado, pedir, responderPedido, pedidosPara, metasDeLaSemana,
          separarEnCurso, chicosDelDia, eventosDelDia, cuerpoHecha, avisoHecha, leerRepite, textoRepite, proximaVez,
@@ -139,6 +139,7 @@ async function arrancar() {
 
 /* «Crear mi cuenta» (app-61, Mauro 24-dic): el mismo formulario, con otra acción. */
 let creando = false;
+let alEntrar = null;   // el mail y la contraseña recién escritos, un instante: para conectar lo demás sin volver a pedirlos
 function modoCrear(si) {
   creando = si; aviso("");
   $("entrar-titulo").textContent = si ? "Crear mi cuenta" : "Entrar";
@@ -155,7 +156,8 @@ $("form-entrar").onsubmit = async (ev) => {
   $("btn-entrar").disabled = true; aviso("");
   if (creando) {
     // app-61: la cuenta sola no abre nada; entrar lleva a «Pedir acceso», y el resto se crea en Más → Conexiones.
-    try { await F.createUserWithEmailAndPassword(auth, mail, clave); $("clave").value = ""; modoCrear(false); }
+    // app-65: si la contraseña es la de Casa Verde, esa parte ya queda conectada.
+    try { await F.createUserWithEmailAndPassword(auth, mail, clave); if (CV && !CV.mod.auth.currentUser) CV.mod.signInWithEmailAndPassword(CV.mod.auth, mail, clave).catch(() => {}); $("clave").value = ""; modoCrear(false); }
     catch (e) { aviso(e.code === "auth/email-already-in-use" ? "Ese mail ya tiene cuenta. Entrá con su contraseña, o tocá «Olvidé la contraseña»." : explicar(e), true); }
     finally { $("btn-entrar").disabled = false; }
     return;
@@ -168,9 +170,10 @@ $("form-entrar").onsubmit = async (ev) => {
       try { await CV.mod.signInWithEmailAndPassword(CV.mod.auth, mail, clave); }
       catch { cvMal = true; }
     }
+    alEntrar = { mail, clave };
     await F.signInWithEmailAndPassword(auth, mail, clave);
     // conexiones-1: el mismo mail y contraseña en la escuela y Casa de Puntos (sin guardarla); lo que no entre, se ve en Más → Conexiones.
-    conectarResto(mail, clave).catch(() => {});
+    // app-65: eso lo hace entrarAlaApp, recién cuando sabe si la cuenta es de la familia: a quien tiene su propia casa no se le prueba nada de los chicos.
     if (cvMal) aviso("Entraste, pero Casa Verde no aceptó esa contraseña: abajo podés probar con la de Casa Verde.", true);
   } catch (e) {
     aviso(e.code === "auth/invalid-credential" ? "Mail o contraseña incorrectos." : "No se pudo entrar: " + e.message, true);
@@ -198,9 +201,18 @@ $("olvide").onclick = async () => {
 };
 
 async function entrarAlaApp() {
-  const m = await F.getDoc(F.doc(db, "miembros", E.yo.uid)).catch(() => null);
-  if (!m || !m.exists()) return pantallaAcceso();
+  // app-65 (26-dic-2026, Mauro): quien no es de la familia puede tener su propia casa en Timón (`casas/{uid}`, reglas v31).
+  fijarCasa(""); E.casa = false;
+  let m = await F.getDoc(F.doc(db, "miembros", E.yo.uid)).catch(() => null);
+  if (!m || !m.exists()) {
+    m = await F.getDoc(F.doc(db, "casas", E.yo.uid)).catch(() => null);
+    if (!m || !m.exists()) return pantallaAcceso();
+    fijarCasa(E.yo.uid); E.casa = true;
+    if (!simple.encendido()) return simple.prender();   // el Timón de antes es el de la familia
+  }
   E.miembro = { id: m.id, ...m.data() };
+  if (alEntrar) { const { mail, clave } = alEntrar; alEntrar = null; conectarResto(mail, clave).catch(() => {}); }
+  document.body.classList.toggle("en-casa", E.casa);
   mostrar("app");
   $("quien").textContent = E.miembro.nombre || E.yo.email;
   // app-5: el globo 💡 para sugerir algo o avisar una falla (sugerir.js).
@@ -268,13 +280,17 @@ async function entrarAlaApp() {
    solicitud y el agente la aprueba creando `miembros/{uid}`. Así ningún mail
    ni UID queda escrito en este repositorio, que es público. */
 async function pantallaAcceso() {
+  alEntrar = null;
   mostrar("acceso");
   const s = await F.getDoc(F.doc(db, "solicitudes", E.yo.uid)).catch(() => null);
   $("acceso-estado").textContent = s && s.exists()
     ? "Tu pedido de acceso ya está hecho. Avisale a Mauro para que lo aprueben."
     : "Todavía no pediste acceso.";
   $("form-acceso").hidden = !!(s && s.exists());
+  // app-65: cuando le arman su casa, la pantalla se abre sola.
+  if (!esperaCasa) esperaCasa = F.onSnapshot(F.doc(db, "casas", E.yo.uid), (d) => { if (!d.exists()) return; esperaCasa(); esperaCasa = null; entrarAlaApp(); }, () => { esperaCasa = null; });
 }
+let esperaCasa = null;
 $("form-acceso").onsubmit = async (ev) => {
   ev.preventDefault();
   try {
@@ -287,6 +303,7 @@ $("form-acceso").onsubmit = async (ev) => {
 for (const b of document.querySelectorAll("[data-salir]")) b.onclick = async () => {
   if (CV && CV.mod.auth.currentUser) await CV.mod.signOut(CV.mod.auth).catch(() => {});
   await F.signOut(auth);
+  location.reload();   // app-65: nada de lo que se leyó con esta cuenta queda a la vista de la próxima
 };
 
 /* ── La familia ───────────────────────────────────────────────────────────── */
@@ -321,7 +338,8 @@ function escucharFamilia() {
     E.cuidado = cuidado;
     pintar();
   }, mal("tus relojes"));
-  F.onSnapshot(F.collection(db, "miembros"), (s) => { E.miembros = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar(); });
+  if (E.casa) E.miembros = [E.miembro];   // en una casa aparte hay una sola persona
+  else F.onSnapshot(F.collection(db, "miembros"), (s) => { E.miembros = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar(); });
   F.onSnapshot(F.doc(db, "familia", "config"), (d) => {
     const x = d.exists() ? d.data() : {};
     E.familia = { ninos: Array.isArray(x.ninos) ? x.ninos : [], patron: x.patron || {}, cotidianasExtra: x.cotidianasExtra || {} };

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// plata.js — Lo disponible y los gastos de la familia. Sello: plata-26 (23-dic-2026: anotar, aprobar y descartar se exportan; los deseos ya no salen en «Por aprobar») · plata-25 (13-dic-2026: «Costo de vida» avisa si entraron datos nuevos) · plata-24 (13-dic-2026: «Costo de vida» detrás de «Más…») · plata-23 (12-dic-2026: una fila corta —Día a día, Año, Mes, Global, Cuentas— y el resto detrás de «Más…»; la solapa «Mes») · plata-22 (12-dic-2026: solapa «Global», los costos de Uruguay, Brasil y Argentina por moneda; «Año» antes que «Proyectos») · plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
+// plata.js — Lo disponible y los gastos de la familia. Sello: plata-27 (26-dic-2026: la casa aparte) · plata-26 (23-dic-2026: anotar, aprobar y descartar se exportan; los deseos ya no salen en «Por aprobar») · plata-25 (13-dic-2026: «Costo de vida» avisa si entraron datos nuevos) · plata-24 (13-dic-2026: «Costo de vida» detrás de «Más…») · plata-23 (12-dic-2026: una fila corta —Día a día, Año, Mes, Global, Cuentas— y el resto detrás de «Más…»; la solapa «Mes») · plata-22 (12-dic-2026: solapa «Global», los costos de Uruguay, Brasil y Argentina por moneda; «Año» antes que «Proyectos») · plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
 //
 // Pedido de Mauro, 29-sep-2026: «una parte donde se ingrese el dinero
 // disponible y se registren los gastos, usando los mismos recursos que tiene
@@ -233,7 +233,7 @@ export function pintarPlata() {
   if (form) h += formHTML();
 
   h += `<div class="nav-semana"><button class="mini" data-mes="-1">‹</button><b>${esc(nombreMes(mesVisto))}</b><button class="mini" data-mes="1">›</button></div>`;
-  h += Object.entries(mes).map(([mon, d]) => `<p class="gris">${mon}: entró ${fmt(d.entro)}, salió ${fmt(d.salio)} — mantenimiento ${fmt(d.mantenimiento)}, chicos ${fmt(d.chicos)}, personal ${fmt(d.personal)}.</p>`).join("");
+  h += Object.entries(mes).map(([mon, d]) => `<p class="gris">${mon}: entró ${fmt(d.entro)}, salió ${fmt(d.salio)} — mantenimiento ${fmt(d.mantenimiento)}${E.casa ? "" : `, chicos ${fmt(d.chicos)}`}, personal ${fmt(d.personal)}.</p>`).join("");
   h += delMes.length ? delMes.map((m) => {
     const c = CATEGORIAS[m.categoria] || {};
     return `<div class="fila mov${c.tipo === "entro" ? " entro" : ""}" data-editar-mov="${esc(m.id)}">
@@ -302,7 +302,7 @@ function pintarCuentas(v) {
   const mes = mesVisto;
   const cierres = (E.cierresDoc && E.cierresDoc.cierres) || {};
   const linea = (b) => Object.entries(b.porMoneda).map(([m, o]) => `${m} ${fmt(o.saldo)} <small class="gris">(entró ${fmt(o.entro)} · salió ${fmt(o.salio)})</small>`).join(" · ") || `<small class="gris">sin registros</small>`;
-  let h = `<p class="gris">A qué fue cada gasto o entrada: un lugar, un vehículo, su depósito. La plata es toda de la familia; la cuenta sólo dice a qué fue. Para un balance con explicación, preguntale a la IA: «balance de General Flores de septiembre».</p>`;
+  let h = `<p class="gris">A qué fue cada gasto o entrada: un lugar, un vehículo, su depósito. ${E.casa ? "" : "La plata es toda de la familia; la cuenta sólo dice a qué fue. Para un balance con explicación, preguntale a la IA: «balance de General Flores de septiembre»."}</p>`;
   h += cuentas.length ? cuentas.map((c) => {
     const ids = idsDeCuenta(cuentas, c.id);
     const total = balanceDe(E.movs, { cuentas: c.nivel ? new Set([c.id]) : ids });
@@ -424,7 +424,7 @@ async function leerBoletaCon(contenido, escrito) {
     // llega cortado — pasó igual en el inventario de remate.
     model: MODELO_BOLETA, max_tokens: TOKENS_BOLETA, contenido: [
       ...contenido,
-      { type: "text", text: `${contenido.length ? "Es una boleta o comprobante" : "Es lo que alguien escribió sobre un pago"} de un gasto de una familia en Brasil o Uruguay.${escrito ? ` Lo que escribió: «${escrito}».` : ""} Hoy es ${E.hoy}. Devolvé SOLO un JSON, sin texto alrededor:
+      { type: "text", text: `${contenido.length ? "Es una boleta o comprobante" : "Es lo que alguien escribió sobre un pago"} de un gasto de una ${E.casa ? "persona" : "familia"} en Brasil o Uruguay.${escrito ? ` Lo que escribió: «${escrito}».` : ""} Hoy es ${E.hoy}. Devolvé SOLO un JSON, sin texto alrededor:
 {"monto": número total pagado, "moneda": "BRL" | "UYU" | "USD", "fecha": "AAAA-MM-DD", "comercio": nombre del comercio, "categoria": una de [${cats}], "detalle": qué se compró, en pocas palabras, "cuenta": a qué lugar o vehículo va, una de [${lista}], o "" si la boleta no lo deja claro,
  "rut": el RUT o CNPJ del comercio, "numero": número o serie del comprobante, "medio": "efectivo" | "debito" | "credito" | "transferencia" | "pix" | "", "renglones": [{"detalle": cada cosa comprada, "monto": su importe}] (hasta 40)}.
 Si un dato no se lee con seguridad, dejalo vacío (""). No inventes.` }] });

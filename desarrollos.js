@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// desarrollos.js — lo pendiente de cada desarrollo con Claude, dentro de Timón. Sello: desarrollos-1 (26-dic-2026)
+// desarrollos.js — lo pendiente de cada desarrollo con Claude, dentro de Timón. Sello: desarrollos-2 (26-dic-2026: no arranca en una casa aparte)
 //
 // Mauro, 26-dic-2026: «quisiera tener un resumen accesible de lo último que estamos teniendo pendiente en cada desarrollo como las
 // pestañas de panel integradas en Timón, pero para los chats con Claude y que traiga directamente a cada chat lo que le corresponde
@@ -12,7 +12,7 @@
 
 import { imagenNuestra } from "./nucleo.js";
 import { panelApi } from "./firebase-init.js";
-import { repintar } from "./estado.js";
+import { E, repintar } from "./estado.js";
 
 const S = { estado: "nada", api: null, sesion: null, espera: "", r: null, error: "", dejar: null };
 const escribiendo = () => { const a = document.activeElement; return !!(a && a.closest && a.closest("#s-cuerpo .des-ed") && /INPUT|SELECT|TEXTAREA/.test(a.tagName)); };
@@ -33,7 +33,7 @@ export function arrancarDesarrollos() {
   }).catch((e) => { S.estado = "error"; S.error = e.message; pintar(); setTimeout(() => { S.estado = "nada"; }, 20000); });
 }
 /** { estado, error, r }: `r` es el resumen del contrato (proyectos, y lo que espera a esta persona). */
-export const verDesarrollos = () => { arrancarDesarrollos(); return { estado: S.r ? "listo" : S.estado, error: S.error, r: S.r }; };
+export const verDesarrollos = () => { if (!E.casa) arrancarDesarrollos(); return { estado: S.r ? "listo" : S.estado, error: S.error, r: S.r }; };
 export const desarrollo = (id) => { const v = verDesarrollos(); return (v.r && v.r.proyectos.find((p) => p.id === id)) || null; };
 /** Cuántas respuestas suyas espera Claude; 0 si no está conectado. */
 export const esperanRespuesta = () => { const v = verDesarrollos(); return v.r ? v.r.esperan : 0; };

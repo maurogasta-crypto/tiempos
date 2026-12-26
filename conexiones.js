@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// conexiones.js — Más → Conexiones: un solo ingreso a todo. Sello: conexiones-4 (26-dic-2026: los desarrollos del panel)
+// conexiones.js — Más → Conexiones: un solo ingreso a todo. Sello: conexiones-5 (26-dic-2026: una casa aparte sólo conecta Casa Verde) · conexiones-4 (los desarrollos del panel)
 //
 // Mauro, 12-dic-2026 (tiempos:V24): Florencia usa el mismo mail y la misma
 // contraseña en todas las aplicaciones del sitio y no debería entrar a cada
@@ -43,7 +43,7 @@ const PARTES = [
   { id: "panel", nombre: "Desarrollos", nota: "lo pendiente con Claude (tu cuenta del panel)", hay: () => sesionDesarrollos(), posible: () => true, espera: esperaDesarrollos, entrar: entrarDesarrollos, registrar: registrarDesarrollos, olvide: olvideDesarrollos },
 ];
 const dicho = {};   // lo último que contestó cada parte, al lado de su nombre
-const hayPartes = () => PARTES.filter((p) => p.posible());
+const hayPartes = () => PARTES.filter((p) => p.posible() && (!E.casa || p.id === "cv"));   // quien tiene su propia casa sólo conecta Casa Verde
 export const faltan = () => hayPartes().filter((p) => !p.hay());
 
 const porQue = (e) => { const c = (e && (e.code || e.message)) || "";

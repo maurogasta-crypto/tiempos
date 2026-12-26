@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// puntos.js — Casa de Puntos dentro de Timón (la solapa Chicos). Sello: puntos-4 (24-dic-2026: crear la cuenta desde Timón) · puntos-3 (23-dic-2026: resumenPuntos se exporta) · puntos-2 (12-dic-2026: propuestasPuntos y decidirPuntos, para Hoy y la Agenda; sesionPuntos y entrarPuntos, para Conexiones) · puntos-1
+// puntos.js — Casa de Puntos dentro de Timón (la solapa Chicos). Sello: puntos-5 (26-dic-2026: no arranca en una casa aparte) · puntos-4 (24-dic-2026: crear la cuenta desde Timón) · puntos-3 (23-dic-2026: resumenPuntos se exporta) · puntos-2 (12-dic-2026: propuestasPuntos y decidirPuntos, para Hoy y la Agenda; sesionPuntos y entrarPuntos, para Conexiones) · puntos-1
 //
 // puntos-1 (1-dic-2026, Mauro: «conectá Timón con Casa de Puntos»). Lo que hacen los chicos HOY en su app de puntos, en vivo:
 // los puntos de cada uno, qué marcaron, la tele, si hoy se juega y qué premio alcanzan; las actividades que PROPUSIERON, para
@@ -23,7 +23,7 @@ let pendiente = false;
 function pintar() { if (escribiendo()) { pendiente = true; return; } pendiente = false; repintar(); }
 
 function arrancar() {
-  if (P.estado !== "nada") return;
+  if (P.estado !== "nada" || E.casa) return;   // app-65: es de la familia
   P.estado = "cargando";
   casaDePuntos().then((api) => {
     P.api = api;

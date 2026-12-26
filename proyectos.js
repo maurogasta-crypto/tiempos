@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// proyectos.js — Plata → Proyectos: la economía centralizada. Sello: proyectos-3
+// proyectos.js — Plata → Proyectos: la economía centralizada. Sello: proyectos-4
 //
 // Mauro, 10-oct-2026 (tiempos:V13): «quiero que la economía esté centralizada
 // para poder, de un solo lugar, saber cómo se están derivando los gastos…
@@ -61,7 +61,7 @@ export function pintarProyectos(v, mes) {
   pedirLibroCV();
 
   let h = `<nav class="solapas chicas">${[["mes", "Mes"], ["trimestre", "Trimestre"], ["anio", "12 meses"]].map(([k, n]) => `<button data-periodo="${k}" aria-selected="${periodo === k}">${n}</button>`).join("")}</nav>`;
-  h += `<div class="tarjeta disp"><h3>Toda la familia · ${esc(r.texto)}</h3>${Object.keys(eco.total).length
+  h += `<div class="tarjeta disp"><h3>${E.casa ? "Todo" : "Toda la familia"} · ${esc(r.texto)}</h3>${Object.keys(eco.total).length
     ? Object.entries(eco.total).map(([mon, t]) => `<div class="barra-fila"><span>${esc(mon)}</span><span class="txt">entró <b class="num ok">${fmt(t.entro)}</b> · salió <b class="num">${fmt(t.salio)}</b> · queda <b class="num ${t.entro - t.salio >= 0 ? "ok" : "mal"}">${fmt(t.entro - t.salio)}</b></span></div>`).join("")
     : `<p class="gris">Nada en este período.</p>`}
     ${eco.sinRegistrar ? `<p class="gris chica">Incluye ${eco.sinRegistrar} línea(s) de extractos todavía sin registrar (Plata → Extractos).</p>` : ""}
@@ -77,7 +77,7 @@ export function pintarProyectos(v, mes) {
       ${d.id.startsWith("c:") ? `<button type="button" class="mini" data-abrir-proyecto="${esc(d.id.slice(2))}">Abrir ${esc(d.nombre)} ▸</button>` : ""}</div>`;
   }
   if (!eco.destinos.some((d) => d.id === "c:casa-verde") && libroCV && libroCV.movs)
-    h += `<div class="tarjeta proyecto"><h3>🏠 Casa Verde <small class="gris">sin gastos de la familia en el período</small></h3>${libroCVHTML(r)}</div>`;
+    h += `<div class="tarjeta proyecto"><h3>🏠 Casa Verde <small class="gris">sin gastos ${E.casa ? "tuyos" : "de la familia"} en el período</small></h3>${libroCVHTML(r)}</div>`;
   v.insertAdjacentHTML("beforeend", h);
   for (const b of v.querySelectorAll("[data-periodo]")) b.onclick = () => { periodo = b.dataset.periodo; repintar(); };
   for (const b of v.querySelectorAll("[data-abrir-proyecto]")) b.onclick = () => abrirProyecto(b.dataset.abrirProyecto);
@@ -91,5 +91,5 @@ function libroCVHTML(r) {
   if (!Object.keys(lib).length) return `<p class="gris chica">Su libro propio no tiene movimientos en este período.</p>`;
   return `<p class="chica"><b>Su libro propio</b> (lo que cobra y gasta el negocio, en su base):</p>`
     + Object.entries(lib).map(([mon, o]) => lineaMoneda(mon, o, false)).join("")
-    + `<p class="gris chica">Rentable en una moneda si su neto, menos lo que la familia le puso arriba en esa misma moneda, queda positivo.</p>`;
+    + `<p class="gris chica">Rentable en una moneda si su neto, menos lo que ${E.casa ? "vos le pusiste" : "la familia le puso"} arriba en esa misma moneda, queda positivo.</p>`;
 }
