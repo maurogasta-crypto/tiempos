@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // nucleo.js — Las cuentas de «tiempos», sin Firebase ni pantalla.
-// Sello: nucleo-62 (24-dic-2026: «💬 Aviso por WhatsApp») · nucleo-61 (23-dic-2026: `de` en las compras, `reservaId` en lo de Casa Verde) · nucleo-60 (23-dic-2026: Casa Verde adentro de «Hoy», del widget y de los avisos) · nucleo-59 (23-dic-2026: escuelaComoItems con lo ya marcado en Timón y la ficha de cada uno) · nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
+// Sello: nucleo-63 (26-dic-2026: `continuacionDe`, quien sigue con otra reserva no entra ni sale) · nucleo-62 (24-dic-2026: «💬 Aviso por WhatsApp») · nucleo-61 (23-dic-2026: `de` en las compras, `reservaId` en lo de Casa Verde) · nucleo-60 (23-dic-2026: Casa Verde adentro de «Hoy», del widget y de los avisos) · nucleo-59 (23-dic-2026: escuelaComoItems con lo ya marcado en Timón y la ficha de cada uno) · nucleo-58 (23-dic-2026: cierreDeBusquedas —cerrar de un toque todas las exploraciones—). nucleo-57 (12-dic-2026: la categoría «Suscripciones y herramientas»). nucleo-56 (12-dic-2026: el país de un gasto —paisDeGasto: Uruguay, Brasil y Argentina, sin tocar las reglas—, el gasto mes por mes —serieMensual— y el costo por país y moneda —globalPorPais—, para la solapa «Global» de Plata). nucleo-55 (7-dic-2026: escuelaComoItems —lo de la escuela en el día del adulto que tiene a los chicos según el calendario, en «Hoy» y en el widget—). nucleo-54 (6-dic-2026: conReemplazos —una ficha se completa con otra propuesta que la reemplaza—, lo que PIDE cada lugar para participar —requisitosDe— y lo más cercano del otro tipo —cercanos—, en las exploraciones). nucleo-53 (6-dic-2026: deseos que PROPONE Claude —propuestas clase «deseo»— y la pantalla de una exploración, deseoDePropuesta y exploracion). nucleo-52 (1-dic-2026: agendaParaPuntos, la agenda de los chicos para Casa de Puntos). nucleo-51 (23-nov-2026: TAREAS QUE SE REPITEN —`repite`, proximaVez, cuerpoHecha: al tildarla, «Para cuándo» pasa a la próxima vez— y actividades de los chicos en VARIOS días de la semana —`dias`, diasDeEvento—). nucleo-50 (22-nov-2026: el widget «Hoy» también trae las tareas de siempre —su tilde va a `tareas/`—, y cada proyecto tiene su color suave, colorDeProyecto). nucleo-49 (20-nov-2026: tareasComoItems, «Hoy» muestra también las tareas de siempre sin copiarlas). nucleo-48 (19-nov-2026, ítems con proyecto: `proyecto` = id de una cuenta de Plata → Cuentas; itemsDeProyecto; el renglón de hoy/ lo nombra)
 //
 // Todo lo que decide algo vive acá, en funciones puras, para que el banco
 // (`pruebas.mjs`) las corra con `node` a secas. La pantalla sólo las llama.
@@ -2257,20 +2257,31 @@ export function nombreDeCabana(c, id) {
 
 const HORA_OK = (h) => (/^\d{1,2}:\d{2}$/.test(String(h || "")) ? String(h).padStart(5, "0") : "");
 
-/** Quién entra y quién sale ese día, de las reservas confirmadas. */
+/** De qué reserva es continuación ésta (la misma gente, en el mismo alojamiento, con otra reserva pegada), o null. LA MISMA CUENTA que
+    `anteriorDe` de interno/continuidad-core.js de Casa Verde: marcada (`continuaDe`), o del mismo acuerdo o cliente si nadie dijo nada. */
+export function continuacionDe(r, todas) {
+  const viva = (x) => !!x && (x.estado === "confirmada" || x.estado === "finalizada");
+  if (!viva(r) || r.continuaDe === "") return null;
+  const p = (todas || []).find((x) => viva(x) && x.id !== r.id && x.cabanaId === r.cabanaId && x.checkOut === r.checkIn);
+  if (!p) return null;
+  if (r.continuaDe) return p.id === r.continuaDe ? p : null;
+  return (p.grupoId && p.grupoId === r.grupoId) || (p.clienteId && p.clienteId === r.clienteId) ? p : null;
+}
+
+/** Quién entra y quién sale ese día, de las reservas confirmadas. Quien sigue con otra reserva no entra ni sale. */
 export function movimientosDelDia(reservas, dia, cabanas = {}) {
   const out = [];
   for (const r of reservas || []) {
     if (!r || r.estado === "anulada" || r.estado === "cancelada") continue;
     const cab = nombreDeCabana(cabanas[r.cabanaId], r.cabanaId);
     const nombre = nombreDeReserva(r.clienteNombre);
-    if (r.checkIn === dia) {
+    if (r.checkIn === dia && !continuacionDe(r, reservas)) {
       const n = (Number(r.adultos) || 0) + (Number(r.ninos) || 0) + (Number(r.bebes) || 0);
       const llega = HORA_OK(r.llegadaEstimada);
       out.push({ id: r.id, tipo: "entra", nombre, cabana: cab, hora: HORA_OK(r.horaEntrada) || "14:00",
         sub: [cab, n ? `${n} ${n === 1 ? "persona" : "personas"}` : "", llega ? `llega ~${llega}` : ""].filter(Boolean).join(" · ") });
     }
-    if (r.checkOut === dia) {
+    if (r.checkOut === dia && !(reservas || []).some((x) => x && x.checkIn === dia && x.id !== r.id && continuacionDe(x, reservas)?.id === r.id)) {
       out.push({ id: r.id, tipo: "sale", nombre, cabana: cab, hora: HORA_OK(r.horaSalida) || "10:00", sub: cab });
     }
   }

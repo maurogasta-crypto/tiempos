@@ -2194,6 +2194,9 @@ prueba("las llegadas y salidas de Casa Verde: sin anuladas, con nombre limpio, c
   assert.equal(m[1].sub, "Cabaña 1 · 3 personas · llega ~18:30");
   assert.equal(m[0].sub, "La del fondo");
   assert.deepEqual(movimientosDelDia(rs, "2026-11-03", cab), []);
+  // nucleo-63: quien sigue en el mismo alojamiento con otra reserva no sale ni entra (marcada, o del mismo cliente); si se dice que no, sí.
+  const f = { id: "f", checkIn: "2026-11-05", checkOut: "2026-11-08", cabanaId: "c1", clienteNombre: "Ana", adultos: 2, estado: "confirmada" }, dia5 = (x) => movimientosDelDia([rs[0], { ...f, ...x }], "2026-11-05", cab).length;
+  assert.deepEqual([dia5({}), dia5({ continuaDe: "a" }), dia5({ continuaDe: "" }), dia5({ continuaDe: "a", cabanaId: "c2" })], [2, 0, 2, 2]);
   assert.deepEqual(movimientosDelDia(null, "2026-11-02"), []);
   assert.equal(nombreDeReserva("Airbnb · HMXYZ9"), "Huésped de Airbnb");
   assert.equal(nombreDeReserva(""), "Sin nombre");
