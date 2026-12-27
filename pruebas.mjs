@@ -3158,6 +3158,13 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     const r = lee("firestore.rules"); assert.match(r, /match \/invitados\/\{mail\}/); assert.match(r, /function invitacion\(\)/);
     const i = lee("instalar.html"); assert.match(i, /releases\/download\/ultimo\/Timon\.apk/); assert.doesNotMatch(i, /[Tt]ermux|\w@\w/);
   });
+  prueba("casaverde-5: lo de Casa Verde se marca por lugar, con «La hice» a la vista, y también lo que todavía no tocaba", () => {
+    const cv = lee("casaverde.js"), sp = lee("simple-pantallas.js");
+    assert.match(cv, /CV\.Dia\.porLugar \? /, "con un Casa Verde anterior no se rompe"); assert.match(cv, /\.\.\.antesCV\(\), \.\.\.sueltasCV\(\)\]\.find/); assert.match(cv, /sumarDias\(E\.hoy, 400\)\)\.some/);
+    assert.match(sp, /porLugarCV\(hoyCV\)/); assert.match(sp, /boton\("La hice", hace\("tildar", x\)/);
+    if (DIA && DIA.porLugar) { const acts = [{ id: "m", titulo: "Piscina" }, { id: "a", titulo: "Bordes", parentId: "m", recurrenciaDias: 1, fechaInicio: "2026-12-27" }, { id: "b", titulo: "Cloro", parentId: "m", recurrenciaDias: 3, fechaInicio: "2026-12-29" }];
+      assert.equal(DIA.porLugar(DIA.sinResponder(acts, "u", "2026-12-27"), acts)[0].nombre, "Piscina"); assert.deepEqual(DIA.antesDeTiempo(acts, "u", "2026-12-27").map((x) => x.id), ["b"]); }
+  });
   prueba("casaverde-1: primero se guardan los avisos y después se le dice a Casa Verde que se calle; la cola la escribe un solo teléfono", () => {
     const t = lee("casaverde.js"); assert.ok(t.indexOf("await b.commit()") < t.indexOf("CV.Dia.avisosPorTimon")); assert.match(t, /F\.runTransaction/); assert.match(t, /enApp\(\) && \(E\.cvTimon/);
     assert.match(lee("app.js"), /E\.alertas = l\.filter\(\(a\) => a\.origen !== "casaverde"\)/);

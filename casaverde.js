@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-4 (26-dic-2026: «Me encargo yo») · casaverde-3 (26-dic-2026: anotar para Casa Verde y cambiar el día desde acá) · casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
+// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-5 (27-dic-2026: por lugar, y lo hecho antes de tiempo) · casaverde-4 (26-dic-2026: «Me encargo yo») · casaverde-3 (26-dic-2026: anotar para Casa Verde y cambiar el día desde acá) · casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
 // Mauro: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la aplicación de
 // Timón, la aplicación de Casa Verde es un accesorio, no se tienen que superponer las notificaciones, ya que Timón trae los pendientes».
 //
@@ -32,9 +32,22 @@ export function sueltasCV() {
   const van = new Set(Object.values(cola()).map((v) => v && v.id)), conDia = new Set(hastaEl(sumarDias(E.hoy, DIAS - 1)).map((i) => i.cvId)), acts = E.cvActs || [], porId = Object.fromEntries(E.cvTodas.map((a) => [a.id, a]));
   return acts.filter((a) => !a.esCompra && !(a.recurrenciaDias > 0) && !conDia.has(a.id) && !van.has(a.id) && !acts.some((b) => b.parentId === a.id)).map((a) => itemDeActividad({ ...a, dia: a.fechaVencimiento || "" }, porId, CV.Core.esLimpiezaEntrada, CV.Dia, E.cv.uid));
 }
+/* casaverde-5 (27-dic-2026, Mauro: «desde Timón, Flor quiere poder marcar las tareas desde esa interfaz»): los lugares y lo que se hizo antes de que
+   tocara los dice Casa Verde (hoy-core); con un Casa Verde anterior, sale todo junto como antes. */
+export function antesCV() {
+  if (!hayDia() || !CV.Dia.antesDeTiempo) return [];
+  const van = new Set(Object.values(cola()).map((v) => v && v.id)), porId = Object.fromEntries(E.cvTodas.map((a) => [a.id, a]));
+  return CV.Dia.antesDeTiempo(E.cvTodas, E.cv.uid, E.hoy).filter((a) => !van.has(a.id)).map((a) => itemDeActividad(a, porId, CV.Core.esLimpiezaEntrada, CV.Dia, E.cv.uid));
+}
+/** Los renglones agrupados por lugar: [{ id, nombre, items }]. Los pedidos de una persona van primero. */
+export function porLugarCV(items) {
+  const pedidos = items.filter((i) => i.pedido), l = items.filter((i) => !i.pedido), de = Object.fromEntries(l.map((i) => [i.cvId, i]));
+  const grupos = !l.length ? [] : CV.Dia.porLugar ? CV.Dia.porLugar(l.map((i) => actCV(i.cvId)).filter(Boolean), E.cvTodas).map((g) => ({ id: g.id, nombre: g.nombre, items: g.tareas.map((t) => de[t.id]) })) : [{ id: "hoy", nombre: "Para hoy", items: l }];
+  return [...(pedidos.length ? [{ id: "pedidos", nombre: "Te piden", items: pedidos }] : []), ...grupos];
+}
 export function itemCV(id) {
   if (!hayDia()) return null;
-  return [...hastaEl(sumarDias(E.hoy, DIAS - 1)), ...sueltasCV()].find((i) => i.id === id) || null;
+  return [...hastaEl(sumarDias(E.hoy, DIAS - 1)), ...antesCV(), ...sueltasCV()].find((i) => i.id === id) || null;
 }
 export const contestadasCV = () => (hayDia() ? CV.Dia.respondidas(E.cvTodas, E.cv.uid, E.hoy).map((a) => ({ id: a.id, titulo: a.titulo, texto: CV.Dia.textoRespuesta(a.respuestaDia) })) : []);
 /* casaverde-2 (23-dic-2026): lo que se sabe de cada ítem lo arma Casa Verde (`Detalle` de su contrato) y acá se muestra tal cual, así las dos dicen lo mismo. */
@@ -106,7 +119,7 @@ async function escribirCola() {
       else {
         const a = E.cvTodas.find((x) => x.id === mia.id);
         // Si alguien la contestó antes no se marca de nuevo: la que se repite tiene que seguir en la fecha que se tildó (`de`), no en su próxima vez.
-        const sigue = a && !a.hecho && (!(a.recurrenciaDias > 0) || CV.Dia.sinResponder(E.cvTodas, E.cv.uid, sumarDias(E.hoy, DIAS - 1)).some((x) => x.id === a.id && x.dia === mia.de));
+        const sigue = a && !a.hecho && (!(a.recurrenciaDias > 0) || CV.Dia.sinResponder(E.cvTodas, E.cv.uid, sumarDias(E.hoy, 400)).some((x) => x.id === a.id && x.dia === mia.de));
         if (sigue) { const r = await CV.Core.responderDia(mia.id, E.cv, { estado: mia.estado || "hecha", ...(mia.quien ? { quien: mia.quien } : {}), texto: mia.texto || "" }); if (r && r.controlSalida) aviso("Listo. En Casa Verde se abrió el control de salida."); }
       }
     } catch (e) { aviso("No se pudo anotar en Casa Verde: " + explicar(e), true); }

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-9 (26-dic-2026: cada uno elige de qué se encarga) · simple-pantallas-8 (26-dic-2026: la casa aparte, el MEI y las pantallas de Casa Verde) · simple-pantallas-7 (26-dic-2026: Desarrollos, y lo de Casa Verde se anota, se mueve y se ve en la semana).
+// simple-pantallas.js — Las pantallas del Timón simple. Sello: simple-pantallas-10 (27-dic-2026: lo de Casa Verde se marca por lugar) · simple-pantallas-9 (26-dic-2026: cada uno elige de qué se encarga) · simple-pantallas-8 (26-dic-2026: la casa aparte, el MEI y las pantallas de Casa Verde) · simple-pantallas-7 (26-dic-2026: Desarrollos, y lo de Casa Verde se anota, se mueve y se ve en la semana).
 // Cada pantalla es una función que devuelve lo que se ve: { titulo, sub, cuerpo } (dibujada acá), { montar(v) } (la dibuja otro
 // módulo adentro) o { clasica: "plata", pintar() } (la pantalla de siempre, con la cabecera y los colores nuevos). Nada se copió:
 // las cuentas son de nucleo.js y simple-nucleo.js, y cada escritura es la del módulo dueño (hoy, agenda, plata, compras, familia…).
@@ -24,7 +24,7 @@ import { abrirExploracion, aceptarDeseo, descartarDeseo } from "./explorar.js";
 import { pintarDeseos, htmlPosibles, enganchar as engancharDeseos } from "./deseos.js";
 import { pintarAgente, pintarLugares } from "./lugares.js";
 import { abrirProyecto } from "./proyecto.js";
-import { deCasaVerde, proximosCV, sueltasCV, itemCV, contestadasCV, responderCV, deshacerCV, puedeEsperarCV, datosCV, textoCV, datosCompraCV, notaCompraCV, datosReservaCV, puedeAnotarCV, anotarCV, anotarCompraCV, puedeCrearCV, pasarACV, gruposCV, puedeMoverCV, moverCV, seRepiteCV, delDiaCV, puedeEncargarseCV, meEncargoCV, encargarmeCV } from "./casaverde.js";
+import { deCasaVerde, antesCV, porLugarCV, proximosCV, sueltasCV, itemCV, contestadasCV, responderCV, deshacerCV, puedeEsperarCV, datosCV, textoCV, datosCompraCV, notaCompraCV, datosReservaCV, puedeAnotarCV, anotarCV, anotarCompraCV, puedeCrearCV, pasarACV, gruposCV, puedeMoverCV, moverCV, seRepiteCV, delDiaCV, puedeEncargarseCV, meEncargoCV, encargarmeCV } from "./casaverde.js";
 import { htmlPuntos, engancharPuntos, resumenPuntos, propuestasPuntos, decidirPuntos } from "./puntos.js";
 import { htmlEscuela, engancharEscuela, fichasPorRevisar, fichaParaVer } from "./escuela.js";
 import { verDesarrollos, desarrollo, esperanRespuesta, contestar, agregarComentario, borrador, estaMandando, maxFotos, empezarObservacion, sumarFotos, sacarFoto, mandarObservacion } from "./desarrollos.js";
@@ -136,6 +136,8 @@ const esDe = (i, f) => { if (f === "todo") return true; if (i.origen !== "casave
   return f === "mio" ? i.turno === 0 : f === "sin" ? i.turno === 1 : !!otro() && i.quien.includes(corto(otro().id)); };
 /** En la pantalla de Casa Verde lo libre se toma desde el mismo renglón. */
 const filaParaElegir = (it) => filaItemSimple(it, true);
+/** Debajo del nombre del lugar no se repite el lugar. El botón con palabras es «La hice», que es a lo que se viene; «Me encargo yo» está en la flecha. */
+const filaEnLugar = (it) => filaItemSimple(it.reservaId ? it : { ...it, rama: it.dia > E.hoy ? it.rama.split(" › ").pop() : "" }, "marcar");
 /* ── Un renglón de tarea, de «Hoy» o de la lista ── */
 const filaItem = (it) => filaItemSimple(it);
 function filaItemSimple(it, elegir) {
@@ -143,7 +145,7 @@ function filaItemSimple(it, elegir) {
   const s = t ? subDeTarea(t, E.hoy, "") : { texto: it.dia ? diaEnPalabras(it.dia, E.hoy) : "", mal: it.dia && it.dia < E.hoy };
   const sub = [it.hora ? "A las " + it.hora : "", s.texto === "Hoy" || s.texto === "Sin fecha" ? "" : s.texto, t ? quienTarea(t) : it.quien, it.rama || ""].filter(Boolean).join(" · ");
   const x = esc8 ? "e:" + it.id : t ? "f:" + t.id : "it:" + it.id;
-  return plegable({ x, t: String(it.titulo).replace(/^📘 /, ""), sub, mal: s.mal, hecha: false, izq: tildeHTML(hace("tildar", x), it.hecho, it.titulo), der: elegir && it.cvId && it.turno === 1 && abierta !== x && puedeEncargarseCV() ? boton("Me encargo", hace("encargarme", { x, si: true }), "s") : "", dentro: () => pliegue(x, it) });
+  return plegable({ x, t: String(it.titulo).replace(/^📘 /, ""), sub, mal: s.mal, hecha: false, izq: tildeHTML(hace("tildar", x), it.hecho, it.titulo), der: elegir === "marcar" ? (it.control || abierta === x ? "" : boton("La hice", hace("tildar", x), "s")) : elegir && it.cvId && it.turno === 1 && abierta !== x && puedeEncargarseCV() ? boton("Me encargo", hace("encargarme", { x, si: true }), "s") : "", dentro: () => pliegue(x, it) });
 }
 /* simple-pantallas-2 (Mauro, 23-dic-2026: «marcar en el punto realizado y en la flechita la ampliación, el despliegue debajo de todo lo que traiga esa actividad, y si no trae
    nada, el lugar disponible para escribir algo»): el punto marca hecha; el texto y la flecha abren el detalle AHÍ, debajo. Uno abierto por vez.
@@ -334,7 +336,7 @@ export const PANTALLAS = {
     const todas = todos().filter((i) => !i.hecho), pend = ordenarItems(todas.filter((i) => i.origen !== "casaverde"), E.hoy), casa = porTurno(ordenarItems(todas.filter((i) => i.origen === "casaverde"), E.hoy)), rec = E.sHechas || [];
     h += caja("Para hacer", (pend.length ? pend.slice(0, 5).map(filaItem).join("") : nota("No queda nada para hacer hoy.")) + link(todas.length > 5 ? `Ver todas las tareas (${todas.length})` : "Ver todas las tareas", irA("tareas")));
     const esperan = E.cvEsperan || [];
-    if (casa.length || esperan.length) h += caja("Casa Verde", casa.slice(0, 5).map(filaItem).join("") + esperanCV() + link(casa.length > 5 ? `Ver todo lo de Casa Verde (${casa.length})` : "Ver todo lo de Casa Verde", irA("casaverde")));
+    if (casa.length || esperan.length) h += caja("Casa Verde", casa.slice(0, 5).map(filaItem).join("") + esperanCV() + link(casa.length ? `Marcar lo de Casa Verde, por lugar (${casa.length})` : "Ver todo lo de Casa Verde", irA("casaverde")));
     const dec = decisiones();
     if (dec.length) h += caja("Para decidir", decision(dec[0]) + (dec.length > 1 ? link(`Hay ${dec.length - 1} más para decidir`, irA("decidir")) : ""));
     const nd = esperanRespuesta(); if (nd) h += caja("", link(`Desarrollos: ${nd === 1 ? "1 espera" : nd + " esperan"} tu respuesta`, irA("desarrollos")));
@@ -567,9 +569,11 @@ export const PANTALLAS = {
     if (!E.cv) return { titulo: "Casa Verde", sub: "", cuerpo: caja("", nota("Este teléfono no está conectado a Casa Verde.") + link("Conectar", irA("conexiones"))) };
     let h = reloj() + caja("Llegadas y salidas", movs.length ? movs.map((m) => plegable({ x: `res:${m.id}|${m.tipo}`, t: `${m.tipo === "entra" ? "Llega" : "Sale"} ${m.nombre}`, sub: [diaEnPalabras(m.d, E.hoy), m.hora, m.cabana].filter(Boolean).join(" · "), dentro: () => datos(datosReservaCV(m.id)) + abrirReserva(m.id) })).join("") : nota("Nadie en las próximas dos semanas."));
     if (CV && CV.Dia) {   // con el conector de hoy: todo se contesta acá
-      const mas = x && x.mas;
-      h = reloj() + caja("Para hoy", (hoyCV.map(filaParaElegir).join("") || nota("No queda nada sin contestar.")) + (puedeCrearCV() ? `<div class="s-botones">${boton("Anotar una tarea para Casa Verde", hace("anotar", { tipo: "Tarea", donde: "cv" }), "s")}</div>` : "")) + caja("Esperan a alguien", esperanCV())
-        + h.replace(reloj(), "") + caja("Los próximos días", prox.map(filaParaElegir).join(""))
+      const mas = x && x.mas, antes = antesCV(), ya = new Set(antes.map((i) => i.id));
+      h = reloj() + caja("Para hoy", nota(hoyCV.length ? `${hoyCV.length === 1 ? "Falta marcar 1" : "Faltan marcar " + hoyCV.length}. Tocá «La hice» en lo que ya hiciste. Con la flecha contestás otra cosa.` : "No queda nada sin contestar."))
+        + porLugarCV(hoyCV).map((g) => caja(g.nombre, g.items.map((i) => filaEnLugar(i)).join(""))).join("")
+        + caja("¿Hiciste algo que todavía no tocaba?", antes.map((i) => filaEnLugar(i)).join("")) + caja("", (puedeCrearCV() ? `<div class="s-botones">${boton("Anotar una tarea para Casa Verde", hace("anotar", { tipo: "Tarea", donde: "cv" }), "s")}</div>` : "")) + caja("Esperan a alguien", esperanCV())
+        + h.replace(reloj(), "") + caja("Los próximos días", prox.filter((i) => !ya.has(i.id)).map(filaParaElegir).join(""))
         + caja("Sin apuro", (mas ? sueltas : sueltas.slice(0, 8)).map(filaParaElegir).join("") + (!mas && sueltas.length > 8 ? link(`Ver las ${sueltas.length}`, hace("masCV")) : ""))
         + caja("Contestadas hoy", dichas.map((q) => plegable({ x: "dic:" + q.id, t: q.titulo, sub: q.texto, dentro: () => deActividadCV(q.id) })).join(""));
     } else h += caja(mio.length ? "Para hacer vos" : "Para hacer", ver.slice(0, 12).map((a) => { const c = E.enCursoCV && E.enCursoCV.actividadId === a.id; return plegable({ x: "acv:" + a.id, t: a.titulo || a.nombre || "Tarea", sub: a.ubicacion || "", dentro: () => deActividadCV(a.id), der: c ? boton("Parar", hace("parar"), "s") : boton("Empezar", hace("empezarCV", a.id), "s") }); }).join("") || nota("No hay tareas abiertas."));
