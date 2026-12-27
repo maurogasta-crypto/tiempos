@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-5 (27-dic-2026: por lugar, y lo hecho antes de tiempo) · casaverde-4 (26-dic-2026: «Me encargo yo») · casaverde-3 (26-dic-2026: anotar para Casa Verde y cambiar el día desde acá) · casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
+// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-6 (27-dic-2026: los mismos lugares para anotar, y una carpeta no se marca) · casaverde-5 (27-dic-2026: por lugar, y lo hecho antes de tiempo) · casaverde-4 (26-dic-2026: «Me encargo yo») · casaverde-3 (26-dic-2026: anotar para Casa Verde y cambiar el día desde acá) · casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
 // Mauro: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la aplicación de
 // Timón, la aplicación de Casa Verde es un accesorio, no se tienen que superponer las notificaciones, ya que Timón trae los pendientes».
 //
@@ -13,7 +13,7 @@
 // y se escribe en Casa Verde a los segundos, así «Deshacer» deshace de verdad, y el widget —que sólo puede escribir en esta base— usa la misma.
 // ─────────────────────────────────────────────────────────────────────────────
 import { db, F, CV } from "./firebase-init.js";
-import { sumarDias, itemsDeCasaVerde, itemDeActividad, alertasDeCasaVerde, cambiosDeAlertas, claveCola } from "./nucleo.js";
+import { sumarDias, itemsDeCasaVerde, itemsPorLugar, itemDeActividad, alertasDeCasaVerde, cambiosDeAlertas, claveCola } from "./nucleo.js";
 import { E, aviso, ganchos, repintar, explicar } from "./estado.js";
 
 const ESPERA = 7000, DIAS = 7;
@@ -30,7 +30,7 @@ export const proximosCV = () => hastaEl(sumarDias(E.hoy, DIAS - 1)).filter((i) =
 export function sueltasCV() {
   if (!hayDia()) return [];
   const van = new Set(Object.values(cola()).map((v) => v && v.id)), conDia = new Set(hastaEl(sumarDias(E.hoy, DIAS - 1)).map((i) => i.cvId)), acts = E.cvActs || [], porId = Object.fromEntries(E.cvTodas.map((a) => [a.id, a]));
-  return acts.filter((a) => !a.esCompra && !(a.recurrenciaDias > 0) && !conDia.has(a.id) && !van.has(a.id) && !acts.some((b) => b.parentId === a.id)).map((a) => itemDeActividad({ ...a, dia: a.fechaVencimiento || "" }, porId, CV.Core.esLimpiezaEntrada, CV.Dia, E.cv.uid));
+  return acts.filter((a) => !a.esCompra && !(a.recurrenciaDias > 0) && !conDia.has(a.id) && !van.has(a.id) && !esCarpetaCV(a.id) && !acts.some((b) => b.parentId === a.id)).map((a) => itemDeActividad({ ...a, dia: a.fechaVencimiento || "" }, porId, CV.Core.esLimpiezaEntrada, CV.Dia, E.cv.uid));
 }
 /* casaverde-5 (27-dic-2026, Mauro: «desde Timón, Flor quiere poder marcar las tareas desde esa interfaz»): los lugares y lo que se hizo antes de que
    tocara los dice Casa Verde (hoy-core); con un Casa Verde anterior, sale todo junto como antes. */
@@ -40,11 +40,9 @@ export function antesCV() {
   return CV.Dia.antesDeTiempo(E.cvTodas, E.cv.uid, E.hoy).filter((a) => !van.has(a.id)).map((a) => itemDeActividad(a, porId, CV.Core.esLimpiezaEntrada, CV.Dia, E.cv.uid));
 }
 /** Los renglones agrupados por lugar: [{ id, nombre, items }]. Los pedidos de una persona van primero. */
-export function porLugarCV(items) {
-  const pedidos = items.filter((i) => i.pedido), l = items.filter((i) => !i.pedido), de = Object.fromEntries(l.map((i) => [i.cvId, i]));
-  const grupos = !l.length ? [] : CV.Dia.porLugar ? CV.Dia.porLugar(l.map((i) => actCV(i.cvId)).filter(Boolean), E.cvTodas).map((g) => ({ id: g.id, nombre: g.nombre, items: g.tareas.map((t) => de[t.id]) })) : [{ id: "hoy", nombre: "Para hoy", items: l }];
-  return [...(pedidos.length ? [{ id: "pedidos", nombre: "Te piden", items: pedidos }] : []), ...grupos];
-}
+export const porLugarCV = (items) => (hayDia() ? itemsPorLugar(items, CV.Dia, E.cvTodas) : []);
+/** Una carpeta con cosas sin terminar no se da por hecha: escondería lo de adentro. */
+export const esCarpetaCV = (id) => !!(hayDia() && CV.Dia.tieneAdentro && CV.Dia.tieneAdentro(id, E.cvTodas));
 export function itemCV(id) {
   if (!hayDia()) return null;
   return [...hastaEl(sumarDias(E.hoy, DIAS - 1)), ...antesCV(), ...sueltasCV()].find((i) => i.id === id) || null;
@@ -67,9 +65,14 @@ export const anotarCompraCV = (id, t, v) => CV.Core.anotarCompra(id, t, v);
 /* casaverde-3 (26-dic-2026, Mauro: «que las herramientas puedan trabajar integradas porque algunos prefieren sólo Casa Verde pero yo busco que en el
    fondo todo se integre en Timón»): una tarea se anota y se mueve desde acá y vive allá, así la ve el equipo entero, tenga o no tenga Timón. */
 export const puedeCrearCV = () => !!(hayDia() && CV.Core.crear);
-/** Los grupos de Casa Verde donde puede ir una tarea nueva: los que están abiertos. Primero Mantenimiento, donde cae lo suelto. */
-export const gruposCV = () => (E.cvActs || []).filter((a) => !a.parentId && !a.esCompra && !a.reservaId && !(Number(a.recurrenciaDias) > 0)).map((a) => ({ id: a.id, nombre: String(a.titulo || "").replace(/\s*casa\s*verde\s*/i, " ").trim() }))
-  .sort((a, b) => (b.id === "proj-mantenimiento") - (a.id === "proj-mantenimiento") || a.nombre.localeCompare(b.nombre));
+/** Los lugares de Casa Verde donde puede ir una tarea nueva: las carpetas abiertas, también las de adentro de Mantenimiento (Patio, Piscina…). Primero Mantenimiento,
+ *  donde cae lo suelto, y lo suyo; después el resto. Una carpeta que sólo tiene compras no es un lugar. */
+export function gruposCV() {
+  const acts = E.cvActs || [], M = "proj-mantenimiento", peso = (a) => (a.id === M ? 0 : a.parentId === M ? 1 : 2);
+  const carpeta = (a) => { const h = acts.filter((b) => b.parentId === a.id); return h.length ? h.some((b) => !b.esCompra) : a.id.startsWith("proj-") || (!a.parentId && !(CV.Dia && CV.Dia.tieneAdentro)); };
+  return acts.filter((a) => !a.esCompra && !a.reservaId && !(Number(a.recurrenciaDias) > 0) && carpeta(a)).sort((a, b) => peso(a) - peso(b) || String(a.titulo).localeCompare(String(b.titulo)))
+    .map((a) => ({ id: a.id, nombre: String(a.titulo || "").replace(/\s*casa\s*verde(\s*canas)?\s*/i, " ").replace(/ de\s*$/, "").trim() }));
+}
 export const crearCV = (x) => { const g = x.parentId || (gruposCV()[0] || {}).id; return CV.Core.crear(E.cv, { ...x, parentId: g, orden: (E.cvTodas || []).filter((a) => a.parentId === g).length }); };
 export const puedeMoverCV = (id) => !!(CV && CV.Core && CV.Core.cambiarDia && CV.Core.sePuedeMover(actCV(id)));
 export const moverCV = (id, dia) => CV.Core.cambiarDia(id, dia);

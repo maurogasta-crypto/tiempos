@@ -1,4 +1,4 @@
-/* simple.css — el Timón simple. Sello: simple-css-4 (26-dic-2026). Todo cuelga de `body.nuevo`: apagado, no cambia nada.
+/* simple.css — el Timón simple. Sello: simple-css-5 (27-dic-2026). Todo cuelga de `body.nuevo`: apagado, no cambia nada.
    Los colores salen de la maqueta «Timón más simple»; las pantallas de siempre se ven con ellos porque usan las variables. */
 @font-face { font-family:"Figtree"; src:url("figtree.woff2") format("woff2"); font-weight:300 900; font-display:swap; }
 #s-cab, #s-cuerpo, #s-barra, #s-hoja { display:none; }
@@ -36,6 +36,9 @@ body.nuevo svg.s-i { width:24px; height:24px; fill:none; stroke:currentColor; st
 #s-cuerpo { padding:0 16px 8px; } #s-pie { padding:0 16px; } body.nuevo.s-dentro #t-arriba { padding:0 16px; }
 .s-caja { background:var(--tinta2); border-radius:22px; padding:8px 18px; margin:14px 0 0; }
 .s-caja > h2, .s-tit { font-size:19px; font-weight:700; margin:10px 0 2px; } .s-tit { margin:24px 4px 0; }
+.s-chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.s-fila .t small.s-linea { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.s-caja > h3.s-lugar { font-size:16px; font-weight:700; margin:20px 0 0; } .s-caja > h2 + h3.s-lugar { margin-top:10px; }
 .s-caja > .s-nota { margin:8px 0; } .s-nota { color:var(--gris); font-size:15px; margin:10px 4px; }
 .s-prox { display:flex; width:100%; align-items:center; gap:16px; text-align:left; border:0; border-radius:22px; background:var(--s-hora); color:var(--s-hora-t); padding:16px 18px; min-height:84px; text-decoration:none; }
 .s-prox .h { font-size:34px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; } .s-prox .h.pal { font-size:22px; }

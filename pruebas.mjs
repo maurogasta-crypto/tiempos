@@ -3064,8 +3064,8 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     for (const m of new Set([...sp.matchAll(/data-sform="(\w+)"/g)].map((q) => q[1]))) assert.match(sp.slice(sp.indexOf("export const MANDAR")), new RegExp(`\\b${m}:`), m);
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
-    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=6", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=64"/); assert.match(si, /app\.js\?v=64/); assert.match(si, /simple\.css\?v=6/);
+    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=7", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
+    assert.match(sw2, /"app\.js\?v=65"/); assert.match(si, /app\.js\?v=65/); assert.match(si, /simple\.css\?v=7/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  (if \(!E\.casa\) )?oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
@@ -3114,7 +3114,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     const base = { dia: DIA, esEntrada: (a) => a.fase === "entrada", acts, pedidos, uid: "a", yo: "u", hoy: H };
     prueba("nucleo-60: lo de Casa Verde sale en «Hoy» con lo que toca, lo pedido y lo atrasado; lo contestado en camino no", () => {
       const l = N59.itemsDeCasaVerde(base);
-      assert.deepEqual(l.map((i) => [i.id, i.dia, i.rama, !!i.control]), [["cvp:p1", "", "", false], ["cv:patio", "2026-12-22", "Afuera", false], ["cv:loft", H, "", true]]);
+      assert.deepEqual(l.map((i) => [i.id, i.dia, i.rama, !!i.control]), [["cvp:p1", "", "", false], ["cv:patio", "2026-12-22", "Afuera", false], ["cv:loft", H, "Cabañas y huéspedes", true]]);
       assert.match(l[0].titulo, /^Beto te pide: Llaves/);
       const cola = { a: { id: "patio" }, b: { id: "pedido:p1" }, c: null, creadoEn: 1 };
       assert.deepEqual(N59.itemsDeCasaVerde({ ...base, cola, hasta: "2026-12-29" }).map((i) => i.id), ["cv:loft", "cv:filtros"]);
@@ -3123,7 +3123,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
       const r = N59.materializarHoy(N59.itemsDeCasaVerde(base), "u", H).renglones, de = (k) => r.find((x) => x.clave === "it:" + k);
       const a = de("cv:patio").accion, k = Object.keys(a.campos)[0];
       assert.equal(a.coleccion + "/" + a.doc, "familia/casaverde"); assert.match(k, /^[A-Za-z_][A-Za-z0-9_]{0,60}$/); assert.deepEqual(a.campos[k], { id: "patio", uid: "u", dia: H, de: "2026-12-22", estado: "hecha" }); assert.deepEqual(a.deshacer, { [k]: null });
-      assert.equal(de("cv:patio").proyecto, "Casa Verde"); assert.equal(de("cv:loft").accion.coleccion, "hoy"); assert.equal(de("cvp:p1").accion.coleccion, "hoy");
+      assert.equal(de("cv:patio").proyecto, "Casa Verde · Afuera"); assert.equal(de("cv:loft").accion.coleccion, "hoy"); assert.equal(de("cvp:p1").accion.coleccion, "hoy");
       assert.match(N59.claveCola("Uid-28.largo", "a-b/c".repeat(20)), /^[A-Za-z_][A-Za-z0-9_]{0,60}$/);
     });
     prueba("nucleo-60: los avisos los da Timón: a la mañana y a la tarde de cada día con algo, los recorridos a su hora, ya marcados para que no vayan por WhatsApp", () => {
@@ -3145,6 +3145,19 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     assert.equal(N59.alertasDeCasaVerde({ items: [de("a")], uid: "u", hoy: H, dias: 1 }).length, 1);
     const pasa = (a, f) => N59.pasaFiltroQuien({ a: { alcance: "equipo", ...a } }, f, "u", null, "a"); assert.deepEqual([pasa(acts[0], "sin"), pasa(acts[1], "mio"), pasa(acts[2], "sin")], [false, true, true]);
   });
+  if (DIA && DIA.porLugar) prueba("nucleo-65: lo de Casa Verde va por lugar, en el mismo orden que allá, con lo que hay que hacer en un renglón; una carpeta abierta no se marca y lo hecho antes de tiempo sí", () => {
+    const H = "2026-12-27", R = { recurrenciaDias: 7 }, acts = [{ id: "m", titulo: "Mantenimiento" }, { id: "pat", titulo: "Patio", parentId: "m" }, { id: "pis", titulo: "Piscina", parentId: "m" },
+      { id: "p1", titulo: "Regar", parentId: "pat", detalle: "Las macetas\nde la entrada", fechaInicio: H, ...R }, { id: "p2", titulo: "Podar", parentId: "pat", fechaVencimiento: H }, { id: "q1", titulo: "Filtro", parentId: "pis", fechaInicio: "2026-12-26", ...R }, { id: "q2", titulo: "Bomba", parentId: "pis", fechaInicio: "2027-01-19", ...R }].map((a) => ({ alcance: "equipo", ...a }));
+    const l = N59.itemsDeCasaVerde({ dia: DIA, esEntrada: () => false, acts, pedidos: [{ id: "z", titulo: "Llaves", creadoNombre: "Beto", creadoPor: "b", para: "todos", respuestas: {} }], uid: "a", yo: "u", hoy: H }), gs = N59.itemsPorLugar(l, DIA, acts);
+    assert.deepEqual(gs.slice(1).map((g) => [g.nombre, g.items.map((i) => i.cvId)]), DIA.porLugar(DIA.sinResponder(acts, "a", H), acts).map((g) => [g.nombre, g.tareas.map((t) => t.id)]));
+    assert.equal(gs[0].nombre, "Te piden"); assert.equal(gs.flatMap((g) => g.items).length, l.length, "no se pierde ninguno");
+    const reg = l.find((i) => i.cvId === "p1"); assert.equal(reg.rama, "Patio"); assert.match(reg.linea, /Las macetas/);
+    assert.equal(N59.materializarHoy([reg], "u", H).renglones[0].proyecto, "Casa Verde · Patio");
+    assert.ok(DIA.tieneAdentro("pat", acts)); assert.ok(!DIA.tieneAdentro("p1", acts)); assert.ok(DIA.antesDeTiempo(acts, "a", H).some((a) => a.id === "q2" && a.dia === "2027-01-19"));
+    assert.ok(DIA.sinResponder(acts, "a", N59.sumarDias(H, 400)).some((a) => a.id === "q2" && a.dia === "2027-01-19"), "la cola no la da por contestada");
+    const viejo = { ...DIA, porLugar: undefined, enUnaLinea: undefined }, v = N59.itemsDeCasaVerde({ dia: viejo, esEntrada: () => false, acts, pedidos: [], uid: "a", yo: "u", hoy: H }); assert.equal(N59.itemsPorLugar(v, viejo, acts)[0].items.length, v.length, "con un conector viejo, la lista de siempre");
+    assert.match(lee("app.js"), /esCarpetaCV\(a\.id\)/); assert.match(lee("casaverde.js"), /sumarDias\(E\.hoy, 400\)/);
+  });
   prueba("nucleo-64: las tareas de los dos dicen quién se encarga; una personal no", () => {
     const n = (u) => ({ b: "Caro" })[u] || "";
     assert.deepEqual([["u"], ["b"], ["u", "b"], [], null].map((q) => N59.textoEncargados(q, "u", n)), ["Te encargás vos", "Se encarga Caro", "Se encargan Caro y vos", "", ""]);
@@ -3160,7 +3173,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   });
   prueba("casaverde-5: lo de Casa Verde se marca por lugar, con «La hice» a la vista, y también lo que todavía no tocaba", () => {
     const cv = lee("casaverde.js"), sp = lee("simple-pantallas.js");
-    assert.match(cv, /CV\.Dia\.porLugar \? /, "con un Casa Verde anterior no se rompe"); assert.match(cv, /\.\.\.antesCV\(\), \.\.\.sueltasCV\(\)\]\.find/); assert.match(cv, /sumarDias\(E\.hoy, 400\)\)\.some/);
+    assert.match(cv, /itemsPorLugar\(items, CV\.Dia/); assert.match(cv, /\.\.\.antesCV\(\), \.\.\.sueltasCV\(\)\]\.find/); assert.match(cv, /sumarDias\(E\.hoy, 400\)\)\.some/);
     assert.match(sp, /porLugarCV\(hoyCV\)/); assert.match(sp, /boton\("La hice", hace\("tildar", x\)/);
     if (DIA && DIA.porLugar) { const acts = [{ id: "m", titulo: "Piscina" }, { id: "a", titulo: "Bordes", parentId: "m", recurrenciaDias: 1, fechaInicio: "2026-12-27" }, { id: "b", titulo: "Cloro", parentId: "m", recurrenciaDias: 3, fechaInicio: "2026-12-29" }];
       assert.equal(DIA.porLugar(DIA.sinResponder(acts, "u", "2026-12-27"), acts)[0].nombre, "Piscina"); assert.deepEqual(DIA.antesDeTiempo(acts, "u", "2026-12-27").map((x) => x.id), ["b"]); }

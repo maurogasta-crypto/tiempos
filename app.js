@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-66 (26-dic-2026: se entra con la cuenta de Casa Verde, y a quien Mauro invitó se le abre solo su Timón) · app-65 (26-dic-2026: la casa aparte, `casas/{uid}`: el Timón de quien no es de la familia; el MEI y las pantallas de Casa Verde) · app-64 (26-dic-2026: los desarrollos con Claude; y lo de Casa Verde, sin las tareas de un grupo ya terminado) · app-62 (24-dic-2026: Conexiones lleva al registro único de la app de Android) · app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-67 (27-dic-2026: lo de Casa Verde, por lugar, como allá) · app-66 (26-dic-2026: se entra con la cuenta de Casa Verde, y a quien Mauro invitó se le abre solo su Timón) · app-65 (26-dic-2026: la casa aparte, `casas/{uid}`: el Timón de quien no es de la familia; el MEI y las pantallas de Casa Verde) · app-64 (26-dic-2026: los desarrollos con Claude; y lo de Casa Verde, sin las tareas de un grupo ya terminado) · app-62 (24-dic-2026: Conexiones lleva al registro único de la app de Android) · app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -124,7 +124,7 @@ import { montarGlobo, abrirConsulta } from "./sugerir.js";
 import { pintarPizarra } from "./pizarra.js";
 import { pintarInicio, publicarHoy, irAItem } from "./hoy.js";
 import * as simple from "./simple.js";
-import { alCambiarCV, escucharCV, escucharCola, traerEsperanCV } from "./casaverde.js";
+import { esCarpetaCV, alCambiarCV, escucharCV, escucharCola, traerEsperanCV } from "./casaverde.js";
 
 const SOLAPAS = ["inicio", "pizarra", "tareas", "hoy", "agenda", "chicos", "plata", "balance", "conexiones"];
 const mostrar = (id) => { for (const s of ["cargando", "entrar", "acceso", "app"]) $(s).hidden = s !== id; };
@@ -704,7 +704,7 @@ function pintarCrono() {
       <div id="reloj-tiempo" class="reloj">0:00:00</div>
       <div class="botones">
         <button class="boton" id="parar">Parar · queda pendiente</button>
-        ${deCV || s.tareaId ? `<button class="boton sec" id="parar-terminar">Parar y terminé</button>` : ""}
+        ${(deCV && !esCarpetaCV(s.actividadId)) || s.tareaId ? `<button class="boton sec" id="parar-terminar">Parar y terminé</button>` : ""}
       </div></div>`;
   $("parar").onclick = () => (deCV ? frenarCV(false) : frenarFamilia(false)).catch(fallo);
   if ($("parar-terminar")) $("parar-terminar").onclick = () => (deCV ? frenarCV(true) : frenarFamilia(true)).catch(fallo);
@@ -1043,7 +1043,7 @@ function fichaCV(a) {
     ${a.detalle ? `<p class="detalle">${esc(a.detalle)}</p>` : `<p class="gris">Sin detalle escrito.</p>`}
     ${datos.length ? `<dl class="datos">${datos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
     <div class="botones">
-      <button class="mini" data-a="tildar">✔ Hecha sin cronómetro</button>
+      ${esCarpetaCV(a.id) ? `<span class="gris">Es una carpeta: lo hecho se marca en cada tarea de adentro.</span>` : `<button class="mini" data-a="tildar">✔ Hecha sin cronómetro</button>`}
       <a class="mini" href="https://casaverdecanas.com.br/interno/actividades.html?a=${encodeURIComponent(a.id)}&editar=1" target="_blank" rel="noopener">Editar en Casa Verde</a>
     </div>
     ${filaAgendar("cv:" + a.id)}
@@ -1053,7 +1053,7 @@ function fichaCV(a) {
       : `<p class="gris">En total: <b>${fmtHoras(r.total)}</b> en ${r.lista.length} registro(s).</p>
          <ul class="registros">${r.lista.slice(0, 25).map((x) => `<li><span>${esc(cuando(x.ms))}</span> <b>${esc(x.nombre || E.cvNombres[x.uid] || "—")}</b>
            <span class="num">${x.tipo === "tilde" ? "✔" : x.estado === "en_curso" ? "corriendo" : fmtHoras(x.horas)}</span>${x.notas ? `<small>${esc(x.notas)}</small>` : ""}</li>`).join("")}</ul>`}`;
-  d.querySelector('[data-a="tildar"]').onclick = async () => {
+  const hecha = d.querySelector('[data-a="tildar"]'); if (hecha) hecha.onclick = async () => {
     if (!confirm(`¿«${a.titulo}» está hecha? Queda registrada en Casa Verde sin horas.`)) return;
     try { const x = await CV.Core.tildar(a.id, E.cv); aviso(x.recurrente ? `Hecha. Vuelve el ${fecha(x.proxima)}.` : "Hecha."); }
     catch (e) { fallo(e); }

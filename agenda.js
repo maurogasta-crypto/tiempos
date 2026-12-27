@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-30 (26-dic-2026: la casa aparte, sin lo de los chicos) · agenda-29 (24-dic-2026: «💬 Aviso por WhatsApp») · agenda-28 (23-dic-2026: datosDePieza se exporta, para la flechita) · agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
+// agenda.js — Mi semana, ordenada arrastrando. Sello: agenda-31 (27-dic-2026: de lo que me encargo en Casa Verde es mío) · agenda-30 (26-dic-2026: la casa aparte, sin lo de los chicos) · agenda-29 (24-dic-2026: «💬 Aviso por WhatsApp») · agenda-28 (23-dic-2026: datosDePieza se exporta, para la flechita) · agenda-27 (23-dic-2026: la pieza y la actividad se pueden abrir solas, para el Timón simple) · agenda-26 (12-dic-2026: las capas —Todo, Mías, Chicos, Escuela, Negocios— y «Para aprobar» las propuestas de Casa de Puntos). agenda-25 (7-dic-2026: lo de la escuela que me toca por el calendario de los chicos, de sólo lectura). agenda-24 (23-nov: una actividad de los chicos que se repite elige sus días —`dias`, filaDiasEvento de familia-7—). agenda-23 (17-nov: el aviso suena en «Timón en Android»)
 //
 // La tomamos de la agenda de Casa Verde (`interno/agenda.html`), con sus
 // mismas decisiones:
@@ -406,7 +406,7 @@ function candidatas() {
     clave: "f:" + t.id, titulo: t.titulo, origen: "familia", cat: tipoHeredado(t, porId), color: colorHeredado(t, porId) || TIPOS[tipoHeredado(t, porId)].color,
     mia: (t.encargados || []).includes(E.yo.uid) || t.alcance === "personal", meta: !!t.meta }));
   const cv = (E.cvActs || []).map((a) => ({ clave: "cv:" + a.id, titulo: a.titulo || "(sin título)", cat: "casaverde",
-    origen: "casaverde", color: TIPOS.produccion.color, mia: (a.competencias || []).includes(E.cv && E.cv.uid) }));
+    origen: "casaverde", color: TIPOS.produccion.color, mia: (a.competencias || []).includes(E.cv && E.cv.uid) || !!(a.seEncarga || {})[E.cv && E.cv.uid] }));
   return [...fam, ...cv];
 }
 
