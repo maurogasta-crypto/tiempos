@@ -3129,9 +3129,9 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     prueba("nucleo-60: los avisos los da Timón: a la mañana y a la tarde de cada día con algo, los recorridos a su hora, ya marcados para que no vayan por WhatsApp", () => {
       const items = N59.itemsDeCasaVerde({ ...base, hasta: "2026-12-29" }), rec = DIA.agendaPara([{ id: "ronda", titulo: "Ronda", hora: "21:30", dias: [4], para: "todos" }], "a");
       const l = N59.alertasDeCasaVerde({ items, recorridos: rec, horas: DIA.HORAS, uid: "u", hoy: H });
-      assert.deepEqual(l.map((a) => a.dia + " " + a.hora), [H + " 09:00", H + " 18:00", "2026-12-24 21:30", "2026-12-25 09:00", "2026-12-25 18:00"]);
-      assert.match(l[0].texto, /^Casa Verde hoy: patio, loft/); assert.ok(l.every((a) => a.avisada && a.uid === "u" && a.tipo === "recordatorio" && a.texto.length <= 200));
-      const c = N59.cambiosDeAlertas(l, [], H, "10:00"); assert.equal(c.poner.length, 4, "la de las 9 ya pasó");
+      assert.deepEqual(l.map((a) => a.dia + " " + a.hora), [H + " 09:00", H + " 18:00", "2026-12-24 09:00", "2026-12-24 18:00", "2026-12-24 21:30", "2026-12-25 09:00", "2026-12-25 18:00"]);
+      assert.match(l[0].texto, /^Casa Verde hoy: Beto te pide: Llaves, patio, loft/); assert.ok(l.every((a) => a.avisada && a.uid === "u" && a.tipo === "recordatorio" && a.texto.length <= 200));
+      const c = N59.cambiosDeAlertas(l, [], H, "10:00"); assert.equal(c.poner.length, 6, "la de las 9 ya pasó");
       const hay = [...l.slice(1), { id: "cv-u-2026-12-22-m", dia: "2026-12-22", hora: "09:00" }, { id: "cv-u-2026-12-26-m", dia: "2026-12-26", hora: "09:00" }];
       assert.deepEqual(N59.cambiosDeAlertas(l, hay, H, "10:00"), { poner: [], sacar: ["cv-u-2026-12-22-m", "cv-u-2026-12-26-m"] });
     });
