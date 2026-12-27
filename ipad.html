@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Timón en el iPad</title><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png">
+<!-- Sello: ipad-1 (27-dic-2026, Mauro: «algo parecido a los widgets que hay, con todas las explicaciones, pero que funcione también para el iPad»).
+     La guía del widget (`widget-ipad.js`). Sin cuenta, sin base, no guarda nada. El dibujo de muestra lleva tareas inventadas. -->
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900}
+:root{color-scheme:light dark;--f:#EEF4F4;--c:#FFFFFE;--t:#10272E;--g:#4C6268;--b:#0E4A5B;--bt:#fff;--l:#D5E1E3}
+@media(prefers-color-scheme:dark){:root{--f:#0B1C21;--c:#142B32;--t:#E9F2F3;--g:#A9BFC4;--b:#8FD3E2;--bt:#08242B;--l:#2A4148}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:400 18px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:42rem;margin:0 auto;padding:2.2rem 1.3rem 4rem}h1{margin:0 0 .3rem;font-size:2rem;line-height:1.15}h2{margin:2.4rem 0 .6rem;font-size:1.35rem}p{margin:.5rem 0}.g{color:var(--g)}
+ol,ul{margin:.6rem 0;padding:0 0 0 1.5rem}li{margin:.7rem 0;padding-left:.2rem}a{color:var(--b)}
+.b{display:inline-flex;align-items:center;min-height:50px;margin:.5rem 0;padding:0 1.4rem;border:0;border-radius:25px;background:var(--b);color:var(--bt);font:700 1.05rem Figtree,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.caja{background:var(--c);border-radius:20px;padding:.6rem 1.3rem}dt{font-weight:700;margin-top:.8rem}dd{margin:.1rem 0 .8rem}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--b)}pre{white-space:pre-wrap;word-break:break-word;font-size:13px;background:var(--f);border:1px solid var(--l);border-radius:12px;padding:.8rem;user-select:all;-webkit-user-select:all}
+.w{max-width:22rem;margin:1.4rem 0;padding:14px 16px;border-radius:24px;background:#0B1C21;color:#F2F2F2;font-size:15px;line-height:1.25}.w>div{display:flex;align-items:center;gap:10px;margin-top:9px}.w .h{margin:0;font-weight:700;font-size:17px}.w .h span{margin-left:auto;font-size:22px;color:#7FD1B4;line-height:1}.w .h span+span{margin-left:4px;color:#A9BFC4}
+.w i{flex:none;width:20px;height:20px;border:2px solid #D8A657;border-radius:50%}.w i.f{border-color:#C87F5A}.w i.x{border-color:#7FD1B4;background:#7FD1B4}.w small{display:block;color:#A9BFC4;font-size:12px}
+</style></head><body><main>
+<h1>Timón en el iPad</h1><p class="g">También sirve para el iPhone. Son dos cosas: tener Timón como una app, y ver tu día en la pantalla de inicio con un widget.</p>
+
+<h2>1. Timón como una app</h2>
+<ol><li>Abrí <a href="./">Timón</a> en <b>Safari</b> y entrá con tu mail y tu contraseña.</li>
+<li>Tocá <b>Compartir</b> (el cuadrado con la flecha para arriba) y después <b>Agregar a inicio</b>.</li>
+<li>Abrilo desde el ícono nuevo. La primera vez pide entrar de nuevo: el iPad lo cuenta como otra app.</li></ol>
+
+<h2>2. El widget «Hoy»</h2>
+<div class="w" role="img" aria-label="Muestra del widget: el día, un botón para anotar, uno para un gasto y la lista de hoy con un círculo para marcar cada cosa">
+<div class="h">Lunes 4 <span>⊕</span><span>$</span></div><div><i></i><b style="font-weight:400">Llamar al electricista<small>10:30</small></b></div><div><i class="f"></i><b style="font-weight:400">Comprar pintura<small>Taller</small></b></div><div><i class="x"></i><b style="font-weight:400;color:#A9BFC4">Regar las plantas</b></div></div>
+<p>El iPad no deja que una página ponga un widget. Se usa <b>Scriptable</b>, una app gratis que dibuja los widgets que uno le da. Necesita iPadOS 17 o más nuevo. Se hace una sola vez y lleva unos cinco minutos.</p>
+<ol>
+<li>Instalá <a href="https://apps.apple.com/app/scriptable/id1405459188"><b>Scriptable</b></a> desde el App Store.</li>
+<li>Copiá el widget con este botón:<br><button class="b" id="copiar" type="button">Copiar el widget de Timón</button><br><span id="dicho" class="g" role="status"></span>
+<details><summary>Ver lo que se copia</summary><pre id="codigo"></pre></details></li>
+<li>Abrí Scriptable, tocá el <b>+</b> para crear un script, mantené el dedo en la hoja vacía y elegí <b>Pegar</b>.</li>
+<li>Tocá el nombre de arriba, escribí <b>Timón</b> y cerrá.</li>
+<li>Tocá el script Timón para que arranque. Pide tu mail y tu contraseña: los mismos de Timón. Tiene que decir <b>«Ya está»</b>.</li>
+<li>En la pantalla de inicio, mantené el dedo en un lugar vacío, tocá <b>Editar</b> y <b>Agregar widget</b>, buscá <b>Scriptable</b> y elegí el tamaño. En el iPad conviene el grande o el más ancho.</li>
+<li>Mantené el dedo sobre el widget nuevo, tocá <b>Editar widget</b> y en <b>Script</b> elegí <b>Timón</b>.</li>
+</ol>
+
+<h2>Para qué sirve cada cosa</h2>
+<dl class="caja">
+<dt>El círculo</dt><dd>Marca hecha esa cosa sin abrir nada. Si fue un dedo de más, tocalo de nuevo. Dorado es tuyo; anaranjado, de los dos.</dd>
+<dt>El texto</dt><dd>Abre Timón en esa tarea.</dd>
+<dt>El más</dt><dd>Anota una tarea nueva para vos.</dd>
+<dt>El signo $</dt><dd>Abre Timón para cargar un gasto.</dd>
+<dt>El tamaño más ancho</dt><dd>Muestra hoy de un lado y los próximos días del otro.</dd>
+</dl>
+
+<h2>Otros dos widgets</h2>
+<p>Son el mismo script. Agregá otro widget de Scriptable, elegí <b>Timón</b> y en <b>Parameter</b> escribí una de estas palabras:</p>
+<ul><li><b>semana</b>: lo que viene en los próximos días.</li><li><b>apps</b>: un botón para abrir cada una de tus apps.</li></ul>
+
+<h2>Lo que conviene saber</h2>
+<ul>
+<li><b>No suena ni avisa.</b> Los recordatorios los da Timón en el teléfono Android.</li>
+<li><b>Se actualiza solo, pero no al instante.</b> El iPad decide cuándo: suele ser cada 20 minutos o más. Al marcar algo, sí se actualiza en el momento.</li>
+<li><b>El día lo arma Timón al abrirse.</b> Si hace mucho que nadie abre Timón con tu cuenta, el widget muestra lo último que supo.</li>
+<li><b>Lo que se abre desde el widget va a Safari</b>, no al ícono de inicio. Por eso conviene haber entrado a Timón también en Safari.</li>
+<li><b>Tu contraseña no se guarda.</b> Queda una llave de tu sesión en el llavero del iPad. Tus tareas se ven sin abrir nada: si el iPad lo usan otros, tenelo en cuenta.</li>
+<li><b>Los arreglos llegan solos</b>: no hay que volver a copiar nada.</li>
+</ul>
+
+<h2>Si algo no anda</h2>
+<dl class="caja">
+<dt>«Tocá acá para entrar con tu cuenta»</dt><dd>Abrí Scriptable, tocá Timón y entrá de nuevo.</dd>
+<dt>«Tu cuenta todavía no tiene permiso»</dt><dd>Abrí Timón en Safari y pedí el acceso ahí.</dd>
+<dt>El widget dice que elijas un script</dt><dd>Falta el paso 7.</dd>
+<dt>Quiero sacarlo</dt><dd>En Scriptable, tocá Timón y <b>Salir de mi cuenta</b>. Después sacá el widget como cualquier otro.</dd>
+</dl>
+</main>
+<script>
+/* El arranque: baja widget-ipad.js y lo guarda, para que ande sin señal y se actualice solo. Al tocar un círculo no baja nada, así responde rápido. */
+const ARRANQUE = `// Timón en el iPad y el iPhone. No hace falta cambiar nada.
+const fm = FileManager.local(), ruta = fm.joinPath(fm.libraryDirectory(), "timon-widget.js");
+if (!args.widgetAction || !fm.fileExists(ruta)) {
+  try {
+    const r = new Request("https://maurogasta-crypto.github.io/tiempos/widget-ipad.js");
+    r.timeoutInterval = 8;
+    const t = await r.loadString();
+    if (r.response.statusCode === 200 && t.includes("FIN-WIDGET-TIMON")) fm.writeString(ruta, t);
+  } catch (e) {}
+}
+if (!fm.fileExists(ruta)) throw new Error("La primera vez hace falta internet. Probá de nuevo.");
+await importModule(ruta).correr();
+`;
+const $ = (i) => document.getElementById(i); $("codigo").textContent = ARRANQUE;
+$("copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText(ARRANQUE); $("dicho").textContent = "Copiado. Ahora abrí Scriptable."; }
+  catch (e) { document.querySelector("details").open = true; $("dicho").textContent = "No se pudo copiar solo: tocá el texto de abajo, y elegí Copiar."; }
+};
+</script></body></html>

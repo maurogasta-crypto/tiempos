@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firebase-init.js — El único contacto con Firebase. Dos bases, un SDK.
-// Sello: init-12 (26-dic-2026: `invitados/`, fuera de toda casa) · init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
+// Sello: init-13 (27-dic-2026: en el iPad ya no queda esperando) · init-12 (26-dic-2026: `invitados/`, fuera de toda casa) · init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
 //
 // ── LAS DOS BASES ────────────────────────────────────────────────────────────
 // · `tiempos-71d42` — la de la familia: tareas, sesiones y (después) el
@@ -134,7 +134,9 @@ export function cargar({ casaVerde = true } = {}) {
       db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({
         tabManager: fs.persistentMultipleTabManager() }) });
     } catch { db = fs.getFirestore(app); }
-    auth = au.getAuth(app);
+    /* init-13 (27-dic-2026, Mauro: «Timón en el iPad»). `getAuth` trae la ventanita de Google, que acá no se usa, y en Safari ESPERA a que baje de
+       apis.google.com antes de decir si hay sesión: si no baja, queda en «Cargando» para siempre (le pasó al panel, panel-62). La sesión vive donde siempre. */
+    try { auth = au.initializeAuth(app, { persistence: [au.indexedDBLocalPersistence, au.browserLocalPersistence, au.browserSessionPersistence] }); } catch { auth = au.getAuth(app); }
     F = envolverEscrituras(mudarACasa({ ...fs, ...au }, () => db, () => casa), () => db, () => auth);
     if (!casaVerde) return true;
 

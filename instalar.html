@@ -11,15 +11,15 @@ main{max-width:26rem;margin:0 auto;padding:3rem 1.4rem}img{width:72px;height:72p
 ol{margin:0;padding:1rem 1rem 1rem 2.4rem;background:var(--c);border-radius:14px}li{margin:.35rem 0}a{color:inherit}[hidden]{display:none}
 </style></head><body><main>
 <img src="icono-192.png" alt=""><h1>Timón</h1><p>Tus tareas, tu agenda y lo de Casa Verde, en un solo lugar.</p>
-<!-- Sello: instalar-1 (26-dic-2026). UN enlace para mandar: cada teléfono ve lo suyo. Sin cuenta, sin base, no guarda nada. -->
+<!-- Sello: instalar-2 (27-dic-2026: el iPad se presenta como una Mac). UN enlace para mandar: cada teléfono ve lo suyo. Sin cuenta, sin base, no guarda nada. -->
 <div id="android" hidden>
 <a class="b" href="https://github.com/maurogasta-crypto/pizarra/releases/download/ultimo/Timon.apk">Instalar en este teléfono</a>
 <ol><li>Cuando termine de bajar, abrila y tocá <b>Instalar</b>. El teléfono avisa que no viene de Play Store: es normal, aceptá.</li><li>Abrí Timón y entrá con el <b>mail y la contraseña de Casa Verde</b>.</li></ol>
 <p style="margin-top:1.2rem"><a href="./">Prefiero usarlo sin instalar</a></p></div>
 <div id="otro"><a class="b" href="./">Abrir Timón</a>
-<ol><li>Entrá con el <b>mail y la contraseña de Casa Verde</b>.</li><li id="ios" hidden>Para tenerlo como una app: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</li></ol></div>
+<ol><li>Entrá con el <b>mail y la contraseña de Casa Verde</b>.</li><li id="ios" hidden>Para tenerlo como una app: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>. <a href="ipad.html">Cómo ponerlo, y su widget</a>.</li></ol></div>
 </main><script>
 const ua = navigator.userAgent, a = /Android/i.test(ua);
 document.getElementById("android").hidden = !a; document.getElementById("otro").hidden = a;
-document.getElementById("ios").hidden = !/iPhone|iPad/i.test(ua);
+document.getElementById("ios").hidden = !(/iPhone|iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1));
 </script></body></html>

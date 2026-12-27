@@ -2637,7 +2637,7 @@ prueba("Casa de Puntos entra SÓLO por su contrato: puntos.js usa lo que lista s
   const usados = new Set([...pt.matchAll(/P\.api\.(\w+)/g)].map((m) => m[1]));
   assert.ok(usados.size >= 5, "puntos.js no usa el contrato");
   assert.ok(!/firebasejs|getFirestore|collection\(/.test(pt), "puntos.js toca la base por su cuenta");
-  for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js") && x !== "firebase-init.js" && x !== "pruebas.mjs"))
+  for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js") && x !== "firebase-init.js" && x !== "pruebas.mjs" && x !== "widget-ipad.js"))   // el widget del iPad corre afuera de la app: abre la página, nunca el contrato (lo mira su caso)
     assert.ok(!/github\.io\/casapuntos/.test(fs.readFileSync(f, "utf8")), f + " tiene escrita la dirección de Casa de Puntos");
   const cp = path.join("..", "casapuntos", "conector-1.js");
   if (!fs.existsSync(cp)) { console.log("      (no está casapuntos al lado: no se compara con su OFRECE)"); return; }
@@ -2650,7 +2650,7 @@ prueba("La escuela entra SÓLO por su contrato: escuela.js usa lo que lista su O
   const usados = new Set([...es.matchAll(/S\.api\.(\w+)/g)].map((m) => m[1]));
   assert.ok(usados.size >= 5, "escuela.js no usa el contrato");
   assert.ok(!/firebasejs|getFirestore|collection\(/.test(es), "escuela.js toca la base por su cuenta");
-  for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js") && x !== "firebase-init.js" && x !== "pruebas.mjs"))
+  for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js") && x !== "firebase-init.js" && x !== "pruebas.mjs" && x !== "widget-ipad.js"))   // el widget del iPad corre afuera de la app: abre la página, nunca el contrato (lo mira su caso)
     assert.ok(!/github\.io\/roli/.test(fs.readFileSync(f, "utf8")), f + " tiene escrita la dirección de la escuela");
   const cr = path.join("..", "roli", "conector-1.js");
   if (!fs.existsSync(cr)) { console.log("      (no está roli al lado: no se compara con su OFRECE)"); return; }
@@ -3208,6 +3208,77 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   });
   prueba("finanzas-8 / compras-8: «Registrar el pago» anda sin Casa Verde, y el enlace al súper espera las listas", () => {
     assert.match(lee("finanzas.js"), /if \(bLeer\) bLeer\.onclick/); assert.match(lee("compras.js"), /enSuper && !lSuper && E\.compras\.listas/);
+  });
+}
+
+{ // widget-ipad-1 (27-dic-2026, Mauro): el widget del iPad corre acá entero contra un Scriptable de mentira y una base de mentira.
+  const fsx = await import("node:fs"), N = await import("./nucleo.js"), codigo = fsx.readFileSync("widget-ipad.js", "utf8"), guia = fsx.readFileSync("ipad.html", "utf8");
+  const valor = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === "boolean" ? { booleanValue: v } : typeof v === "string" ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(valor) } } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, valor(x)])) } };
+  const d0 = new Date(), iso = (n) => { const d = new Date(d0); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }, hoy = iso(0);
+  const items = [{ id: "a", titulo: "Lo mío", espacio: "p-u1", dia: hoy }, { id: "b", titulo: "Lo de los dos", espacio: "familia", dia: iso(-2) }, { id: "c", titulo: "Lo de mañana", espacio: "p-u1", dia: iso(1) }, { id: "v1", cvId: "v1", titulo: "Limpiar", espacio: "familia", dia: hoy, origen: "casaverde", rama: "Laguna" }];
+  function mundo({ casa = false, falla = false, permiso = true } = {}) {
+    const M = { pedidos: [], llavero: {}, discos: {}, avisos: [], respuestas: [], widget: null, commits: [] };
+    const hoyDoc = { fields: { ...Object.fromEntries(Object.entries(N.materializarHoy(items, "u1", hoy)).map(([k, v]) => [k, valor(v)])), actualizadoEn: { timestampValue: "t1" } } };
+    M.hoyDoc = hoyDoc;
+    const nodo = (tipo, x = {}) => ({ tipo, hijos: [], ...x, _p(n) { this.hijos.push(n); return n; }, addText(t) { return this._p(nodo("texto", { t })); }, addImage() { return this._p(nodo("imagen")); }, addStack() { return this._p(nodo("pila")); }, addSpacer() { return this._p(nodo("aire")); },
+      setAction(n, o) { this.accion = o.id; }, setPadding() {}, centerAlignContent() {}, topAlignContent() {}, layoutVertically() { this.vertical = true; } });
+    const G = { config: { runsInWidget: true, widgetFamily: "large" }, args: { queryParameters: {}, widgetParameter: null, widgetAction: null }, Script: { name: () => "Timón", setWidget: (w) => (M.widget = w), complete() {} },
+      ListWidget: function () { return nodo("widget"); }, Color: function (h) { this.h = h; }, Size: function (a, b) { this.a = a; this.b = b; }, Font: { systemFont: () => 1, boldSystemFont: () => 1, mediumSystemFont: () => 1 }, SFSymbol: { named: () => ({ applyFont() {}, image: 1 }) }, Safari: { open() {} }, UUID: { string: () => "AAAA-BBBB" },
+      FileManager: { local: () => ({ libraryDirectory: () => "/l", joinPath: (a, b) => a + "/" + b, fileExists: (r) => r in M.discos, readString: (r) => M.discos[r], writeString: (r, t) => { M.discos[r] = t; } }) },
+      Keychain: { contains: (k) => k in M.llavero, get: (k) => M.llavero[k], set: (k, v) => { M.llavero[k] = v; }, remove: (k) => { delete M.llavero[k]; } },
+      Alert: function () { const a = { addAction() {}, addCancelAction() {}, addDestructiveAction() {}, addTextField: () => ({ setEmailAddressKeyboard() {} }), addSecureTextField() {}, presentAlert: async () => { M.avisos.push([a.title, a.message]); const r = M.respuestas.shift() || { n: /^Entrar/.test(a.title) ? -1 : 0 }; a.r = r; return r.n || 0; }, textFieldValue: (i) => (a.r.campos || [])[i] || "" }; return a; },
+      Request: function (url) { this.loadString = async () => {
+        M.pedidos.push({ url, metodo: this.method, cuerpo: this.body, ref: (this.headers || {}).Referer }); const da = (c, j) => { this.response = { statusCode: c }; return typeof j === "string" ? j : JSON.stringify(j); };
+        if (url.endsWith("widget-ipad.js")) return da(200, codigo);
+        if (/signInWithPassword/.test(url)) return JSON.parse(this.body).password === "bien" ? da(200, { localId: "u1", idToken: "id", refreshToken: "re" }) : da(400, { error: { message: "INVALID_LOGIN_CREDENTIALS" } });
+        if (/securetoken/.test(url)) return da(200, { id_token: "id2", refresh_token: "re2" });
+        if (/miembros\/u1$/.test(url)) return !casa && permiso ? da(200, {}) : da(404, {}); if (/casas\/u1$/.test(url)) return casa ? da(200, {}) : da(403, {});
+        if (/:commit$/.test(url)) { if (falla) return da(403, { error: { message: "PERMISSION_DENIED" } }); const c = JSON.parse(this.body); M.commits.push(c); for (const w of c.writes) if (w.transform) { const l = hoyDoc.fields.renglones.arrayValue, t = w.transform.fieldTransforms[0]; if (t.removeAllFromArray) l.values = l.values.filter((v) => JSON.stringify(v) !== JSON.stringify(t.removeAllFromArray.values[0])); else l.values.push(t.appendMissingElements.values[0]); } return da(200, {}); }
+        if (/\/hoy\/u1$/.test(url)) return da(200, hoyDoc); return da(404, {}); }; } };
+    const modulo = (src) => { const m = { exports: {} }; new Function("module", ...Object.keys(G), src)(m, ...Object.values(G)); return m.exports; };
+    G.importModule = (r) => modulo(M.discos[r]);
+    const arranque = /const ARRANQUE = `([\s\S]*?)`;/.exec(guia)[1], Asinc = Object.getPrototypeOf(async function () {}).constructor;
+    M.correr = (x = {}) => { Object.assign(G.config, { runsInWidget: true, widgetFamily: "large" }, x.config); Object.assign(G.args, { widgetAction: null, widgetParameter: null, queryParameters: {} }, x.args); return new Asinc(...Object.keys(G), arranque)(...Object.values(G)); };
+    M.todo = (n = M.widget) => [n, ...n.hijos.flatMap((h) => M.todo(h))]; M.textos = () => M.todo().filter((n) => n.t).map((n) => n.t); M.acciones = () => M.todo().filter((n) => n.accion).map((n) => n.accion);
+    M.entrar = async (clave = "bien") => { M.respuestas = [{ n: 0, campos: ["a@b.c", clave] }]; await M.correr({ config: { runsInWidget: false } }); };
+    M.modulo = () => modulo(codigo); return M;
+  }
+  const chequeo = async (nombre, fn) => { try { await fn(); prueba(nombre, () => {}); } catch (e) { prueba(nombre, () => { throw e; }); } };
+  await chequeo("widget-ipad: sin sesión invita a entrar; al entrar no guarda la contraseña; muestra lo mismo que «Hoy» y en ese orden", async () => {
+    const M = mundo(); await M.correr(); assert.ok(M.textos().some((t) => /Tocá acá para entrar/.test(t))); assert.match(M.widget.url, /^scriptable:\/\/\/run\/Tim%C3%B3n\?que=entrar$/);
+    await M.entrar("mal"); assert.match(M.avisos[1][1], /no coinciden/); assert.equal(Object.keys(M.llavero).length, 0);
+    M.avisos = []; await M.entrar(); assert.equal(M.avisos.at(-1)[0], "Ya está"); assert.ok(!/bien/.test(JSON.stringify([M.llavero, Object.entries(M.discos).filter(([k]) => /json/.test(k))])), "la contraseña no queda en ningún lado");
+    assert.ok(M.pedidos.filter((p) => /googleapis/.test(p.url)).every((p) => p.ref === "https://maurogasta-crypto.github.io/tiempos/"));
+    await M.correr(); const esperado = N.materializarHoy(items, "u1", hoy).renglones.filter((r) => r.dia === hoy).map((r) => r.texto); assert.equal(esperado.length, 3);
+    assert.deepEqual(M.textos().filter((t) => esperado.includes(t)), esperado); assert.ok(!M.textos().includes("Lo de mañana")); assert.ok(M.textos().includes("Casa Verde · Laguna"));
+    await M.correr({ config: { widgetFamily: "extraLarge" } }); assert.ok(M.textos().includes("Mañana") && M.textos().includes("Lo de mañana"));
+    await M.correr({ args: { widgetParameter: " Semana " } }); assert.ok(M.textos().includes("Lo de mañana") && !M.textos().includes("Lo mío")); await M.correr({ args: { widgetParameter: "apps" } }); assert.ok(M.textos().includes("El panel"));
+    for (const f of ["small", "medium", "extraLargePortrait", null]) await M.correr({ config: { widgetFamily: f } });
+  });
+  await chequeo("widget-ipad: tildar escribe la acción del renglón tal cual y lo saca de la lista; otro toque lo devuelve; lo de Casa Verde va a la cola", async () => {
+    const M = mundo(); await M.entrar(); await M.correr(); assert.ok(M.acciones().includes("si|it:a"));
+    const antes = M.pedidos.length; await M.correr({ args: { widgetAction: { id: "si|it:a" } } }); assert.ok(!M.pedidos.slice(antes).some((p) => /widget-ipad/.test(p.url)), "un toque no baja el código");
+    const [u, t] = M.commits[0].writes; assert.match(u.update.name, /documents\/items\/a$/); assert.deepEqual(u.update.fields, valor(N.materializarHoy(items, "u1", hoy).renglones.find((r) => r.clave === "it:a").accion.campos).mapValue.fields); assert.deepEqual(u.updateMask.fieldPaths.sort(), Object.keys(u.update.fields).sort()); assert.ok(u.currentDocument.exists);
+    assert.match(t.transform.document, /documents\/hoy\/u1$/); await M.correr(); assert.ok(M.acciones().includes("no|it:a"), "queda tachado, para poder volver atrás");
+    await M.correr({ args: { widgetAction: { id: "no|it:a" } } }); assert.ok("appendMissingElements" in M.commits[1].writes[1].transform.fieldTransforms[0]); await M.correr(); assert.ok(M.acciones().includes("si|it:a"));
+    await M.correr({ args: { widgetAction: { id: "si|it:v1" } } }); assert.match(M.commits[2].writes[0].update.name, /familia\/casaverde$/);
+    M.hoyDoc.fields.actualizadoEn.timestampValue = "t2"; await M.correr(); assert.ok(!M.acciones().some((a) => a.startsWith("no|")), "Timón rearmó: ya lo sabe");
+  });
+  await chequeo("widget-ipad: si la base dice que no, queda como estaba y lo dice; sin permiso no entra; quien tiene su casa toca sólo la suya", async () => {
+    const M = mundo({ falla: true }); await M.entrar(); await M.correr({ args: { widgetAction: { id: "si|it:a" } } }); await M.correr(); assert.ok(M.acciones().includes("si|it:a")); assert.ok(M.textos().some((t) => /^No se guardó/.test(t)));
+    const S = mundo({ permiso: false }); await S.entrar(); assert.match(S.avisos[1][1], /no tiene permiso/); assert.equal(Object.keys(S.llavero).length, 0);
+    const E = mundo({ casa: true }); await E.entrar(); await E.correr({ args: { widgetAction: { id: "si|it:a" } } }); E.respuestas = [{ n: 0, campos: ["Comprar pan"] }]; await E.correr({ config: { runsInWidget: false }, args: { queryParameters: { que: "anotar" } } });
+    assert.ok(E.pedidos.some((p) => /casas\/u1\/hoy\/u1$/.test(p.url)) && !E.pedidos.some((p) => /documents\/hoy\//.test(p.url))); assert.equal(E.commits.length, 3);
+    for (const w of E.commits.flatMap((c) => c.writes)) assert.match((w.update || {}).name || w.transform.document, /documents\/casas\/u1\//);
+    await E.correr({ args: { widgetParameter: "apps" } }); assert.ok(E.textos().includes("Casa Verde") && !E.textos().includes("El panel"));
+    await E.correr(); assert.ok(E.textos().includes("Comprar pan"));
+  });
+  prueba("widget-ipad: lo que anota el ＋ es una tarea como las del sitio, y la guía dice lo que el widget hace", () => {
+    const [a, b] = mundo().modulo().puras.cuerposAnotar("t9", "  Comprar   pan ", "u1", hoy), f = a.writes[0].update.fields; assert.equal(f.titulo.stringValue, "Comprar pan");
+    const r = N.materializarHoy(N.tareasComoItems([{ id: "t9", titulo: "Comprar pan", tipo: "personal", alcance: "personal", duenio: "u1", hecho: false, encargados: ["u1"] }], [], "u1", hoy), "u1", hoy).renglones[0], mio = b.writes[0].transform.fieldTransforms[0].appendMissingElements.values[0];
+    const claves = (v) => Object.keys(v.mapValue.fields).sort(); assert.deepEqual(claves(mio), claves(valor(r))); assert.equal(mio.mapValue.fields.clave.stringValue, r.clave); assert.deepEqual(mio.mapValue.fields.accion, valor(r.accion));
+    const fb = fsx.readFileSync("firebase-init.js", "utf8"); assert.ok(fb.includes(/CLAVE_WEB = "([^"]+)"/.exec(codigo)[1])); assert.match(codigo, /FIN-WIDGET-TIMON/); assert.ok(!/\/conector-\d/.test(codigo), "abre páginas, no entra a otra base"); for (const p of ["semana", "apps"]) assert.ok(guia.includes(`<b>${p}</b>`) && codigo.includes(`que === "${p}"`));
+    assert.match(fb, /initializeAuth\(app/, "en Safari `getAuth` se queda esperando a Google"); assert.match(fsx.readFileSync("instalar.html", "utf8"), /maxTouchPoints/); assert.ok(!/\(\?<[!=]/.test(fsx.readFileSync("nucleo.js", "utf8")), "un «mirar atrás» rompe el Safari de un iPad viejo");
   });
 }
 
