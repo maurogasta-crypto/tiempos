@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// plata.js — Lo disponible y los gastos de la familia. Sello: plata-27 (26-dic-2026: la casa aparte) · plata-26 (23-dic-2026: anotar, aprobar y descartar se exportan; los deseos ya no salen en «Por aprobar») · plata-25 (13-dic-2026: «Costo de vida» avisa si entraron datos nuevos) · plata-24 (13-dic-2026: «Costo de vida» detrás de «Más…») · plata-23 (12-dic-2026: una fila corta —Día a día, Año, Mes, Global, Cuentas— y el resto detrás de «Más…»; la solapa «Mes») · plata-22 (12-dic-2026: solapa «Global», los costos de Uruguay, Brasil y Argentina por moneda; «Año» antes que «Proyectos») · plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
+// plata.js — Lo disponible y los gastos de la familia. Sello: plata-28 (30-dic-2026: la IA, con la sesión) · plata-27 (26-dic-2026: la casa aparte) · plata-26 (23-dic-2026: anotar, aprobar y descartar se exportan; los deseos ya no salen en «Por aprobar») · plata-25 (13-dic-2026: «Costo de vida» avisa si entraron datos nuevos) · plata-24 (13-dic-2026: «Costo de vida» detrás de «Más…») · plata-23 (12-dic-2026: una fila corta —Día a día, Año, Mes, Global, Cuentas— y el resto detrás de «Más…»; la solapa «Mes») · plata-22 (12-dic-2026: solapa «Global», los costos de Uruguay, Brasil y Argentina por moneda; «Año» antes que «Proyectos») · plata-21 (confirma al guardar aunque no haya señal) · plata-20 (guardar de a uno)
 //
 // Pedido de Mauro, 29-sep-2026: «una parte donde se ingrese el dinero
 // disponible y se registren los gastos, usando los mismos recursos que tiene
@@ -67,7 +67,7 @@
 // subida a nuestro Cloudinary: se lee y no se vuelve a subir).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { db, F, CV, servidor } from "./firebase-init.js";
+import { db, F, CV, servidor, miSesion } from "./firebase-init.js";
 import { esc, MONEDAS, CATEGORIAS, validarMovimiento, disponible, automaticosPendientes,
          leerSugerencia, esISO, MESES, TIPOS, MEDIOS_PAGO, imagenNuestra } from "./nucleo.js";
 import { E, $, aviso, ganchos, repintar, nombreDe, personas, fallo, confirmarGuardado } from "./estado.js";
@@ -422,7 +422,7 @@ async function leerBoletaCon(contenido, escrito) {
     // plata-2 (tiempos:A10): flash-lite y 2000 tokens. «gemini-2.5-flash»
     // piensa antes de contestar, el pensamiento se come el límite y el JSON
     // llega cortado — pasó igual en el inventario de remate.
-    model: MODELO_BOLETA, max_tokens: TOKENS_BOLETA, contenido: [
+    token: await miSesion(), model: MODELO_BOLETA, max_tokens: TOKENS_BOLETA, contenido: [
       ...contenido,
       { type: "text", text: `${contenido.length ? "Es una boleta o comprobante" : "Es lo que alguien escribió sobre un pago"} de un gasto de una ${E.casa ? "persona" : "familia"} en Brasil o Uruguay.${escrito ? ` Lo que escribió: «${escrito}».` : ""} Hoy es ${E.hoy}. Devolvé SOLO un JSON, sin texto alrededor:
 {"monto": número total pagado, "moneda": "BRL" | "UYU" | "USD", "fecha": "AAAA-MM-DD", "comercio": nombre del comercio, "categoria": una de [${cats}], "detalle": qué se compró, en pocas palabras, "cuenta": a qué lugar o vehículo va, una de [${lista}], o "" si la boleta no lo deja claro,

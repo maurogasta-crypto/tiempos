@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // sugerir.js — El globo flotante: preguntarle a la IA, una sugerencia o una
-// falla. Sello: sugerir-28 (26-dic-2026: en una casa aparte, sin la IA) · sugerir-27 (23-dic-2026: abrirHoja se exporta) · sugerir-26 (2-dic-2026: capturas de pantalla o fotos, hasta tres, en la sugerencia y en la falla; se suben al mandar); sugerir-25 (22-nov-2026: el ❓ vive en «Más», no flota: el ＋ de Tareas es el único botón redondo)
+// falla. Sello: sugerir-29 (30-dic-2026: la IA, con la sesión) · sugerir-28 (26-dic-2026: en una casa aparte, sin la IA) · sugerir-27 (23-dic-2026: abrirHoja se exporta) · sugerir-26 (2-dic-2026: capturas de pantalla o fotos, hasta tres, en la sugerencia y en la falla; se suben al mandar); sugerir-25 (22-nov-2026: el ❓ vive en «Más», no flota: el ＋ de Tareas es el único botón redondo)
 //
 // Pedido de Mauro, 29-sep-2026: «un cuadro flotante con una sugerencia que
 // llegue al chat para que sea tomado en las rutinas diarias, como en los
@@ -28,7 +28,7 @@
 // Claude, que la contesta en Pizarra (sugerir-19).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { db, auth, F, CV, servidor } from "./firebase-init.js";
+import { db, auth, F, CV, servidor, miSesion } from "./firebase-init.js";
 import { esc, limpiarDictado, escudarNombres, devolverNombres, CATEGORIAS, cuentasDe, cuentaPorNombre, idsDeCuenta, balanceDe,
   actividadesDeChicos, horasPorCuenta, CONSULTAS, sumarDias, sinDatosPersonales, leerConsultaIA, buscarEnAgenda } from "./nucleo.js";
 import { agendaUnida } from "./agenda.js";
@@ -87,7 +87,7 @@ Devolvé SOLO un JSON, sin texto alrededor:
 No contestes la pregunta: sólo decí qué buscar.`;
   // flash-lite: el que piensa se come los tokens y corta el JSON (plata-2).
   const S = await servidor();
-  const c = leerConsultaIA(await S.preguntarIA({ contenido: [{ type: "text", text: prompt }], max_tokens: 600 }));
+  const c = leerConsultaIA(await S.preguntarIA({ contenido: [{ type: "text", text: prompt }], max_tokens: 600, token: await miSesion() }));
   if (!c) throw new Error("no entendí la pregunta");
   c.pregunta = devolverNombres(c.pregunta || texto, ninos);
   c.buscar = c.buscar.map((w) => devolverNombres(w, ninos));
@@ -140,7 +140,7 @@ async function explicar(a) {
   const texto = escudarNombres(`Pregunta: «${a.pregunta || CONSULTAS[a.que]}». Datos YA calculados por la app (JSON): ${JSON.stringify(datos)}.
 Explicá en castellano rioplatense, en 4 a 8 renglones cortos y sin inventar números: qué muestran, qué llama la atención, y qué falta registrar para que el análisis sea completo. Cada moneda es aparte: nunca sumes reales, pesos y dólares ni conviertas. Si no hay datos, decilo y sugerí qué cargar.`, chicosDeLaCasa());
   const S = await servidor();
-  const dicho = await S.preguntarIA({ contenido: [{ type: "text", text: texto }], max_tokens: 900 });
+  const dicho = await S.preguntarIA({ contenido: [{ type: "text", text: texto }], max_tokens: 900, token: await miSesion() });
   return devolverNombres(dicho.trim(), chicosDeLaCasa());
 }
 

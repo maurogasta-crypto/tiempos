@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firebase-init.js — El único contacto con Firebase. Dos bases, un SDK.
-// Sello: init-14 (30-dic-2026: el índice de cambios, `indice.js`: cada escritura lleva su marca y `F.escuchar` baja sólo lo que cambió) · init-13 (27-dic-2026: en el iPad ya no queda esperando) · init-12 (26-dic-2026: `invitados/`, fuera de toda casa) · init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
+// Sello: init-15 (30-dic-2026: `miSesion`, para el servidor del ecosistema) · init-14 (30-dic-2026: el índice de cambios, `indice.js`: cada escritura lleva su marca y `F.escuchar` baja sólo lo que cambió) · init-13 (27-dic-2026: en el iPad ya no queda esperando) · init-12 (26-dic-2026: `invitados/`, fuera de toda casa) · init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
 //
 // ── LAS DOS BASES ────────────────────────────────────────────────────────────
 // · `tiempos-71d42` — la de la familia: tareas, sesiones y (después) el
@@ -68,6 +68,8 @@ export function servidor() {
   if (!promServidor) promServidor = import(SERVIDOR_COMUN).catch((e) => { promServidor = null; throw new Error("No se pudo cargar el servidor del ecosistema. Suele ser falta de señal."); });
   return promServidor;
 }
+/** La sesión de quien usa la app, para pedirle algo a la IA (`token` de `preguntarIA`): desde el 10-ene-2027 el servidor no contesta sin una cuenta. Nunca tira. */
+export async function miSesion() { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : ""; } catch { return ""; } }
 /** Sólo para el banco: node no baja módulos por https, así que le pasa la copia de al lado. */
 export function fijarServidor(m) { promServidor = Promise.resolve(m); }
 
