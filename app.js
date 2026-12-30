@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // app.js — La pantalla de «tiempos».
-// Sello: app-68 (29-dic-2026: los extractos se leen recién cuando una pantalla de plata los pide) · app-67 (27-dic-2026: lo de Casa Verde, por lugar, como allá) · app-66 (26-dic-2026: se entra con la cuenta de Casa Verde, y a quien Mauro invitó se le abre solo su Timón) · app-65 (26-dic-2026: la casa aparte, `casas/{uid}`: el Timón de quien no es de la familia; el MEI y las pantallas de Casa Verde) · app-64 (26-dic-2026: los desarrollos con Claude; y lo de Casa Verde, sin las tareas de un grupo ya terminado) · app-62 (24-dic-2026: Conexiones lleva al registro único de la app de Android) · app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
+// Sello: app-69 (30-dic-2026: al abrir se baja sólo lo que cambió, `F.escuchar` de indice.js) · app-68 (29-dic-2026: los extractos se leen recién cuando una pantalla de plata los pide) · app-67 (27-dic-2026: lo de Casa Verde, por lugar, como allá) · app-66 (26-dic-2026: se entra con la cuenta de Casa Verde, y a quien Mauro invitó se le abre solo su Timón) · app-65 (26-dic-2026: la casa aparte, `casas/{uid}`: el Timón de quien no es de la familia; el MEI y las pantallas de Casa Verde) · app-64 (26-dic-2026: los desarrollos con Claude; y lo de Casa Verde, sin las tareas de un grupo ya terminado) · app-62 (24-dic-2026: Conexiones lleva al registro único de la app de Android) · app-61 (24-dic-2026: «Crear mi cuenta» en la entrada, y Conexiones que crea la cuenta que falta) · app-60 (23-dic-2026: la flechita con el detalle, en todas las listas) · app-59 (23-dic-2026: Mensajes muestra sólo lo de cada uno y abre la charla de la app) · app-58 (23-dic-2026: Casa Verde adentro de Timón, con sus avisos) · app-57 (23-dic-2026: el detalle de cada pendiente se despliega en la lista) · app-56 (23-dic-2026: cerrar las búsquedas de un toque, explorar-4) · app-55 (23-dic-2026: el Timón simple es el de todos, sin prender nada; adentro de la app de Android no se deja dos veces el lugar de las barras) · app-54 (23-dic-2026: el Timón simple, que se prende por teléfono: simple.js) · app-53 (12-dic-2026: la barra de abajo con Hoy, Tareas, Agenda, Plata, Chicos y Más; Balance se llama «Horas»; los ganchos irAAgenda e irAPizarra). app-52 (12-dic-2026: Más → Conexiones, un solo ingreso a Casa Verde, la escuela y Casa de Puntos, sin guardar la contraseña). app-51 (7-dic-2026: ganchos.irAChicos, desde lo de la escuela en «Hoy»). app-50
 //
 // app-48 (23-nov-2026, Mauro: «hay tareas como las de mantenimiento que son con repetición… no
 //   encontré dónde marcar una repetición»): la ficha tiene «Se repite» (todos los días, todas las
@@ -332,10 +332,11 @@ function escucharFamilia() {
   let comunes = [], mias = [];
   const unir = () => { E.tareas = [...comunes, ...mias]; publicarHoy(); pintar(); };   // app-47: el widget también las muestra
   const mal = (que) => (e) => aviso(`No se pudo leer ${que}: ${e.code || e.message}`, true);
+  // app-69 (30-dic-2026, indice.js): `F.escuchar` mira primero si esa colección cambió; si no, usa la copia del aparato.
   // Dos consultas y no una: cada una tiene que poder probarse contra la regla.
-  F.onSnapshot(F.query(c, F.where("alcance", "==", "comun")),
+  F.escuchar(F.query(c, F.where("alcance", "==", "comun")), "tareas", "tareas-comunes",
     (s) => { comunes = s.docs.map((d) => ({ id: d.id, ...d.data() })); unir(); }, mal("las tareas"));
-  F.onSnapshot(F.query(c, F.where("alcance", "==", "personal"), F.where("duenio", "==", E.yo.uid)),
+  F.escuchar(F.query(c, F.where("alcance", "==", "personal"), F.where("duenio", "==", E.yo.uid)), "tareas", "tareas-mias",
     (s) => { mias = s.docs.map((d) => ({ id: d.id, ...d.data() })); unir(); }, mal("tus tareas"));
   // app-42 (etapa 4): los ÍTEMS de mis espacios, dos consultas como las
   // tareas (cada una se puede probar contra su regla). Cada cambio rearma
@@ -343,9 +344,9 @@ function escucharFamilia() {
   const ci = F.collection(db, "items");
   let itFam = [], itMios = [];
   const unirItems = () => { E.items = [...itFam, ...itMios]; publicarHoy(); pintar(); };
-  F.onSnapshot(F.query(ci, F.where("espacio", "==", "familia")),
+  F.escuchar(F.query(ci, F.where("espacio", "==", "familia")), "items", "items-familia",
     (s) => { itFam = s.docs.map((d) => ({ id: d.id, ...d.data() })); unirItems(); }, mal("los ítems de la familia"));
-  F.onSnapshot(F.query(ci, F.where("espacio", "==", "p-" + E.yo.uid)),
+  F.escuchar(F.query(ci, F.where("espacio", "==", "p-" + E.yo.uid)), "items", "items-mios",
     (s) => { itMios = s.docs.map((d) => ({ id: d.id, ...d.data() })); unirItems(); }, mal("tus ítems"));
   // Mis relojes: el de TAREA (uno solo) y el de los CHICOS, que corre en
   // paralelo. Sin `limit(1)`: con dos relojes posibles, uno taparía al otro.
@@ -380,12 +381,12 @@ function escucharFamilia() {
   F.onSnapshot(F.doc(db, "familia", "cierres"), (d) => {
     E.cierresDoc = d.exists() ? d.data() : {}; pintar();
   }, mal("los cierres"));
-  F.onSnapshot(F.query(F.collection(db, "propuestas"), F.where("clase", "==", "analisis")), (s) => {
+  F.escuchar(F.query(F.collection(db, "propuestas"), F.where("clase", "==", "analisis")), "propuestas", "propuestas-analisis", (s) => {
     E.analisis = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
   }, mal("los análisis"));
   // app-49 (6-dic-2026): los deseos que propone Claude, decididos o no, para
   // la pantalla de cada exploración (explorar.js). Son pocos: un grupo por pedido.
-  F.onSnapshot(F.query(F.collection(db, "propuestas"), F.where("clase", "==", "deseo")), (s) => {
+  F.escuchar(F.query(F.collection(db, "propuestas"), F.where("clase", "==", "deseo")), "propuestas", "propuestas-deseos", (s) => {
     E.propDeseos = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
   }, mal("las exploraciones"));
   // app-19 (tiempos:V9): los gastos del año y los repartos de cada mes.
@@ -395,10 +396,10 @@ function escucharFamilia() {
   F.onSnapshot(F.doc(db, "familia", "repartos"), (d) => {
     E.repartos = d.exists() ? d.data() : {}; pintar();
   }, mal("los repartos"));
-  F.onSnapshot(F.collection(db, "turnos"), (s) => {
+  F.escuchar(F.collection(db, "turnos"), "turnos", "turnos", (s) => {
     E.turnos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); pintar();
   }, mal("los turnos"));
-  F.onSnapshot(F.collection(db, "eventos"), (s) => {
+  F.escuchar(F.collection(db, "eventos"), "eventos", "eventos", (s) => {
     E.eventos = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
   }, mal("las actividades de los chicos"));
   F.onSnapshot(F.doc(db, "agendas", E.yo.uid), (d) => {
@@ -412,23 +413,23 @@ function escucharFamilia() {
     pintar();
   }, mal("tu agenda"));
   // app-13: mis alertas (recordatorios y alarmas) y la lista de deseos de los dos.
-  F.onSnapshot(F.query(F.collection(db, "alertas"), F.where("uid", "==", E.yo.uid)), (s) => {
+  F.escuchar(F.query(F.collection(db, "alertas"), F.where("uid", "==", E.yo.uid)), "alertas", "alertas", (s) => {
     // app-58: los de Casa Verde los arma y los corrige casaverde.js; no se mezclan con los que puso la persona.
     const l = s.docs.map((d) => ({ id: d.id, ...d.data() })), antes = E.alertasCV;
     E.alertas = l.filter((a) => a.origen !== "casaverde"); E.alertasCV = l.filter((a) => a.origen === "casaverde");
     if (!antes) alCambiarCV(); else pintar();
   }, mal("tus alertas"));
-  F.onSnapshot(F.collection(db, "deseos"), (s) => {
+  F.escuchar(F.collection(db, "deseos"), "deseos", "deseos", (s) => {
     E.deseos = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
   }, mal("los deseos"));
   // app-9: las marcas de tiempo de los dos meses últimos (el balance mira el
   // mes). Son de los dos y sin título: ver nucleo-5.
-  F.onSnapshot(F.query(F.collection(db, "marcas"), F.where("desde", ">=", sumarDias(E.hoy, -62))), (s) => {
+  F.escuchar(F.query(F.collection(db, "marcas"), F.where("desde", ">=", sumarDias(E.hoy, -62))), "marcas", "marcas-" + E.hoy, (s) => {
     E.marcas = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
   }, mal("las marcas de tiempo"));
   // app-4: la plata, los acuerdos de tiempo, lo que propone el agente y sus
   // observaciones. Son de los dos y son pocos documentos: se escuchan enteros.
-  const todo = (col, campo) => F.onSnapshot(F.collection(db, col), (s) => {
+  const todo = (col, campo) => F.escuchar(F.collection(db, col), col, col, (s) => {
     E[campo] = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
   }, mal(col));
   todo("movimientos", "movs");
@@ -440,7 +441,7 @@ function escucharFamilia() {
   todo("recurrentes", "recurrentes");
   todo("bloques", "bloques");
   todo("auditoria", "auditoria");
-  F.onSnapshot(F.query(F.collection(db, "propuestas"), F.where("estado", "==", "pendiente")), (s) => {
+  F.escuchar(F.query(F.collection(db, "propuestas"), F.where("estado", "==", "pendiente")), "propuestas", "propuestas-pendientes", (s) => {
     E.propuestas = s.docs.map((d) => ({ id: d.id, ...d.data() })); pintar();
   }, mal("las propuestas"));
   escucharDia();

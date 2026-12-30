@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // firebase-init.js — El único contacto con Firebase. Dos bases, un SDK.
-// Sello: init-13 (27-dic-2026: en el iPad ya no queda esperando) · init-12 (26-dic-2026: `invitados/`, fuera de toda casa) · init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
+// Sello: init-14 (30-dic-2026: el índice de cambios, `indice.js`: cada escritura lleva su marca y `F.escuchar` baja sólo lo que cambió) · init-13 (27-dic-2026: en el iPad ya no queda esperando) · init-12 (26-dic-2026: `invitados/`, fuera de toda casa) · init-11 (26-dic-2026: la casa aparte, `casas/{uid}`, su charla y su propio despertar, y lo del MEI de Casa Verde) · init-10 (el contrato del panel, `panelApi`) · init-9 (23-dic-2026: el grupo `Detalle` del conector de Casa Verde) · init-8
 //
 // ── LAS DOS BASES ────────────────────────────────────────────────────────────
 // · `tiempos-71d42` — la de la familia: tareas, sesiones y (después) el
@@ -24,6 +24,8 @@
 // no contestan, la pantalla lo dice en vez de quedar en blanco. Y si Casa
 // Verde no baja, la parte de la familia anda igual.
 // ─────────────────────────────────────────────────────────────────────────────
+
+import { conIndice, hacerEscuchar } from "./indice.js";
 
 export const SDK = "https://www.gstatic.com/firebasejs/12.16.0/";
 export const CASA_VERDE = "https://casaverdecanas.com.br/interno/";
@@ -137,7 +139,9 @@ export function cargar({ casaVerde = true } = {}) {
     /* init-13 (27-dic-2026, Mauro: «Timón en el iPad»). `getAuth` trae la ventanita de Google, que acá no se usa, y en Safari ESPERA a que baje de
        apis.google.com antes de decir si hay sesión: si no baja, queda en «Cargando» para siempre (le pasó al panel, panel-62). La sesión vive donde siempre. */
     try { auth = au.initializeAuth(app, { persistence: [au.indexedDBLocalPersistence, au.browserLocalPersistence, au.browserSessionPersistence] }); } catch { auth = au.getAuth(app); }
-    F = envolverEscrituras(mudarACasa({ ...fs, ...au }, () => db, () => casa), () => db, () => auth);
+    F = envolverEscrituras(conIndice(mudarACasa({ ...fs, ...au }, () => db, () => casa), () => db, () => casa), () => db, () => auth);
+    F.escuchar = hacerEscuchar(F, { getDb: () => db, getCasa: () => casa, getUid: () => (auth.currentUser && auth.currentUser.uid) || "",
+      almacen: typeof localStorage === "undefined" ? null : localStorage });
     if (!casaVerde) return true;
 
     try {

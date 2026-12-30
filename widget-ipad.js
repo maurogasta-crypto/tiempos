@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// widget-ipad.js — Los widgets de Timón para el iPad y el iPhone, adentro de Scriptable. Sello: widget-ipad-1 (27-dic-2026)
+// widget-ipad.js — Los widgets de Timón para el iPad y el iPhone, adentro de Scriptable. Sello: widget-ipad-2 (30-dic-2026: cada escritura lleva su marca, `conMarcas`) · widget-ipad-1 (27-dic-2026)
 //
 // Mauro, 27-dic-2026: «algo parecido a los widgets que hay, con todas las explicaciones, pero que funcione también para el iPad».
 // La guía para ponerlo es `ipad.html`. Scriptable (gratis, App Store) guarda sólo un arranque de pocos renglones, que baja ESTE archivo:
@@ -14,7 +14,7 @@
 //   · Uso: una lectura cada 20 minutos o más, cuando el sistema lo redibuja (~70 por día y por widget; el cupo es de 50.000).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const VERSION = "widget-ipad-1";
+const VERSION = "widget-ipad-2";
 const TIMON = "https://maurogasta-crypto.github.io/tiempos/";
 const PROYECTO = "tiempos-71d42", CLAVE_WEB = "AIzaSyAjf8dxZMljfPDRcbyrUIkP0p_y0lNoCyI";   // la clave web identifica la base; no da permisos (firebase-init.js)
 const DOCS = `projects/${PROYECTO}/databases/(default)/documents`, FS = "https://firestore.googleapis.com/v1/";
@@ -58,6 +58,18 @@ function proximos(doc, hoy, lugar) {
 function nombreDia(d, hoy) {
   const f = new Date(d + "T12:00:00"), h = new Date(hoy + "T12:00:00"), n = Math.round((f - h) / 864e5);
   return n === 1 ? "Mañana" : `${DIAS[f.getDay()][0].toUpperCase()}${DIAS[f.getDay()].slice(1)} ${f.getDate()}`;
+}
+/** indice-1 (30-dic-2026): qué colecciones toca una escritura, con su hora, en `familia/cambios` y en la MISMA escritura. La lista es `CON_INDICE` de indice.js. */
+const CON_INDICE = ["tareas", "items", "eventos", "turnos", "deseos", "propuestas", "alertas", "avisos", "hoy", "agendas", "marcas", "bloques", "movimientos", "recurrentes", "extractos", "auditoria"];
+function conMarcas(cuerpo, casa = "") {
+  const base = `${DOCS}/${casa ? `casas/${casa}/` : ""}`, claves = new Set();
+  for (const w of cuerpo.writes) {
+    const n = (w.update && w.update.name) || (w.transform && w.transform.document) || w.delete || "", p = n.startsWith(base) ? n.slice(base.length).split("/") : [];
+    if (p.length === 2 && CON_INDICE.includes(p[0])) claves.add(/^(hoy|agendas)$/.test(p[0]) ? p[0] + "_" + p[1] : p[0]);
+  }
+  if (!claves.size) return cuerpo;
+  const nombre = (k) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) ? k : "`" + k + "`");
+  return { ...cuerpo, writes: [...cuerpo.writes, { transform: { document: base + "familia/cambios", fieldTransforms: [...claves].map((k) => ({ fieldPath: nombre(k), setToServerValue: "REQUEST_TIME" })) } }] };
 }
 /** Un toque, en UNA escritura: la acción del renglón y el renglón fuera (o de vuelta) de `hoy/`. null si no trae qué escribir. */
 function cuerpoTildar(r, tildar, uid, casa = "") {
@@ -134,7 +146,7 @@ async function traer(s, c) {
   } catch (e) { c.estado = e.message; }
   guardarCache(c); return c;
 }
-const escribir = async (s, cuerpo) => pedir(`${FS}${DOCS}:commit`, { cuerpo: JSON.stringify(cuerpo), token: await token(s) });
+const escribir = async (s, cuerpo) => pedir(`${FS}${DOCS}:commit`, { cuerpo: JSON.stringify(conMarcas(cuerpo, s.casa)), token: await token(s) });
 
 /** El toque en un círculo. Si la base dice que no, el renglón queda como estaba y se dice. */
 async function tildar(id) {

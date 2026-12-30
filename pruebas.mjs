@@ -2128,6 +2128,34 @@ prueba("cada nombre que un archivo importa de otro existe allá (un import roto 
   }
 });
 
+titulo("El índice de cambios (indice-1, 30-dic-2026): cada escritura con su marca, y se baja sólo lo que cambió");
+{
+  const I = await import("./indice.js"), db = {}, lotes = [], F = {
+    doc: (r, ...p) => (r === db ? { firestore: db, path: p.join("/") } : { firestore: r.firestore, path: r.path + "/nuevo" }), serverTimestamp: () => "AHORA",
+    setDoc: async () => "sola", updateDoc: async () => "sola", deleteDoc: async () => "sola", addDoc: async () => "sola",
+    writeBatch: () => { const l = []; return { set: (r, ...x) => l.push(["set", r.path, ...x]), update: (r, ...x) => l.push(["update", r.path, ...x]), delete: (r) => l.push(["delete", r.path]), commit: async () => { lotes.push(l); } }; } };
+  const ref = (path, firestore = db) => ({ path, firestore }); let casa = "";
+  const G = I.conIndice(F, () => db, () => casa), marcas = () => { const l = lotes.pop(), m = l.at(-1); assert.equal(m[1], "familia/cambios"); assert.deepEqual(m[3], { merge: true }); return [l.length, Object.keys(m[2]).sort()]; };
+  await G.setDoc(ref("tareas/a"), { x: 1 }); const m1 = marcas(); await G.updateDoc(ref("hoy/u"), "a", 1); const m2 = marcas(); await G.deleteDoc(ref("eventos/a")); const m3 = marcas();
+  const nuevo = await G.addDoc(ref("deseos"), {}); const m4 = marcas();
+  const b = G.writeBatch(db); b.set(ref("tareas/1"), {}).update(ref("tareas/2"), {}).delete(ref("agendas/u")); b.set(ref("familia/compras"), {}); await b.commit(); const m5 = marcas();
+  const solas = [await G.setDoc(ref("familia/compras"), {}), await G.setDoc(ref("sesiones/a"), {}), await G.addDoc(ref("casas/e/mensajes"), {}), await G.setDoc(ref("casas/e/tareas/x"), {}), await G.setDoc(ref("tareas/x", {}), {})];
+  casa = "e"; const enCasa = [await G.updateDoc(ref("avisos/a"), {})]; await G.setDoc(ref("casas/e/tareas/x"), {}); const m6 = marcas();
+  prueba("la marca va en la MISMA escritura, una por colección; lo de cada persona, con su uid; lo de otra casa o de otra base no se marca", () => {
+    assert.deepEqual([m1, m2, m3, m4], [[2, ["tareas"]], [2, ["hoy_u"]], [2, ["eventos"]], [2, ["deseos"]]]); assert.equal(nuevo.path, "deseos/nuevo");
+    assert.deepEqual(m5, [5, ["agendas_u", "tareas"]]); assert.deepEqual(solas, Array(5).fill("sola")); assert.deepEqual(enCasa, ["sola"], "el buzón no es de la casa"); assert.deepEqual(m6, [2, ["tareas"]]); assert.equal(lotes.length, 0);
+    assert.equal(I.claveIndice("agendas/u/copias/x"), null);
+  });
+  prueba("la lista es la misma en el widget del iPad, en la app de Android y en la herramienta de Claude; y una colección con marca se escucha por F.escuchar", () => {
+    const de = (t) => JSON.parse("[" + /CON_INDICE\s*=\s*(?:setOf\(|\[|new Set\(\[)([^\])]*)/.exec(t)[1].replace(/\s+/g, " ") + "]");
+    assert.deepEqual(de(fs.readFileSync("widget-ipad.js", "utf8")), I.CON_INDICE);
+    for (const f of ["../pizarra/app/src/main/java/com/maurogasta/pizarra/Indice.kt", "../datos-taller/herramientas/firestore.mjs"]) if (fs.existsSync(f)) assert.deepEqual(de(fs.readFileSync(f, "utf8")), I.CON_INDICE, f);
+    const app = fs.readFileSync("app.js", "utf8"); for (const c of I.CON_INDICE) assert.ok(!new RegExp(`F\\.onSnapshot\\((F\\.query\\()?F\\.collection\\(db, "${c}"`).test(app), c);
+    // Lo que escribe por fuera de estas funciones no lleva marca: una transacción sólo toca la cola de Casa Verde, que no está en el índice.
+    for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js"))) if (/runTransaction/.test(fs.readFileSync(f, "utf8"))) assert.equal(f, "casaverde.js");
+  });
+}
+
 titulo("Despertar a las Pizarras (init-4)");
 {
   const { envolverEscrituras, queCambio, QUE_DE_COLECCION, fijarServidor } = await import("./firebase-init.js");
@@ -3076,7 +3104,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
     for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=7", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=68"/); assert.match(si, /app\.js\?v=68/); assert.match(si, /simple\.css\?v=7/);
+    assert.match(sw2, /"app\.js\?v=69"/); assert.match(si, /app\.js\?v=69/); assert.match(si, /simple\.css\?v=7/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  (if \(!E\.casa\) )?oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");
@@ -3251,7 +3279,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
         if (/signInWithPassword/.test(url)) return JSON.parse(this.body).password === "bien" ? da(200, { localId: "u1", idToken: "id", refreshToken: "re" }) : da(400, { error: { message: "INVALID_LOGIN_CREDENTIALS" } });
         if (/securetoken/.test(url)) return da(200, { id_token: "id2", refresh_token: "re2" });
         if (/miembros\/u1$/.test(url)) return !casa && permiso ? da(200, {}) : da(404, {}); if (/casas\/u1$/.test(url)) return casa ? da(200, {}) : da(403, {});
-        if (/:commit$/.test(url)) { if (falla) return da(403, { error: { message: "PERMISSION_DENIED" } }); const c = JSON.parse(this.body); M.commits.push(c); for (const w of c.writes) if (w.transform) { const l = hoyDoc.fields.renglones.arrayValue, t = w.transform.fieldTransforms[0]; if (t.removeAllFromArray) l.values = l.values.filter((v) => JSON.stringify(v) !== JSON.stringify(t.removeAllFromArray.values[0])); else l.values.push(t.appendMissingElements.values[0]); } return da(200, {}); }
+        if (/:commit$/.test(url)) { if (falla) return da(403, { error: { message: "PERMISSION_DENIED" } }); const c = JSON.parse(this.body); M.commits.push(c); for (const w of c.writes) if (w.transform && /\/hoy\//.test(w.transform.document)) { const l = hoyDoc.fields.renglones.arrayValue, t = w.transform.fieldTransforms[0]; if (t.removeAllFromArray) l.values = l.values.filter((v) => JSON.stringify(v) !== JSON.stringify(t.removeAllFromArray.values[0])); else l.values.push(t.appendMissingElements.values[0]); } return da(200, {}); }
         if (/\/hoy\/u1$/.test(url)) return da(200, hoyDoc); return da(404, {}); }; } };
     const modulo = (src) => { const m = { exports: {} }; new Function("module", ...Object.keys(G), src)(m, ...Object.values(G)); return m.exports; };
     G.importModule = (r) => modulo(M.discos[r]);
@@ -3277,7 +3305,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     const M = mundo(); await M.entrar(); await M.correr(); assert.ok(M.acciones().includes("si|it:a"));
     const antes = M.pedidos.length; await M.correr({ args: { widgetAction: { id: "si|it:a" } } }); assert.ok(!M.pedidos.slice(antes).some((p) => /widget-ipad/.test(p.url)), "un toque no baja el código");
     const [u, t] = M.commits[0].writes; assert.match(u.update.name, /documents\/items\/a$/); assert.deepEqual(u.update.fields, valor(N.materializarHoy(items, "u1", hoy).renglones.find((r) => r.clave === "it:a").accion.campos).mapValue.fields); assert.deepEqual(u.updateMask.fieldPaths.sort(), Object.keys(u.update.fields).sort()); assert.ok(u.currentDocument.exists);
-    assert.match(t.transform.document, /documents\/hoy\/u1$/); await M.correr(); assert.ok(M.acciones().includes("no|it:a"), "queda tachado, para poder volver atrás");
+    assert.match(t.transform.document, /documents\/hoy\/u1$/); { const i = M.commits[0].writes[2].transform; assert.match(i.document, /documents\/familia\/cambios$/); assert.deepEqual(i.fieldTransforms.map((x) => x.fieldPath).sort(), ["hoy_u1", "items"]); } await M.correr(); assert.ok(M.acciones().includes("no|it:a"), "queda tachado, para poder volver atrás");
     await M.correr({ args: { widgetAction: { id: "no|it:a" } } }); assert.ok("appendMissingElements" in M.commits[1].writes[1].transform.fieldTransforms[0]); await M.correr(); assert.ok(M.acciones().includes("si|it:a"));
     await M.correr({ args: { widgetAction: { id: "si|it:v1" } } }); assert.match(M.commits[2].writes[0].update.name, /familia\/casaverde$/);
     M.hoyDoc.fields.actualizadoEn.timestampValue = "t2"; await M.correr(); assert.ok(!M.acciones().some((a) => a.startsWith("no|")), "Timón rearmó: ya lo sabe");
