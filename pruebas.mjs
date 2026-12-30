@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { agendaParaPuntos, escuelaComoItems, deseoDePropuesta, exploracion, esGrupoValido, requisitosDe, cercanos, distanciaKm, conReemplazos, lugaresAbiertos, cierreDeBusquedas } from "./nucleo.js";
+import { firmaDeHoy, agendaParaPuntos, escuelaComoItems, deseoDePropuesta, exploracion, esGrupoValido, requisitosDe, cercanos, distanciaKm, conReemplazos, lugaresAbiertos, cierreDeBusquedas } from "./nucleo.js";
 import { TIPOS, horasDe, sumarPorTipo, cargaDe, repartir, tipoHeredado, arbol,
          quePuedoArrancar, semanaDe, fmtHoras, esc, isoDe, sumarDias, lunesDe, semanaISO,
          grillaDelMes, chicosDelDia, eventosDelDia, COTIDIANAS, progresoDia, alternarEncargado,
@@ -2395,6 +2395,17 @@ prueba("app-44: «Más» abre y cierra, y «Hoy» es la pantalla de arranque", (
   assert.ok(sw.includes(`app.js?v=${vApp}`) && sw.includes(`estilos.css?v=${vCss}`), "el sw sirve la versión nueva");
 });
 
+prueba("cupo de la base (29-dic): un «Hoy» igual al guardado no se escribe, y los extractos esperan a que alguien mire la plata", () => {
+  const its = [{ id: "a", espacio: "familia", tipo: "tarea", titulo: "Una", dia: "2026-12-29", detalle: undefined }], doc = materializarHoy(its, "yo", "2026-12-29");
+  const alReves = (v) => Array.isArray(v) ? v.map(alReves) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, alReves(x)])) : v;
+  assert.equal(firmaDeHoy({ actualizadoEn: { seconds: 1 }, ...alReves(doc) }), firmaDeHoy(doc), "ni la hora ni el orden de los campos cuentan");
+  assert.notEqual(firmaDeHoy(materializarHoy([{ ...its[0], titulo: "Otra" }], "yo", "2026-12-29")), firmaDeHoy(doc));
+  const hoy = fs.readFileSync("hoy.js", "utf8"), app = fs.readFileSync("app.js", "utf8");
+  assert.ok(hoy.indexOf('F.getDoc(F.doc(db, "hoy", uid))') > 0 && hoy.indexOf('F.getDoc(F.doc(db, "hoy", uid))') < hoy.indexOf('F.setDoc(F.doc(db, "hoy"'), "primero se mira lo guardado");
+  assert.match(app, /get\(\) \{ if \(!lineas\) \{ lineas = \[\]; setTimeout\(\(\) => todo\("extractos", "extractos"\), 0\); \}/);
+  assert.equal(app.match(/todo\("extractos"/g).length, 1, "no se escuchan al abrir");
+});
+
 titulo("nucleo-49 / hoy-4: «Hoy» muestra también las tareas de siempre, sin copiarlas (20-nov)");
 prueba("tareasComoItems: sólo lo que se hace, con su proyecto (por la raíz de la rama o por el nombre), y ordena con el criterio de siempre", async () => {
   const N = await import("./nucleo.js");
@@ -3065,7 +3076,7 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
     for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=7", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=65"/); assert.match(si, /app\.js\?v=65/); assert.match(si, /simple\.css\?v=7/);
+    assert.match(sw2, /"app\.js\?v=68"/); assert.match(si, /app\.js\?v=68/); assert.match(si, /simple\.css\?v=7/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  (if \(!E\.casa\) )?oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");

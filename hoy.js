@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-14 (26-dic-2026: quién se encarga, también en el widget) · hoy-13 (23-dic-2026: Casa Verde es parte de «Hoy») · hoy-12 (23-dic-2026: el detalle de cada renglón, también lo de la escuela) · hoy-11 (23-dic-2026: salir de la cuenta con un cambio en camino) · hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
+// hoy.js — La pantalla «Hoy»: los ítems de todos mis espacios. Sello: hoy-15 (29-dic-2026: el «Hoy» del widget se compara con el guardado antes de escribir) · hoy-14 (26-dic-2026: quién se encarga, también en el widget) · hoy-13 (23-dic-2026: Casa Verde es parte de «Hoy») · hoy-12 (23-dic-2026: el detalle de cada renglón, también lo de la escuela) · hoy-11 (23-dic-2026: salir de la cuenta con un cambio en camino) · hoy-10 (23-dic-2026: tildar un renglón se exporta) · hoy-9 (12-dic-2026: «Para decidir» arriba de Hoy: las propuestas de los chicos, las fichas por revisar y lo que Claude propone). hoy-8 (7-dic-2026: lo de la escuela que le toca a cada uno por el calendario de los chicos —acompañar una ficha, revisar una entrega—, también en el widget). hoy-7 (6-dic-2026: el acceso a los DESEOS y a lo que Claude buscó para conocer, abajo de la lista; Mauro: «poné el acceso a los deseos en Hoy»). hoy-6 (23-nov-2026: una tarea que se REPITE dice «🔁 cada…» y al tildarla vuelve sola —cuerpoHecha de nucleo-51—, con el aviso «Vuelve el …»). hoy-5 (22-nov-2026: cada proyecto con su color suave en el chip y en el renglón, el punto de Familia, y al agregar se elige Mío o Familia). hoy-4 (20-nov-2026: la versión simplificada; muestra también las tareas de siempre, de sólo lectura, con su proyecto)
 //
 // Plan «Timón», etapa 4 (16-nov-2026; prototipo aprobado por Mauro ese día):
 // «Hoy» junta lo de todos los espacios de la persona en UNA lista —tildás,
@@ -22,13 +22,13 @@
 
 import { db, auth, F, ESCUELA, CASA_VERDE } from "./firebase-init.js";
 import { esc, idNuevo, isoDe, TIPOS_ITEM, IMPORTANCIAS, espacioPersonal, esEspacioMio, nombreEspacio,
-         ordenarItems, cuandoItem, urgenciaItem, validarItem, materializarHoy, cuentasDe, idsDeCuenta, tareasComoItems, escuelaComoItems, lunesDe, colorDeProyecto, cuerpoHecha, avisoHecha, textoRepite, paraMi } from "./nucleo.js";
+         ordenarItems, cuandoItem, urgenciaItem, validarItem, materializarHoy, firmaDeHoy, cuentasDe, idsDeCuenta, tareasComoItems, escuelaComoItems, lunesDe, colorDeProyecto, cuerpoHecha, avisoHecha, textoRepite, paraMi } from "./nucleo.js";
 import { E, $, aviso, nombreDe, fallo, repintar, ganchos } from "./estado.js";
 import { abrirExploracion } from "./explorar.js";
 import { resumenEscuela, arrancarEscuela, fichasPorRevisar } from "./escuela.js";
 import { propuestasPuntos } from "./puntos.js";
 import { mias as propuestasDeClaude } from "./propone.js";
-import { deCasaVerde, proximosCV, responderCV, deshacerCV, puedeEsperarCV, puedeEncargarseCV, meEncargoCV, encargarmeCV } from "./casaverde.js";
+import { hayDia, deCasaVerde, proximosCV, responderCV, deshacerCV, puedeEsperarCV, puedeEncargarseCV, meEncargoCV, encargarmeCV } from "./casaverde.js";
 
 let abierto = null;
 /* hoy-5: lo que se agrega es «Mío» o «Familia», a elección (lo recuerda este teléfono). Antes de hoy-5,
@@ -334,19 +334,30 @@ function accesoDeseos() {
 
 /* ── Publicar `hoy/{uid}` (la materialización) ───────────────────────────────
    Con un respiro y sólo si cambió: tres tildes seguidos escriben una vez, y
-   abrir la app con todo igual no escribe nada. El error se calla a propósito
+   abrir la app con todo igual no escribe nada. hoy-15 (29-dic-2026: la base se
+   quedó sin cupo de lecturas): eso último no era cierto, porque se comparaba con
+   lo escrito en ESTA visita, vacío al abrir. Cada apertura escribía una o dos
+   veces, y cada escritura despierta a TODOS los teléfonos, que bajan tareas y
+   agenda. Ahora se compara con lo GUARDADO (una lectura) antes de escribir, y
+   si lo guardado tiene cosas de Casa Verde se la espera hasta 10 s al abrir. El error se calla a propósito
    (el dato de verdad ya quedó en `items`; el documento se rearma al próximo
    cambio o apertura), salvo la primera vez, que avisa. */
-let timerHoy = null, ultimoHoy = "", aviseErrorHoy = false;
+let timerHoy = null, ultimoHoy = "", aviseErrorHoy = false, desdeHoy = 0;
 export function publicarHoy() {
   if (!E.yo || !E.miembro) return;
+  desdeHoy = desdeHoy || Date.now();
   clearTimeout(timerHoy);
   timerHoy = setTimeout(async () => {
     if (!E.yo) return;   // hoy-11: salió de la cuenta en el medio
     // hoy-5: el widget muestra lo mismo que la pantalla: los ítems Y las tareas de siempre (su tilde va a tareas/).
     const doc = materializarHoy([...todos(), ...proximosCV()], E.yo.uid, E.hoy, { cuentas: cuentas(), nombre: E.casa ? undefined : (u) => nombreDe(u).trim().split(/\s+/)[0] });
-    const firma = JSON.stringify(doc);
+    const firma = firmaDeHoy(doc);
     if (firma === ultimoHoy) return;
+    const uid = E.yo.uid, d = await F.getDoc(F.doc(db, "hoy", uid)).catch(() => null);
+    if (!E.yo || E.yo.uid !== uid) return;
+    const guardado = d && d.exists() ? firmaDeHoy(d.data()) : "";
+    if (firma === guardado) { ultimoHoy = firma; return; }
+    if (!hayDia() && guardado.includes('"cv:') && Date.now() - desdeHoy < 10000) return publicarHoy();
     try {
       await F.setDoc(F.doc(db, "hoy", E.yo.uid), { ...doc, actualizadoEn: F.serverTimestamp() });
       ultimoHoy = firma;

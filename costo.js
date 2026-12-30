@@ -214,7 +214,14 @@ export function pintarCosto(v) {
       return;
     }
     mia.querySelector(".costo-act").addEventListener("click", armar);
-    armar();
+    // app-68: los extractos empiezan a leerse al entrar a la plata: se los espera (hasta 8 s) para no armar el tablero sin ellos.
+    const tope = Date.now() + 8000;
+    const cuandoEsten = () => {
+      if (!mia.isConnected) return;
+      if (!(E.extractos || []).length && !E.extractosListos && Date.now() < tope) return void setTimeout(cuandoEsten, 150);
+      armar();
+    };
+    cuandoEsten();
   }).catch((e) => {
     if (mia.isConnected) mia.querySelector(".costo-estado").textContent = "No se pudo traer el tablero.";
     fallo(e);
