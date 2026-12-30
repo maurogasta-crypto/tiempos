@@ -50,6 +50,7 @@ body.nuevo svg.s-i { width:24px; height:24px; fill:none; stroke:currentColor; st
 .s-fila > .s-b.s { padding-left:14px; padding-right:14px; font-size:15px; min-height:44px; flex:none; } .s-fila > .s-b.s + .s-flecha { margin-left:-12px; }
 .s-fila .hh { font-size:16px; font-weight:700; min-width:50px; font-variant-numeric:tabular-nums; } .s-fila .der { font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .s-fila .s-i.va { width:20px; height:20px; color:var(--gris); }
+.s-fila.ajena { opacity:.62; } .s-fila.ajena:focus-within { opacity:1; }   /* ya la tomó otra persona: se ve, más suave */
 .s-fila.hecha .t { color:var(--gris); text-decoration:line-through; }
 .s-tilde { flex:none; width:48px; height:48px; margin-left:-10px; border:0; background:none; display:grid; place-items:center; color:transparent; }
 .s-tilde i { width:28px; height:28px; border-radius:50%; border:2px solid var(--s-aro); display:grid; place-items:center; } .s-tilde .s-i { width:18px; height:18px; stroke-width:3; }

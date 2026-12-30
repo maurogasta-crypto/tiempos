@@ -3156,6 +3156,13 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     assert.equal(N59.alertasDeCasaVerde({ items: [de("a")], uid: "u", hoy: H, dias: 1 }).length, 1);
     const pasa = (a, f) => N59.pasaFiltroQuien({ a: { alcance: "equipo", ...a } }, f, "u", null, "a"); assert.deepEqual([pasa(acts[0], "sin"), pasa(acts[1], "mio"), pasa(acts[2], "sin")], [false, true, true]);
   });
+  prueba("nucleo-69: lo que tomé yo va primero y lo que tomó otra persona, al final, sin esconderse; una personal no cuenta", () => {
+    const H = "2026-12-30", T = (id, enc, x = {}) => ({ id, titulo: id, alcance: "comun", encargados: enc, limite: H, ...x });
+    const l = N59.tareasComoItems([T("a", ["b"]), T("b", []), T("c", ["u"]), T("d", ["u", "b"]), T("e", ["b"], { alcance: "personal", duenio: "u" })], [], "u", H);
+    assert.deepEqual(l.map((i) => i.turno), [2, 1, 0, 0, 1]); assert.deepEqual(N59.ordenarItems(l, H).map((i) => i.tareaId), ["c", "d", "b", "e", "a"]); assert.equal(N59.materializarHoy(l, "u", H).renglones.length, 5);
+    if (DIA && DIA.esAjena) { const acts = [{ id: "x", titulo: "Pasto", fechaVencimiento: H, seEncarga: { b: "Beto" } }, { id: "y", titulo: "Luz", fechaVencimiento: H, seEncarga: { a: "Ana" } }], it = N59.itemsDeCasaVerde({ dia: DIA, esEntrada: () => false, acts, uid: "a", yo: "u", hoy: H }); assert.deepEqual(N59.itemsPorLugar(it, DIA, acts, "a").map((g) => g.id), ["mias", "ajenas"]); }
+    assert.match(lee("simple.css"), /\.s-fila\.ajena/); assert.match(lee("simple-pantallas.js"), /cvEncargar\(j\)/);
+  });
   if (DIA && DIA.porLugar) prueba("nucleo-65: lo de Casa Verde va por lugar, en el mismo orden que allá, con lo que hay que hacer en un renglón; una carpeta abierta no se marca y lo hecho antes de tiempo sí", () => {
     const H = "2026-12-27", R = { recurrenciaDias: 7 }, acts = [{ id: "m", titulo: "Mantenimiento" }, { id: "pat", titulo: "Patio", parentId: "m" }, { id: "pis", titulo: "Piscina", parentId: "m" },
       { id: "p1", titulo: "Regar", parentId: "pat", detalle: "Las macetas\nde la entrada", fechaInicio: H, ...R }, { id: "p2", titulo: "Podar", parentId: "pat", fechaVencimiento: H }, { id: "q1", titulo: "Filtro", parentId: "pis", fechaInicio: "2026-12-26", ...R }, { id: "q2", titulo: "Bomba", parentId: "pis", fechaInicio: "2027-01-19", ...R }].map((a) => ({ alcance: "equipo", ...a }));

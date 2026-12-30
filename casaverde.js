@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-6 (27-dic-2026: los mismos lugares para anotar, y una carpeta no se marca) · casaverde-5 (27-dic-2026: por lugar, y lo hecho antes de tiempo) · casaverde-4 (26-dic-2026: «Me encargo yo») · casaverde-3 (26-dic-2026: anotar para Casa Verde y cambiar el día desde acá) · casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
+// casaverde.js — Lo de Casa Verde, adentro de Timón. Sello: casaverde-7 (30-dic-2026: también se encarga otra persona) · casaverde-6 (27-dic-2026: los mismos lugares para anotar, y una carpeta no se marca) · casaverde-5 (27-dic-2026: por lugar, y lo hecho antes de tiempo) · casaverde-4 (26-dic-2026: «Me encargo yo») · casaverde-3 (26-dic-2026: anotar para Casa Verde y cambiar el día desde acá) · casaverde-2 (23-dic-2026: el detalle de cada ítem, armado por Casa Verde) · casaverde-1.
 // Mauro: «Timón tiene que coordinar y levantar todas las informaciones de Casa Verde también. Para el caso de los que tenemos la aplicación de
 // Timón, la aplicación de Casa Verde es un accesorio, no se tienen que superponer las notificaciones, ya que Timón trae los pendientes».
 //
@@ -40,7 +40,7 @@ export function antesCV() {
   return CV.Dia.antesDeTiempo(E.cvTodas, E.cv.uid, E.hoy).filter((a) => !van.has(a.id)).map((a) => itemDeActividad(a, porId, CV.Core.esLimpiezaEntrada, CV.Dia, E.cv.uid));
 }
 /** Los renglones agrupados por lugar: [{ id, nombre, items }]. Los pedidos de una persona van primero. */
-export const porLugarCV = (items) => (hayDia() ? itemsPorLugar(items, CV.Dia, E.cvTodas) : []);
+export const porLugarCV = (items) => (hayDia() ? itemsPorLugar(items, CV.Dia, E.cvTodas, E.cv.uid) : []);
 /** Una carpeta con cosas sin terminar no se da por hecha: escondería lo de adentro. */
 export const esCarpetaCV = (id) => !!(hayDia() && CV.Dia.tieneAdentro && CV.Dia.tieneAdentro(id, E.cvTodas));
 export function itemCV(id) {
@@ -77,10 +77,13 @@ export const crearCV = (x) => { const g = x.parentId || (gruposCV()[0] || {}).id
 export const puedeMoverCV = (id) => !!(CV && CV.Core && CV.Core.cambiarDia && CV.Core.sePuedeMover(actCV(id)));
 export const moverCV = (id, dia) => CV.Core.cambiarDia(id, dia);
 /* casaverde-4 (26-dic-2026, Mauro: «que cada uno pueda elegir de qué tareas quiere hacerse cargo… pero cualquiera en cualquier momento puede realizarla o
-   puede decir si alguien más la hizo»): queda en la actividad, allá, y lo ve el equipo entero. Uno se anota o se borra a sí mismo, nunca a otro. */
+   puede decir si alguien más la hizo»): queda en la actividad, allá, y lo ve el equipo entero.
+   casaverde-7 (30-dic-2026, Mauro: «cualquiera puede asumir cualquier tarea de la casa y decir que se encarga él y otra persona»): también se anota a otro. */
 export const puedeEncargarseCV = () => !!(hayDia() && CV.Core.encargarse && CV.Dia.meEncargo);
 export const meEncargoCV = (id) => puedeEncargarseCV() && CV.Dia.meEncargo(actCV(id), E.cv.uid);
 export const encargarmeCV = (id, si) => CV.Core.encargarse(id, E.cv, si);
+export const seEncargaCV = (id, uid) => puedeEncargarseCV() && CV.Dia.meEncargo(actCV(id), uid);
+export const encargarCV = (id, persona, si) => CV.Core.encargarse(id, persona, si);
 export const seRepiteCV = (id) => Number((actCV(id) || {}).recurrenciaDias) > 0;
 /** Lo que Casa Verde espera ESE día (la Semana). Hoy incluye lo atrasado, como en «Hoy». */
 export const delDiaCV = (d) => (d < E.hoy ? [] : hastaEl(d).filter((i) => (d === E.hoy ? i.dia <= d : i.dia === d)));

@@ -132,6 +132,7 @@ body.con-ficha { overflow:hidden; }
 .tarjeta.chica { padding:10px 12px; margin:8px 0; font-size:.92rem; }
 .mas { flex:0 0 40px; height:40px; border:0; background:none; color:var(--gris); font-size:1.2rem; border-radius:10px; }
 .play.apagado { display:inline-flex; align-items:center; justify-content:center; background:var(--tinta3); color:var(--ok); }
+.fila-tarea.ajena { opacity:.62; }
 .fila-tarea.hecha .txt { text-decoration:line-through; color:var(--gris); }
 .ficha { background:var(--tinta3); border-radius:10px; padding:10px 12px; margin:0 0 8px; }
 .ficha .botones { margin:.4rem 0; }
