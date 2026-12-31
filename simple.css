@@ -135,3 +135,7 @@ body.nuevo .link { font-size:16px; min-height:44px; } body.nuevo .nav-semana .mi
 .s-fotos button { position:absolute; top:-8px; right:-8px; width:44px; height:44px; padding:0; border:0; background:none; display:grid; place-items:center; } .s-fotos button .s-i { width:26px; height:26px; padding:4px; border-radius:50%; background:var(--s-mas); color:var(--s-mas-t); }
 .des-op { flex-direction:column; align-items:stretch; } .des-op .s-b { justify-content:flex-start; text-align:left; padding:12px 18px; line-height:1.3; }
 .des-ed.s-agrega { align-items:flex-end; } textarea.s-campo { resize:vertical; line-height:1.4; } form[data-sform="observar"] label.s-nota { display:block; margin:12px 0 6px; }
+.des-ult { white-space:pre-line; overflow-wrap:anywhere; margin:8px 0; } .des-ult a { color:var(--acento); }
+.des-mas > summary { list-style:none; cursor:pointer; padding:4px 0; overflow-wrap:anywhere; } .des-mas > summary::-webkit-details-marker { display:none; } .des-mas > summary span { color:var(--acento); font-weight:700; }
+.des-mas[open] > summary { font-size:0; padding:0; } .des-mas[open] > summary span { font-size:0; }
+.cx-abre { width:100%; border:0; border-top:1px solid var(--linea); background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; } .cx-abre .ok { color:var(--acento); font-weight:700; }

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// conexiones.js — Más → Conexiones: un solo ingreso a todo. Sello: conexiones-5 (26-dic-2026: una casa aparte sólo conecta Casa Verde) · conexiones-4 (los desarrollos del panel)
+// conexiones.js — Más → Conexiones: un solo ingreso a todo. Sello: conexiones-6 (31-dic-2026: lo que ya conectó se toca y se abre) · conexiones-5 (26-dic-2026: una casa aparte sólo conecta Casa Verde) · conexiones-4 (los desarrollos del panel)
 //
 // Mauro, 12-dic-2026 (tiempos:V24): Florencia usa el mismo mail y la misma
 // contraseña en todas las aplicaciones del sitio y no debería entrar a cada
@@ -36,11 +36,11 @@ async function registrarCV(mail, clave, nombre) {
   return { estado: r.estado, texto: A.decir(r) };
 }
 const PARTES = [
-  { id: "cv", nombre: "Casa Verde", nota: "reservas y cabañas", hay: () => !!(CV && CV.mod.auth.currentUser), posible: () => !!CV, espera: () => "",
+  { id: "cv", abre: "casaverde", nombre: "Casa Verde", nota: "reservas y cabañas", hay: () => !!(CV && CV.mod.auth.currentUser), posible: () => !!CV, espera: () => "",
     entrar: (m, c) => CV.mod.signInWithEmailAndPassword(CV.mod.auth, m, c).then(() => {}), registrar: registrarCV, olvide: (m) => CV.mod.sendPasswordResetEmail(CV.mod.auth, m) },
-  { id: "escuela", nombre: "Escuela", nota: "fichas y seguimiento", hay: () => sesionEscuela(), posible: () => true, espera: esperaEscuela, entrar: entrarEscuela, registrar: registrarEscuela, olvide: olvideEscuela },
-  { id: "puntos", nombre: "Casa de Puntos", nota: "lo de los chicos", hay: () => sesionPuntos(), posible: () => true, espera: esperaPuntos, entrar: entrarPuntos, registrar: registrarPuntos, olvide: olvidePuntos },
-  { id: "panel", nombre: "Desarrollos", nota: "lo pendiente con Claude (tu cuenta del panel)", hay: () => sesionDesarrollos(), posible: () => true, espera: esperaDesarrollos, entrar: entrarDesarrollos, registrar: registrarDesarrollos, olvide: olvideDesarrollos },
+  { id: "escuela", abre: "escuela", nombre: "Escuela", nota: "fichas y seguimiento", hay: () => sesionEscuela(), posible: () => true, espera: esperaEscuela, entrar: entrarEscuela, registrar: registrarEscuela, olvide: olvideEscuela },
+  { id: "puntos", abre: "puntos", nombre: "Casa de Puntos", nota: "lo de los chicos", hay: () => sesionPuntos(), posible: () => true, espera: esperaPuntos, entrar: entrarPuntos, registrar: registrarPuntos, olvide: olvidePuntos },
+  { id: "panel", abre: "desarrollos", nombre: "Desarrollos", nota: "lo último de cada chat con Claude", hay: () => sesionDesarrollos(), posible: () => true, espera: esperaDesarrollos, entrar: entrarDesarrollos, registrar: registrarDesarrollos, olvide: olvideDesarrollos },
 ];
 const dicho = {};   // lo último que contestó cada parte, al lado de su nombre
 const hayPartes = () => PARTES.filter((p) => p.posible() && (!E.casa || p.id === "cv"));   // quien tiene su propia casa sólo conecta Casa Verde
@@ -68,6 +68,8 @@ export function pintarConexiones() {
   const partes = hayPartes(), falta = partes.filter((p) => !p.hay()), probar = falta.filter((p) => !p.espera());
   const fila = (nombre, nota, clase, estado, abajo = "") => `<div class="fila cx"><span class="txt"><b>${esc(nombre)}</b> <small class="gris">${esc(nota)}</small></span>
       <span class="${clase}">${estado}</span>${abajo}</div>`;
+  /* conexiones-6 (Mauro, 30-dic: «Ahí no hace nada»): conectado no es un final; el renglón lleva a esa parte. `data-sir` lo atiende simple.js. */
+  const abrir = (nombre, nota, p) => document.body.classList.contains("nuevo") ? `<button class="fila cx cx-abre" data-sir="${p}"><span class="txt"><b>${esc(nombre)}</b> <small class="gris">${esc(nota)}</small></span><span class="ok">Abrir</span></button>` : fila(nombre, nota, "ok", "Conectado");
   v.innerHTML = `<h2>Conexiones</h2>
     <p class="gris">Entrás una vez en cada parte y la sesión queda en este teléfono.</p>
     ${appDesde(95) ? `<p><a class="boton" href="./?app=cuentas">Entrar en todas las apps, una sola vez</a></p>` : ""}
@@ -76,11 +78,11 @@ export function pintarConexiones() {
       <label>Contraseña <input id="cx-clave" type="password" autocomplete="current-password" required></label>
       ${probar.length ? `<button class="boton">Conectar ${esc(probar.map((f) => f.nombre).join(", "))}</button>` : ""}
       <p class="gris chica">La contraseña no se guarda.</p></form>` : ""}
-    <div class="tarjeta">${fila("Timón", "tus tareas, agenda y plata", "ok", "Conectado")}${partes.map((p) => p.hay() ? fila(p.nombre, p.nota, "ok", "Conectado")
+    <div class="tarjeta">${abrir("Timón", "tus tareas, agenda y plata", "hoy")}${partes.map((p) => p.hay() ? abrir(p.nombre, p.nota, p.abre)
       : p.espera() ? fila(p.nombre, p.nota, "gris", "Espera permiso", `<p class="gris chica cx-dice">Tu cuenta ya está creada. Cuando un administrador le dé permiso, se conecta sola.</p>`)
       : fila(p.nombre, p.nota, "mal", "Falta entrar", `<p class="chica cx-dice" role="status">${esc(dicho[p.id] || "")}</p>
         <span class="cx-botones"><button class="mini" data-cx="crear" data-p="${p.id}">Crear mi cuenta</button><button class="mini" data-cx="olvide" data-p="${p.id}">Elegir otra contraseña</button></span>`)).join("")}</div>
-    ${falta.length ? "" : `<p class="gris">Todo conectado.</p>`}`;
+    ${falta.length ? "" : `<p class="gris">Todo conectado. Tocá una parte para abrirla.</p>`}`;
   if ($("cx-mail") && antes.m) $("cx-mail").value = antes.m;
   if ($("cx-clave") && antes.c) $("cx-clave").value = antes.c;
   const f = $("form-conexiones");

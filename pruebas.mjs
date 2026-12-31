@@ -2704,6 +2704,8 @@ prueba("El panel entra SÓLO por su contrato: desarrollos.js usa lo que lista su
   assert.ok(usados.size >= 7, "desarrollos.js no usa el contrato"); assert.ok(!/firebasejs|getFirestore|collection\(|cloudinary/.test(de), "desarrollos.js toca la base por su cuenta");
   for (const f of fs.readdirSync(".").filter((x) => x.endsWith(".js") && x !== "firebase-init.js")) assert.ok(!/datos\/conector-1/.test(fs.readFileSync(f, "utf8").replace(/^\s*(\/\/|\*).*$/gm, "")), f + " tiene escrita la dirección del contrato");
   assert.ok(/"desarrollos\.js"/.test(fs.readFileSync("sw.js", "utf8")), "desarrollos.js no está en el SHELL"); assert.match(fs.readFileSync("conexiones.js", "utf8"), /id: "panel"/);
+  // lo que ya conectó se toca y lleva a su pantalla (30-dic: «Ahí no hace nada»), y el toque lo atiende alguien
+  const cx = fs.readFileSync("conexiones.js", "utf8"); for (const m of cx.matchAll(/id: "\w+", abre: "(\w+)"/g)) assert.ok(new RegExp(`\\n  ${m[1]}(\\(|: )`).test(sp), "no hay pantalla " + m[1]); assert.equal([...cx.matchAll(/abre: "/g)].length, 4); assert.match(fs.readFileSync("simple.js", "utf8"), /"v-conexiones"\]\) atender/);
   // elegir una imagen son DOS entradas (cámara y archivos) y se sube al mandar
   assert.match(sp, /elegir\("Sacar una foto", true\)[\s\S]*elegir\("Elegir una imagen", false\)/); assert.match(de, /archivos: obs\.fotos/);
   assert.match(fs.readFileSync("simple.js", "utf8"), /params\.get\("observar"\)/);
@@ -3063,6 +3065,12 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
   const lee = (f) => fs.readFileSync(path.join(import.meta.dirname, f), "utf8");
   const sj = lee("simple.js"), sp = lee("simple-pantallas.js"), sc = lee("simple.css"), sa = lee("app.js"), si = lee("index.html"), sw2 = lee("sw.js");
   prueba("simple-nucleo: de lo escrito sale la hora, el monto, la moneda y el tema; lo que no se entiende no se inventa", () => {
+    { // un renglón por chat, el último que habló primero; sin chats (no es el dueño del panel), sus aplicaciones de siempre
+      const pr = (id, url, fecha, e = 0, s = 1) => ({ id, nombre: id, esperan: Array(e).fill({}), sigue: Array(s).fill({}), chat: url ? { url, nombre: "Chat " + url, ultimo: fecha ? { texto: "x", falta: "", fecha } : null } : null });
+      const r = SN.porChat([pr("a", "1", "2026-12-01T00:00:00Z", 1), pr("b", "2", "2026-12-30T00:00:00Z"), pr("c", "1", "2026-12-01T00:00:00Z", 2), pr("d", "3"), pr("e", null)]);
+      assert.equal(JSON.stringify(r.chats.map((c) => [c.nombre, c.proyectos.length, c.esperan, c.sigue])), JSON.stringify([["Chat 2", 1, 0, 1], ["Chat 1", 2, 3, 2], ["Chat 3", 1, 0, 1]])); assert.equal(r.sueltos.map((p) => p.id).join(), "e");
+      assert.equal(SN.comienzo("corto").corto, false); const k = SN.comienzo("palabra ".repeat(60), 50); assert.ok(k.corto && k.t.length <= 51 && /palabra…$/.test(k.t));
+    }
     assert.deepEqual({ ...SN.leerConHora("Dentista de Ana, 15:00") }.hora, "15:00");
     assert.equal(SN.leerConHora("Dentista de Ana, 15:00").titulo, "Dentista de Ana");
     assert.ok(!SN.leerConHora("Cambiar la lamparita").hora);
@@ -3103,8 +3111,8 @@ console.log("\nEl Timón simple (23-dic): otra cara, los mismos datos");
     for (const m of new Set([...sp.matchAll(/data-sform="(\w+)"/g)].map((q) => q[1]))) assert.match(sp.slice(sp.indexOf("export const MANDAR")), new RegExp(`\\b${m}:`), m);
   });
   prueba("simple: está en el SHELL, escribe por F, no trae nombres viejos ni de los chicos, y suma sólo dos escuchas acotadas", () => {
-    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=7", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
-    assert.match(sw2, /"app\.js\?v=69"/); assert.match(si, /app\.js\?v=69/); assert.match(si, /simple\.css\?v=7/);
+    for (const f of ["simple.js", "simple-pantallas.js", "simple-nucleo.js", "simple.css?v=8", "figtree.woff2"]) assert.ok(sw2.includes(`"${f}"`), f);
+    assert.match(sw2, /"app\.js\?v=69"/); assert.match(si, /app\.js\?v=69/); assert.match(si, /simple\.css\?v=8/);
     for (const x of [sj, sp]) { assert.ok(!/gstatic/.test(x)); assert.ok(!/["`>][^"`<\n]*\b(Tiempos|Pizarra)\b[^"`<\n]*["`<]/.test(x.replace(/\/\/.*$/gm, "").replace(/PizarraApp|pintarPizarra|irAPizarra|"\.\/pizarra\.js"/g, "")), "un texto nombra la app vieja"); }
     assert.equal((sj.match(/\n  (if \(!E\.casa\) )?oir\(/g) || []).length, 2); assert.match(sj, /F\.limit\(50\)/); assert.match(sj, /F\.limit\(30\)/);
     assert.ok(fs.existsSync("figtree-OFL.txt"), "la licencia de la letra va con la letra");

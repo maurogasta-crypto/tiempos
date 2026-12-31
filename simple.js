@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// simple.js — El Timón simple: la cabecera, la barra de abajo, «＋ Anotar» y por dónde se camina. Sello: simple-5 (27-dic-2026: en qué lugar de Casa Verde) · simple-4 (26-dic-2026: la casa aparte) · simple-3 (26-dic-2026: anotar para Casa Verde, y `?observar=`).
+// simple.js — El Timón simple: la cabecera, la barra de abajo, «＋ Anotar» y por dónde se camina. Sello: simple-6 (31-dic-2026: los toques de Conexiones) · simple-5 (27-dic-2026: en qué lugar de Casa Verde) · simple-4 (26-dic-2026: la casa aparte) · simple-3 (26-dic-2026: anotar para Casa Verde, y `?observar=`).
 // Mauro: «Hazlo en la app, desarrolla la app completa, simplificada de Timón, con todas las propuestas que has mostrado en la maqueta».
 //
 // Es la MISMA app con otra cara: los mismos datos, las mismas reglas, las mismas escrituras. Es la que se abre; un teléfono puede volver a la de antes
@@ -252,7 +252,7 @@ export function conectar(app) {
   if (!prendido) return;
   const tab = (p) => `<button data-tab="${p}" data-sir="${p}">${ico(p)}<span>${NOMBRES[p]}</span></button>`;
   $("s-barra").innerHTML = tab("hoy") + tab("semana") + `<button class="s-anota" data-sdo="anotar" data-sx="{}" aria-label="Anotar">${ico("mas")}</button>` + tab("plata") + tab("todo");
-  for (const z of ["s-cab", "s-cuerpo", "s-pie", "s-barra"]) atender($(z));
+  for (const z of ["s-cab", "s-cuerpo", "s-pie", "s-barra", "v-conexiones"]) atender($(z));
   engancharHoja();
   // Quien quería ir a una solapa, va a la pantalla que ahora la reemplaza.
   ganchos.irATarea = (c) => (/^f:/.test(c || "") ? S.ir("tarea", { id: c.slice(2) }) : S.ir("tareas"));

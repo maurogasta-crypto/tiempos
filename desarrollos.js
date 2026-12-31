@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// desarrollos.js — lo pendiente de cada desarrollo con Claude, dentro de Timón. Sello: desarrollos-2 (26-dic-2026: no arranca en una casa aparte)
+// desarrollos.js — lo pendiente de cada desarrollo con Claude, dentro de Timón. Sello: desarrollos-3 (31-dic-2026: sin señal no pide entrar de nuevo) · desarrollos-2 (26-dic-2026: no arranca en una casa aparte)
 //
 // Mauro, 26-dic-2026: «quisiera tener un resumen accesible de lo último que estamos teniendo pendiente en cada desarrollo como las
 // pestañas de panel integradas en Timón, pero para los chats con Claude y que traiga directamente a cada chat lo que le corresponde
@@ -26,6 +26,7 @@ export function arrancarDesarrollos() {
     api.estado((u, x) => {
       S.sesion = u; S.espera = (x && x.mail) || ""; S.error = "";
       if (S.dejar) { S.dejar(); S.dejar = null; }
+      if (!u && x && x.sinSenal) { S.estado = "error"; S.error = "No se pudo leer el panel. Suele ser falta de señal: volvé a abrir Timón cuando haya."; return pintar(); }
       if (!u) { S.estado = "sin-sesion"; S.r = null; return pintar(); }
       S.estado = "conectando"; pintar();
       S.dejar = S.api.escuchar((r) => { S.r = r; S.estado = "listo"; pintar(); }, () => { S.estado = "error"; S.error = "No se pudo leer el panel. Suele ser falta de señal."; pintar(); });

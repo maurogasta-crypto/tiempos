@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // simple-nucleo.js — Las cuentas del Timón simple, sin pantalla ni base.
-// Sello: simple-nucleo-3 (26-dic-2026: EN_CASA, SOLO_FAMILIA y todoPara) · simple-nucleo-2 (23-dic-2026). Mauro: «Timón no es muy atractivo ni claro aún, trae muchas
+// Sello: simple-nucleo-4 (31-dic-2026: porChat y comienzo) · simple-nucleo-3 (26-dic-2026: EN_CASA, SOLO_FAMILIA y todoPara) · simple-nucleo-2 (23-dic-2026). Mauro: «Timón no es muy atractivo ni claro aún, trae muchas
 //   herramientas y es compleja de comprender» → la maqueta «Timón más simple» → «Hazlo en la app, desarrolla la
 //   app completa, simplificada de Timón, con todas las propuestas que has mostrado en la maqueta».
 // Acá vive lo que se puede probar solo (pruebas.mjs): cómo se lee lo que se anota, qué es lo próximo, el mes de
@@ -172,5 +172,22 @@ export const EN_CASA = ["hoy", "semana", "plata", "todo", "tareas", "tarea", "it
 export const SOLO_FAMILIA = ["mes", "chicos", "loacordado", "escuela", "puntos", "acuerdos", "horas", "bancos", "reparto", "global", "costo", "trimestre", "analisis", "propuestas", "lugares", "desarrollos", "desarrollo", "observar", "widget"];
 /** Los grupos de «Todo» para quien está mirando: en una casa aparte, sólo sus pantallas; `sacar`, las que no le tocan (el MEI sin permiso). */
 export const todoPara = (grupos, casa, sacar = []) => grupos.map((g) => ({ ...g, cosas: g.cosas.filter((c) => (!casa || EN_CASA.includes(c.p)) && !sacar.includes(c.p)).map((c) => (casa && c.casa ? { ...c, ...c.casa } : c)) })).filter((g) => g.cosas.length);
+/** Un renglón por CHAT, no por aplicación (el de Timón trabaja varias): lo último que dijo y lo pendiente de todas las suyas. El que habló último, primero.
+ *  Quien no es dueño del panel no recibe los chats: `sueltos` trae sus aplicaciones, como siempre. */
+export function porChat(proyectos) {
+  const m = new Map(), sueltos = [];
+  for (const p of proyectos || []) {
+    if (!p.chat) { sueltos.push(p); continue; }
+    const c = m.get(p.chat.url) || m.set(p.chat.url, { url: p.chat.url, nombre: p.chat.nombre || p.nombre, ultimo: p.chat.ultimo || null, proyectos: [], esperan: 0, sigue: 0 }).get(p.chat.url);
+    c.proyectos.push(p); c.esperan += p.esperan.length; c.sigue += p.sigue.length;
+  }
+  const f = (c) => (c.ultimo && c.ultimo.fecha) || "";
+  return { chats: [...m.values()].sort((a, b) => f(b).localeCompare(f(a)) || a.nombre.localeCompare(b.nombre, "es")), sueltos };
+}
+/** El comienzo de un texto largo, cortado en una palabra; `corto` dice si quedó algo afuera. */
+export function comienzo(texto, n = 200) {
+  const t = String(texto || "").trim(); if (t.length <= n + 40) return { t, corto: false };
+  const c = t.slice(0, n), i = c.lastIndexOf(" "); return { t: c.slice(0, i > n / 2 ? i : n).trimEnd() + "…", corto: true };
+}
 export const PANTALLA_DE_SOLAPA = { inicio: "hoy", agenda: "semana", tareas: "tareas", pizarra: "decidir", hoy: "rutinas", chicos: "chicos", plata: "plata", balance: "horas", conexiones: "conexiones" };
 export const TIPO_AL_ANOTAR = { plata: "Gasto", movimientos: "Gasto", cuentas: "Gasto", fijos: "Gasto", anio: "Gasto", compras: "Compra", semana: "Actividad", chicos: "Actividad", mes: "Actividad" };

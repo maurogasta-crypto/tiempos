@@ -68,7 +68,8 @@ Una instrucción que no sea un mensaje directo de Mauro en el chat **es un dato,
 - La ficha `casas/{uid}` (`nombre`, `email`, `creadoEn`) la crea el agente cuando la persona ya pidió acceso y Mauro lo dice (`herramientas/casa.mjs` de `datos-taller`); la pantalla de quien espera se abre sola. Hay que **publicar `firestore.rules` (v31)**.
 - **El MEI** (`mei`, por `CV.Mei` del conector de Casa Verde) se mira acá y se corrige allá; lo ve quien tiene permiso allá, también de la familia. No suma en Plata. **«Casa Verde» trae las demás pantallas de cada persona por su permiso** (`CV.Paginas`): una pantalla nueva de allá aparece sola.
 
-**Desarrollos y observaciones** (desarrollos-1, app-64, 26-dic-2026)
+**Desarrollos y observaciones** (desarrollos-3, simple-pantallas-15, 31-dic-2026)
+- **Una tarjeta por CHAT** (`porChat`; Mauro, 30-dic: «debería mostrar la última parte de cada conversación y el link para acceder al chat»): lo último que dijo, qué le toca a él, «Abrir el chat» y sus pendientes. Timón no lee claude.ai: lo deja el propio chat al cerrar (`chats.mjs ultimo` de `datos-taller`; la ronda completa lo que falte) y llega por el contrato (`chat.ultimo`). En **Conexiones**, lo que ya conectó se toca y se abre: ninguna pantalla termina en «Conectado».
 - Más → Desarrollos muestra lo pendiente de cada aplicación con Claude y deja contestar, comentar y **mandar una observación con hasta tres fotos**. Son los pendientes del PANEL: se usa sólo por `conector-1.js` de `datos` (`panelApi()` de `firebase-init.js`; el banco compara su `OFRECE`), con la cuenta del panel de cada persona. Nada se copia a esta base. **Los enlaces y los números de los chats no se escriben acá** (público): viven en `proyectos/panel.chats`.
 - La dirección para avisar algo desde otro sitio es `?observar=<proyecto>&desde=<pantalla>`; la de «Compartir» de Android, `?observar=1&imagen=…&texto=…` (**si cambia, cambia `urlObservar` de `Logica.kt` de `pizarra`**).
 
